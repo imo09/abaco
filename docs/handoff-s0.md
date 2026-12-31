@@ -47,7 +47,7 @@
 
 ## Punti aperti
 
-18. **Riduzione del peso** (istruzioni, punto 60 e sezione L). Il servizio che fa funzionare il motore senza rete scarica in anticipo anche gli editor di testi e presentazioni: toglierli gli impedisce di installarsi. (a) Rimandare e tenere tutto; (b) ammettere una terza modifica al motore, sul file `sw.js`.
+18. **Riduzione del peso** (istruzioni, punto 60 e sezione L). Il servizio che fa funzionare il motore senza rete scarica in anticipo anche gli editor di testi e presentazioni: toglierli gli impedisce di installarsi. Deciso il 31/12/2026: si rimanda e si tiene tutto.
 19. **Dove pubblicare**. (a) GitHub Pages, come da istruzioni; (b) Cloudflare Pages, per cui il motore è predisposto: il convertitore resterebbe compresso, 6,90 MB invece di 42,11.
 20. **Passi per la prima pubblicazione**, a carico dell'autore:
     1. GitHub, repo abaco, Settings, Pages: in "Source" scegliere "GitHub Actions".
