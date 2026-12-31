@@ -7,6 +7,7 @@
 1. **Fatto**: ossatura della repo, script del motore, .xlsm ammessi, pagina di prova, prova automatica, procedura di pubblicazione.
 2. **Non ancora fatto**: la pubblicazione sul sottodominio. Parte solo da main e richiede i passi del punto 20. Finché il sito non risponde, S0 non è conclusa.
 3. **Prova automatica** (`npm run prova`): in un server che imita GitHub Pages i 5 file di `prova/file` si aprono, in 1-2 secondi ciascuno. Controlla anche le funzioni interne del motore usate da abaco e l'assenza di chiamate verso l'esterno.
+   Superata anche su una macchina pulita di GitHub: costruzione e prova in meno di un minuto.
 4. **Controprove**: la prova fallisce, come deve, con il convertitore compresso, senza la modifica .xlsm e con le statistiche di Google.
 
 ## Mappa
