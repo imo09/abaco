@@ -4,8 +4,8 @@
 
 ## Stato
 
-1. **Fatto**: ossatura della repo, script del motore, .xlsm ammessi, pagina di prova, prova automatica, procedura di pubblicazione.
-2. **Non ancora fatto**: la pubblicazione sul sottodominio. Parte solo da main e richiede i passi del punto 20. Finché il sito non risponde, S0 non è conclusa.
+1. **S0 conclusa**: ossatura della repo, script del motore, .xlsm ammessi, pagina di prova, prova automatica, pubblicazione.
+2. **In linea** su https://abaco.nautargo.com dal 31/12/2026: i 5 file si aprono anche lì, in 2-3 secondi ciascuno, provati in Chromium su computer.
 3. **Prova automatica** (`npm run prova`): in un server che imita GitHub Pages i 5 file di `prova/file` si aprono, in 1-2 secondi ciascuno. Controlla anche le funzioni interne del motore usate da abaco e l'assenza di chiamate verso l'esterno.
    Superata anche su una macchina pulita di GitHub: costruzione e prova in meno di un minuto.
 4. **Controprove**: la prova fallisce, come deve, con il convertitore compresso, senza la modifica .xlsm e con le statistiche di Google.
@@ -22,8 +22,8 @@
 
 ## Esiti sui punti da verificare
 
-5. **File compressi** (istruzioni, punto 40): su un server che non dichiara la compressione il motore non apre nessun file. Rimedio: convertitore pubblicato decompresso, 42,11 MB invece di 6,90.
-6. **Peso alla prima visita**: circa 70 MB prima di aprire un file, di cui 42,11 di convertitore. Dalla seconda visita sono già nel browser.
+5. **File compressi** (istruzioni, punto 40): su un server che non dichiara la compressione il motore non apre nessun file. Rimedio: convertitore pubblicato decompresso, 42,11 MB. GitHub Pages lo comprime da sé durante l'invio: se ne scaricano 10,21, contro i 6,90 dell'originale.
+6. **Peso alla prima visita**: circa 70 MB prima di aprire un file, contati decompressi. Quelli scaricati davvero sono meno, il totale non è stato misurato. Dalla seconda visita sono già nel browser.
 7. **Peso del sito**: 458 MB, sotto il limite di 1 GB.
 
 ## Scelte
@@ -48,15 +48,8 @@
 ## Punti aperti
 
 18. **Riduzione del peso** (istruzioni, punto 60 e sezione L). Il servizio che fa funzionare il motore senza rete scarica in anticipo anche gli editor di testi e presentazioni: toglierli gli impedisce di installarsi. Deciso il 31/12/2026: si rimanda e si tiene tutto.
-19. **Dove pubblicare**. (a) GitHub Pages, come da istruzioni; (b) Cloudflare Pages, per cui il motore è predisposto: il convertitore resterebbe compresso, 6,90 MB invece di 42,11.
-20. **Passi per la prima pubblicazione**, a carico dell'autore:
-    1. GitHub, repo abaco, Settings, Pages: in "Source" scegliere "GitHub Actions".
-    2. Nella gestione DNS di nautargo.com aggiungere un record CNAME: nome `abaco`, destinazione `imo09.github.io`. Se è su Cloudflare, "Solo DNS".
-    3. Portare il ramo della sessione su main.
-    4. In Settings, Pages, "Custom domain" scrivere `abaco.nautargo.com` e salvare; quando è disponibile, attivare "Enforce HTTPS".
-    5. Aprire https://abaco.nautargo.com e premere i 5 pulsanti.
-
-    Senza sottodominio il motore non funziona: usa indirizzi che partono dalla radice del sito.
+19. **Dove pubblicare**: chiuso, si resta su GitHub Pages. Cloudflare Pages farebbe scaricare 6,90 MB di convertitore invece di 10,21: vantaggio piccolo.
+20. **Pubblicazione**: parte da sola a ogni invio su main, se cambia qualcosa oltre ai documenti. In Settings, Pages, "Source" è "GitHub Actions" e il dominio è `abaco.nautargo.com`. Senza sottodominio il motore non funziona: usa indirizzi che partono dalla radice del sito.
 
 ## Scelte orizzontali
 
