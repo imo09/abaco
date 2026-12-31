@@ -25,6 +25,10 @@ Fatta da `motore/prepara.mjs` sul sito già costruito:
 - le pagine di presentazione del progetto originale non sono pubblicate
 - `index.html` e `robots.txt` sono quelli di abaco
 
+## Librerie
+
+- **fflate** 0.8.4, https://github.com/101arrowz/fflate, licenza MIT: apre e richiude lo zip dei file Excel nella modifica chirurgica
+
 ## File di prova
 
 `prova/file/prova-3-pivot.xlsx` e `prova/file/macro-*.xlsm` vengono dai file di prova di Apache POI, https://github.com/apache/poi, Apache License 2.0.

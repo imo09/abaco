@@ -1,23 +1,29 @@
 // Modifica chirurgica di un file Excel: cambia solo le celle indicate, il resto resta identico byte per byte.
 // operazioni: [{ foglio, cella, valore }]  valore = numero, testo, booleano, null (svuota) oppure formula che inizia con "="
+// Le formule vanno nella forma del file: le prepara logica/operazioni.mjs.
 import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
+import { area, cella, dentro, sposta } from '../logica/riferimenti.mjs';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const deesc = (t) => t.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 const attr = (tag, nome) => { const m = new RegExp(`\\s${nome}\\s*=\\s*("([^"]*)"|'([^']*)')`).exec(tag); return m ? m[2] ?? m[3] : null; };
-const colonna = (s) => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
-const scomponi = (a) => { const m = /^([A-Z]{1,3})([1-9]\d*)$/.exec(a); if (!m || colonna(m[1]) > 16384 || +m[2] > 1048576) throw new Error(`Indirizzo non valido: ${a}`); return { c: colonna(m[1]), r: +m[2] }; };
+const testa = (xml) => /^<[^>]*>/.exec(xml)[0];
+const CELLE = /<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, RIGHE = /<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g;
+
+// Destinazioni dichiarate in un file .rels, con il percorso completo dentro lo zip.
+function legami(parti, via) {
+  const cartella = via.slice(0, via.lastIndexOf('/') + 1), rel = parti[`${cartella}_rels/${via.slice(cartella.length)}.rels`];
+  if (!rel) return [];
+  return [...strFromU8(rel).matchAll(/<Relationship\b[^>]*>/g)].filter(([t]) => attr(t, 'TargetMode') !== 'External')
+    .map(([t]) => ({ id: attr(t, 'Id'), tipo: attr(t, 'Type').split('/').pop(), via: decodeURIComponent(new URL(attr(t, 'Target'), `http://x/${cartella}`).pathname.slice(1)) }));
+}
 
 function percorsoFogli(parti) {
-  const wb = strFromU8(parti['xl/workbook.xml']);
-  const rel = strFromU8(parti['xl/_rels/workbook.xml.rels']);
-  const destinazioni = {};
-  for (const [t] of rel.matchAll(/<Relationship\b[^>]*>/g)) destinazioni[attr(t, 'Id')] = { t: attr(t, 'Target'), tipo: attr(t, 'Type') };
-  const fogli = {};
-  for (const [t] of wb.matchAll(/<sheet\b[^>]*>/g)) {
-    const d = destinazioni[attr(t, 'r:id')];
-    if (d && /\/worksheet$/.test(d.tipo)) fogli[deesc(attr(t, 'name'))] = d.t.startsWith('/') ? d.t.slice(1) : `xl/${d.t}`;
+  const l = legami(parti, 'xl/workbook.xml'), fogli = {};
+  for (const [t] of strFromU8(parti['xl/workbook.xml']).matchAll(/<sheet\b[^>]*>/g)) {
+    const d = l.find((x) => x.id === attr(t, 'r:id'));
+    if (d?.tipo === 'worksheet') fogli[deesc(attr(t, 'name'))] = d.via;
   }
   return fogli;
 }
@@ -31,57 +37,99 @@ function cellaXml(ref, stile, valore) {
   return `${base} t="inlineStr"><is><t xml:space="preserve">${esc(valore)}</t></is></c>`;
 }
 
-function dentroArea(area, p) { const [a, b = a] = area.replace(/\$/g, '').split(':').map(scomponi); return p.r >= a.r && p.r <= b.r && p.c >= a.c && p.c <= b.c; }
-
-function cambiaCella(xml, ref, valore) {
-  const p = scomponi(ref);
-  for (const [t] of xml.matchAll(/<mergeCell\b[^>]*>/g)) { const a = attr(t, 'ref'); if (dentroArea(a, p) && a.split(':')[0] !== ref) throw new Error(`${ref} fa parte di celle unite (${a})`); }
-  for (const m of xml.matchAll(/<f\b[^>]*\bt="(?:array|dataTable)"[^>]*>/g)) { const a = attr(m[0], 'ref'); if (a && dentroArea(a, p)) throw new Error(`${ref} fa parte di una formula di matrice (${a})`); }
-  if (/<sheetData\s*\/>/.test(xml)) xml = xml.replace(/<sheetData\s*\/>/, '<sheetData></sheetData>');
-  const ini = /<sheetData\b[^>]*>/.exec(xml); if (!ini) throw new Error('Foglio con struttura non gestita');
-  const da = ini.index + ini[0].length, a = xml.indexOf('</sheetData>', da);
-  let corpo = xml.slice(da, a), formulaPrima = false, posto = corpo.length, trovata = false;
-  for (const m of corpo.matchAll(/<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g)) {
-    const testa = /^<row\b[^>]*>/.exec(m[0])[0], n = +attr(testa, 'r');
-    if (!n) throw new Error('Righe senza numero: struttura non gestita');
-    if (n < p.r) continue;
-    if (n > p.r) { posto = m.index; break; }
-    trovata = true;
-    const vuota = testa.endsWith('/>');
-    const apri = testa.replace(/\s*\/?>$/, '>').replace(/\sspans="[^"]*"/, '');
-    let celle = vuota ? '' : m[0].slice(testa.length, -6), qui = celle.length, vecchia = null;
-    for (const c of celle.matchAll(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)) {
-      const r = attr(/^<c\b[^>]*>/.exec(c[0])[0], 'r'); if (!r) throw new Error('Celle senza indirizzo: struttura non gestita');
-      const k = scomponi(r).c; if (k < p.c) continue;
-      qui = c.index; if (k === p.c) vecchia = c[0]; break;
-    }
-    if (vecchia) {
-      const f = /<f\b[^>]*>/.exec(vecchia); formulaPrima = !!f;
-      if (f && attr(f[0], 't') === 'shared' && attr(f[0], 'ref') && attr(f[0], 'ref') !== ref) throw new Error(`${ref} regge una formula condivisa con altre celle (${attr(f[0], 'ref')})`);
-    }
-    const stile = vecchia ? attr(/^<c\b[^>]*>/.exec(vecchia)[0], 's') : attr(testa, 's');
-    celle = celle.slice(0, qui) + cellaXml(ref, stile, valore) + celle.slice(qui + (vecchia ? vecchia.length : 0));
-    corpo = corpo.slice(0, m.index) + apri + celle + '</row>' + corpo.slice(m.index + m[0].length);
-    break;
+// Celle che non si possono scrivere una alla volta: si rifiuta l'intera modifica, spiegando perché.
+function controllaCelle(xml, parti, via, celle) {
+  const divieti = [];
+  const aggiungi = (ref, motivo, libera) => { const a = ref && area(ref); if (a) divieti.push({ a, motivo: `${motivo} (${ref})`, libera }); };
+  for (const [t] of xml.matchAll(/<mergeCell\b[^>]*>/g)) aggiungi(attr(t, 'ref'), 'fa parte di celle unite', true);
+  for (const [t] of xml.matchAll(/<f\b[^>]*\bt="(?:array|dataTable)"[^>]*>/g)) aggiungi(attr(t, 'ref'), 'fa parte di una formula di matrice');
+  // I titoli di una tabella sono scritti anche altrove nel file: cambiarne uno solo lo renderebbe da riparare.
+  for (const l of legami(parti, via)) if (l.tipo === 'table') {
+    const t = /<table\b[^>]*>/.exec(strFromU8(parti[l.via]))[0], a = area(attr(t, 'ref'));
+    if (attr(t, 'headerRowCount') !== '0') divieti.push({ a: { ...a, r2: a.r1 }, motivo: `è il titolo di una colonna della tabella ${attr(t, 'displayName')}` });
   }
-  if (!trovata) corpo = corpo.slice(0, posto) + `<row r="${p.r}">${cellaXml(ref, null, valore)}</row>` + corpo.slice(posto);
-  return { xml: xml.slice(0, da) + corpo + xml.slice(a), formulaPrima };
+  for (const { ref, r, c } of celle) for (const d of divieti)
+    if (dentro(d.a, { r, c }) && !(d.libera && r === d.a.r1 && c === d.a.c1)) throw new Error(`${ref} ${d.motivo}`);
+}
+
+// Excel scrive una volta sola le formule copiate su più celle. Se cambia la cella che regge il gruppo,
+// prima si dà a ogni cella del gruppo la sua formula per esteso.
+function sciogli(xml, celle) {
+  const gruppi = {};
+  for (const [c] of xml.matchAll(CELLE)) {
+    const f = /<f\b[^>]*\bt="shared"[^>]*>([^<]+)<\/f>/.exec(c);
+    if (!f || !attr(f[0], 'ref')) continue;
+    const ref = attr(testa(c), 'r');
+    if (celle.has(ref)) gruppi[attr(f[0], 'si')] = { p: cella(ref), formula: deesc(f[1]) };
+  }
+  if (!Object.keys(gruppi).length) return xml;
+  return xml.replace(CELLE, (c) => {
+    const f = /<f\b[^>]*\bt="shared"[^>]*?(?:\/>|>[^<]*<\/f>)/.exec(c), g = f && gruppi[attr(testa(f[0]), 'si')];
+    if (!g) return c;
+    const p = cella(attr(testa(c), 'r'));
+    return c.slice(0, f.index) + `<f>${esc(sposta(g.formula, p.r - g.p.r, p.c - g.p.c))}</f>` + c.slice(f.index + f[0].length);
+  });
+}
+
+// celle: Map da "B3" a valore. Una sola lettura del foglio, qualunque sia il numero di celle.
+function cambiaFoglio(xml, celle, parti, via) {
+  const nuove = [...celle].map(([ref, valore]) => { const p = cella(ref); if (!p) throw new Error(`Indirizzo non valido: ${ref}`); return { ref, valore, ...p }; }).sort((a, b) => a.r - b.r || a.c - b.c);
+  controllaCelle(xml, parti, via, nuove);
+  xml = sciogli(xml, celle).replace(/<sheetData\s*\/>/, '<sheetData></sheetData>');
+  const ini = /<sheetData\b[^>]*>/.exec(xml), a = xml.indexOf('</sheetData>');
+  if (!ini || a < 0) throw new Error('Foglio con struttura non gestita');
+  const da = ini.index + ini[0].length, corpo = xml.slice(da, a), pezzi = [];
+  let i = 0, fatto = 0, toltaFormula = false;
+  const rigaNuova = (r) => { let x = ''; for (; nuove[i]?.r === r; i++) x += cellaXml(nuove[i].ref, null, nuove[i].valore); if (x) pezzi.push(`<row r="${r}">${x}</row>`); };
+  for (const m of corpo.matchAll(RIGHE)) {
+    if (i === nuove.length) break;
+    const capo = testa(m[0]), r = +attr(capo, 'r');
+    if (!r) throw new Error('Righe senza numero: struttura non gestita');
+    if (r < nuove[i].r) continue;
+    pezzi.push(corpo.slice(fatto, m.index)); fatto = m.index;
+    while (nuove[i]?.r < r) rigaNuova(nuove[i].r);
+    if (nuove[i]?.r !== r) continue;
+    const dentroRiga = capo.endsWith('/>') ? '' : m[0].slice(capo.length, -6), stileRiga = attr(capo, 's');
+    pezzi.push(capo.replace(/\s*\/?>$/, '>').replace(/\sspans="[^"]*"/, ''));
+    let qui = 0;
+    for (const c of dentroRiga.matchAll(CELLE)) {
+      const t = testa(c[0]), p = cella(attr(t, 'r') ?? '');
+      if (!p) throw new Error('Celle senza indirizzo: struttura non gestita');
+      pezzi.push(dentroRiga.slice(qui, c.index)); qui = c.index;
+      for (; nuove[i]?.r === r && nuove[i].c < p.c; i++) pezzi.push(cellaXml(nuove[i].ref, stileRiga, nuove[i].valore));
+      if (nuove[i]?.r === r && nuove[i].c === p.c) {
+        toltaFormula ||= /<f\b/.test(c[0]);
+        pezzi.push(cellaXml(nuove[i].ref, attr(t, 's'), nuove[i].valore));
+        qui = c.index + c[0].length; i++;
+      }
+    }
+    pezzi.push(dentroRiga.slice(qui));
+    for (; nuove[i]?.r === r; i++) pezzi.push(cellaXml(nuove[i].ref, stileRiga, nuove[i].valore));
+    pezzi.push('</row>'); fatto = m.index + m[0].length;
+  }
+  pezzi.push(corpo.slice(fatto));
+  while (i < nuove.length) rigaNuova(nuove[i].r);
+  return { xml: xml.slice(0, da) + pezzi.join('') + xml.slice(a), toltaFormula };
 }
 
 export function modifica(bytes, operazioni) {
   const parti = unzipSync(bytes), fogli = percorsoFogli(parti), toccate = new Set();
-  const testi = {}; let toltaFormula = false;
+  const testi = {}, perFoglio = new Map(); let toltaFormula = false;
   for (const o of operazioni) {
-    const via = fogli[o.foglio]; if (!via || !parti[via]) throw new Error(`Foglio non trovato: ${o.foglio}`);
-    testi[via] ??= strFromU8(parti[via]);
-    const e = cambiaCella(testi[via], o.cella.toUpperCase(), o.valore); testi[via] = e.xml; toltaFormula ||= e.formulaPrima;
+    if (!parti[fogli[o.foglio]]) throw new Error(`Foglio non trovato: ${o.foglio}`);
+    if (!perFoglio.has(o.foglio)) perFoglio.set(o.foglio, new Map());
+    perFoglio.get(o.foglio).set(o.cella.toUpperCase(), o.valore);
+  }
+  for (const [foglio, celle] of perFoglio) {
+    const via = fogli[foglio], e = cambiaFoglio(strFromU8(parti[via]), celle, parti, via);
+    testi[via] = e.xml; toltaFormula ||= e.toltaFormula;
   }
   // I risultati già salvati delle formule sarebbero vecchi per chi non ricalcola (anteprime, altri programmi):
   // si tolgono in tutti i fogli. Meglio una cella da calcolare che un numero sbagliato.
   for (const via of Object.values(fogli)) {
     const x = testi[via] ?? strFromU8(parti[via]);
     const y = x.replace(/(<c\b[^>]*>)(\s*<f\b[^>]*?(?:\/>|>[^<]*<\/f>))\s*<v\b[^>]*>[^<]*<\/v>/g, (_, c, f) => c.replace(/\st="[^"]*"/, '') + f);
-    if (y !== strFromU8(parti[via])) testi[via] = y;
+    if (testi[via] !== undefined || y !== x) testi[via] = y;
   }
   for (const via in testi) { parti[via] = strToU8(testi[via]); toccate.add(via); }
   // Excel ricalcola tutto alla prossima apertura
