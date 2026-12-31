@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>abaco - prova del motore</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { height: 100dvh; margin: 0; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; }
+  button { font: inherit; padding: 6px 10px; }
+  p { margin: 0; flex-basis: 100%; }
+  iframe { flex: 1; min-height: 0; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <span>abaco - prova del motore</span>
+  <button disabled>prova-1-ricco.xlsx</button>
+  <button disabled>prova-3-pivot.xlsx</button>
+  <button disabled>macro-formule.xlsm</button>
+  <button disabled>macro-pulsante.xlsm</button>
+  <button disabled>macro-semplice.xlsm</button>
+  <a href="https://github.com/imo09/abaco">codice e licenze</a>
+  <strong>nautargo</strong>
+  <p id="stato" role="status">Avvio del motore...</p>
+</header>
+<iframe id="cornice" src="/cornice.html?embed=1" title="Foglio di calcolo"></iframe>
+<script>
+const cornice = document.getElementById('cornice');
+const bottoni = [...document.querySelectorAll('button')];
+const stato = (t) => { document.getElementById('stato').textContent = t; };
+const abilita = (si) => bottoni.forEach((b) => { b.disabled = !si; });
+let nome = '';
+
+// La finestra del motore con il foglio caricato, oppure null.
+function motore(w = cornice.contentWindow) {
+  try { if (w.Asc?.editor?.wbModel && w.AscBuilder?.Cell?.Api) return w; } catch { return null; }
+  for (let i = 0; i < w.frames.length; i++) { const m = motore(w.frames[i]); if (m) return m; }
+  return null;
+}
+
+async function apri(n) {
+  abilita(false);
+  nome = n;
+  stato(`Apertura di ${nome}...`);
+  try {
+    const r = await fetch(`/prova/file/${nome}`);
+    if (!r.ok) throw new Error(`file non trovato (${r.status})`);
+    const file = new File([await r.blob()], nome);
+    // I file con macro si aprono in sola lettura: il motore non deve mai salvarli.
+    cornice.contentWindow.postMessage({ id: nome, type: 'document:open-file', payload: { file, readonly: nome.endsWith('.xlsm') } }, location.origin);
+  } catch (e) { fallito(e.message); }
+}
+function fallito(motivo) { stato(`Non riuscito: ${nome}. ${motivo}`); abilita(true); }
+
+// "opened" può arrivare anche se l'apertura fallisce: fa fede solo il foglio caricato.
+async function verifica() {
+  for (let i = 0; i < 120; i++) {
+    const m = motore();
+    if (m) {
+      stato(`Aperto: ${nome}. Fogli: ${m.AscBuilder.Cell.Api.GetSheets().map((f) => f.GetName()).join(', ')}`);
+      return abilita(true);
+    }
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+  fallito('Il motore non ha caricato il foglio.');
+}
+
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.source !== cornice.contentWindow) return;
+  const { type, payload } = e.data || {};
+  if (type === 'document:ready') { stato('Motore pronto. Scegli un file.'); abilita(true); }
+  if (type === 'document:opened') verifica();
+  if (type === 'document:error') fallito(payload?.message || 'Errore del motore.');
+});
+bottoni.forEach((b) => { b.onclick = () => apri(b.textContent); });
+</script>
+</body>
+</html>
