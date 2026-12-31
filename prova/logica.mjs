@@ -8,6 +8,7 @@ import { ISTRUZIONI, leggiRisposta, testoPerClaude } from '../logica/risposta.mj
 import { mappa } from '../logica/mappa.mjs';
 import { controlla, elenco } from '../logica/operazioni.mjs';
 import { modifica } from '../motore/chirurgo.mjs';
+import { daCsv, numero, righe } from '../motore/csv.mjs';
 import { condivise } from './condivise.mjs';
 
 // Un file finto con la stessa forma di quello del motore: { Foglio: { A1: valore, o { formula, valore }, o { valore, testo } } }
@@ -157,3 +158,14 @@ test('modifica chirurgica: rifiuti', () => {
 });
 
 test('regole di testo', () => assert.doesNotMatch(ISTRUZIONI, /[—·]/));
+
+test('.csv: numeri italiani, codici e formule restano testo', () => {
+  assert.deepEqual(righe('\ufeffa;"b;""c""\nd"\r\n;2,50').righe, [['a', 'b;"c"\nd'], ['', '2,50']]);
+  assert.deepEqual(righe('sep=|\na|b').righe, [['a', 'b']]);
+  const casi = [['2,50', 2.5], ['1.234,5', 1234.5], ['1.234', 1234], ['12.5', 12.5], ['-3', -3], ['0,5', 0.5], ['0', 0], ['007', null], ['1234567890123456', null], ['31/12/2026', null], ['=A1', null], ['1,2,3', null], ['', null]];
+  for (const [t, n] of casi) assert.equal(numero(t, ';'), n, t);
+  assert.equal(numero('1.234', ','), 1.234);
+  const x = strFromU8(unzipSync(daCsv(Buffer.from('Citt\xe0;2,50\n=A1;<b>', 'latin1'), fs.readFileSync('app/nuovo.xlsx')))['xl/worksheets/sheet1.xml']);
+  assert.match(x, /Città<.*<c r="B1"><v>2\.5<\/v>.*=A1<.*&lt;b>/);
+  assert.doesNotMatch(x, /<f>/);
+});

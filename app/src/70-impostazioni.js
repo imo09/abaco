@@ -1,0 +1,39 @@
+// IMPOSTAZIONI E GUIDA. Le Impostazioni si aprono solo dall'ingranaggio in barra (Regola R3); la Guida dalle Impostazioni e dalle "i" (R5).
+
+const TEMI = [['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']];
+const AVVII = [['tempo', 'A tempo'], ['tocco', 'A tocco'], ['no', 'Spenta']];   // le tre scelte della Regola R1
+const nomeDi = (elenco, valore) => elenco.find(([v]) => v === valore)[1];
+
+function vistaImpostazioni() {
+  return [
+    sezione('aspetto', 'Aspetto', 'Tema ' + nomeDi(TEMI, P.tema).toLowerCase(),
+      campo('Tema', info('tema'), segmenti('tema', 'Tema', TEMI, P.tema, v => imposta('tema', v))),
+      campo('Schermata di avvio', info('avvio'), segmenti('avvio', 'Schermata di avvio', AVVII, P.avvio, v => imposta('avvio', v)))),
+
+    sezione('aiuto', 'Aiuto', P.aiuti ? 'Icone accese' : 'Icone spente',
+      el('div.riga', {}, el('span.etichetta', { testo: 'Icone di aiuto' }), info('aiuti'), el('span.cresce'),
+        interruttore('aiuti', 'Icone di aiuto', P.aiuti, v => imposta('aiuti', v))),
+      el('a.btn', { href: '#guida', id: 'apri-guida', testo: 'Apri la Guida' })),
+
+    sezione('licenze', 'Codice e licenze', 'AGPL-3.0',
+      el('p', { testo: 'abaco è codice aperto. Il foglio di calcolo è OnlyOffice, nella versione per browser del progetto ranuts/document.' }),
+      el('a.rimando', { href: 'https://github.com/imo09/abaco', target: '_blank', rel: 'noopener', testo: 'Codice di abaco' }),
+      el('a.rimando', { href: 'https://github.com/ranuts/document', target: '_blank', rel: 'noopener', testo: 'ranuts/document' }),
+      el('a.rimando', { href: 'https://github.com/ONLYOFFICE/sdkjs', target: '_blank', rel: 'noopener', testo: 'OnlyOffice' })),
+
+    // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
+    // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
+    el('footer.piede', {}, el('span', { testo: '{{NOME}}' }), el('span.mono', { id: 'versione', testo: 'versione {{VERSIONE}}' }), el('b', { testo: 'nautargo' }),
+      aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
+  ];
+}
+
+// La Guida mostra per esteso le stesse voci delle "i" (40-aiuto.js). Con una chiave si apre su quella voce:
+// lì la frase breve non si ripete, perché chi arriva da "Approfondisci" l'ha appena letta nel riquadro.
+function vistaGuida(chiave) {
+  return Object.entries(AIUTO).map(([nome, voce]) =>
+    el('details.sezione.scheda', { id: 'guida-' + nome, open: nome === chiave },
+      el('summary', {}, el('span.sezione-titolo.cresce', { testo: voce.titolo }), icona('freccia')),
+      el('div.sezione-corpo', {}, nome !== chiave && el('p', { testo: voce.breve }),
+        PARAGRAFI.filter(([parte]) => voce[parte]).map(([parte, titolo]) => el('p', {}, el('b', { testo: titolo + '. ' }), voce[parte])))));
+}

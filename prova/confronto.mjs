@@ -116,7 +116,7 @@ async function caso(pagina, [nome, operazioni, attese]) {
 }
 // Tre schede insieme, per finire prima.
 await Promise.all([prima, await nuovaPagina(), await nuovaPagina()].map(async (pagina) => {
-  await pagina.goto(sito);
+  await pagina.goto(sito + '/vuota');
   await stato('Motore pronto', pagina);
   while (CASI.length) await caso(pagina, CASI.shift());
 }));

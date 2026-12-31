@@ -23,11 +23,12 @@ Fatta da `motore/prepara.mjs` sul sito già costruito:
 - `x2t.wasm.br` è pubblicato decompresso, con lo stesso nome: GitHub Pages non dichiara la compressione
 - `cornice.html` è `editor.html` senza il blocco e gli indirizzi delle statistiche di visita
 - le pagine di presentazione del progetto originale non sono pubblicate
-- `index.html` e `robots.txt` sono quelli di abaco
+- `index.html`, `sw.js` e `robots.txt` sono quelli di abaco
 
 ## Librerie
 
-- **fflate** 0.8.4, https://github.com/101arrowz/fflate, licenza MIT: apre e richiude lo zip dei file Excel nella modifica chirurgica
+- **fflate** 0.8.4, https://github.com/101arrowz/fflate, licenza MIT: apre e richiude lo zip dei file Excel; pubblicata nel sito in `/motore/fflate.mjs`
+- **Caratteri** Space Grotesk, Space Mono e Poppins: SIL Open Font License 1.1, testo in `app/font/OFL.txt`
 
 ## File di prova
 

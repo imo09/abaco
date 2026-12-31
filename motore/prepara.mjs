@@ -21,6 +21,7 @@ for (const f of fs.readdirSync('dist', { recursive: true })) {
   if (f.endsWith('.html') && f !== 'editor.html' && fs.readFileSync(`dist/${f}`, 'utf8').includes('gtag(')) fs.rmSync(`dist/${f}`);
 }
 
-fs.copyFileSync('app/index.html', 'dist/index.html');
 fs.cpSync('prova/file', 'dist/prova/file', { recursive: true });
 fs.writeFileSync('dist/robots.txt', 'User-agent: *\nDisallow: /\n');
+
+await import('../app/build.mjs');

@@ -7,10 +7,12 @@ import { chromium } from 'playwright-core';
 const TIPI = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', wasm: 'application/wasm' };
 
 // Server come GitHub Pages: nessuna intestazione speciale, quindi nessuna compressione dichiarata per i .br.
-// La cartella logica/ non è ancora nel sito: qui si legge dalla repo.
+// /vuota è una pagina con la sola cornice del motore, per le prove che non passano dall'app.
+const VUOTA = '<!doctype html><style>iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><p id="stato"></p><script>addEventListener("message", (e) => { if (e.data?.type === "document:ready") stato.textContent = "Motore pronto"; })</script><iframe id="cornice" src="/cornice.html?embed=1&locale=it"></iframe>';
 const server = http.createServer((q, r) => {
   const via = path.normalize(decodeURIComponent(q.url.split('?')[0]));
-  let f = path.join(via.startsWith('/logica/') ? '.' : 'dist', via);
+  if (via === '/vuota') { r.writeHead(200, { 'Content-Type': TIPI.html }); return r.end(VUOTA); }
+  let f = path.join('dist', via);
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
   if (!fs.existsSync(f) && fs.existsSync(`${f}.html`)) f += '.html';
   if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -25,7 +27,7 @@ const browser = await chromium.launch({
   ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: 'chrome' }),
   args: ['--host-resolver-rules=MAP abaco.test 127.0.0.1', `--unsafely-treat-insecure-origin-as-secure=${sito}`, '--disable-blink-features=AutomationControlled'],
 });
-const contesto = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+export const contesto = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 export const esterne = new Set();
 await contesto.route((u) => /^https?:$/.test(u.protocol) && u.origin !== sito, (r) => { esterne.add(r.request().url()); return r.abort(); });
 export const nuovaPagina = () => contesto.newPage();

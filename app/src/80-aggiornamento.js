@@ -1,0 +1,49 @@
+// AGGIORNAMENTO (Regola R9): il service worker fa partire l'app senza rete; quando è pronta una versione nuova
+// l'app lo dice con un avviso e il pulsante "Aggiorna". Con un foglio da salvare non si ricarica.
+// L'avviso dura 10 secondi e poi si toglie da solo: chi vuole rimandare non deve fare nulla. Il pulsante resta
+// in fondo alle Impostazioni, e in ogni caso la versione nuova entra alla prossima apertura.
+
+let aggiorna = null;   // quando una versione nuova è pronta: la funzione che ci passa
+
+function servizio() {
+  // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
+  try {
+    if (sessionStorage.getItem('{{NOME}}-aggiornata')) { sessionStorage.removeItem('{{NOME}}-aggiornata'); avviso('Aggiornata alla versione {{VERSIONE}}'); }
+  } catch (e) {}
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  const sw = navigator.serviceWorker;
+
+  // Quando la versione nuova prende il comando, la pagina si ricarica una volta (anche le altre schede aperte).
+  // Alla primissima apertura il comando arriva senza che ci sia nulla da aggiornare: quella volta non si ricarica.
+  let giaServita = !!sw.controller, ricaricata = false;
+  // Una scheda con un foglio da salvare non si ricarica: perderebbe le modifiche.
+  sw.addEventListener('controllerchange', () => {
+    if (!giaServita) { giaServita = true; return; }
+    if (ricaricata || F && F.modificato) return;
+    ricaricata = true;
+    ricarica();
+  });
+
+  // updateViaCache 'none': il file del service worker si chiede sempre alla rete, mai alla copia del browser (errore E1)
+  sw.register('sw.js', { updateViaCache: 'none' }).then(registro => {
+    let avvisoVersione = null;
+    const pronta = nuova => {
+      if (!nuova || !sw.controller) return;   // prima installazione: non c'è una versione vecchia da sostituire
+      aggiorna = () => {
+        if (F && F.modificato) { avviso('Prima salva il foglio, poi aggiorna', { durata: 6 }); return; }
+        try { sessionStorage.setItem('{{NOME}}-aggiornata', '1'); } catch (e) {}
+        (registro.waiting || nuova).postMessage('aggiorna');   // la versione che aspetta adesso: se ne sono uscite due, è l'ultima
+      };
+      if (avvisoVersione) avvisoVersione.remove();              // un solo avviso di versione, anche se ne escono due di fila
+      avvisoVersione = avviso('Nuova versione pronta', { durata: 10, azione: { testo: 'Aggiorna', fai: aggiorna } });
+      if (location.hash === '#impostazioni') disegna();   // compare il pulsante in fondo alle Impostazioni
+    };
+    pronta(registro.waiting);   // una versione nuova aspettava già da una visita precedente
+    registro.addEventListener('updatefound', () => {
+      const nuova = registro.installing;
+      nuova.addEventListener('statechange', () => { if (nuova.state === 'installed') pronta(nuova); });
+    });
+    // controlla anche ogni volta che l'app torna in primo piano
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') registro.update().catch(() => {}); });
+  }).catch(() => { /* senza service worker l'app funziona lo stesso, solo non senza rete */ });
+}
