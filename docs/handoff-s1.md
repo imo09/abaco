@@ -50,7 +50,7 @@ Percorso: `libro` (motore.mjs), `mappa`, `testoPerClaude`, risposta, `leggiRispo
 
 ## Punti aperti
 
-19. **File superati**: `prova/prova.mjs`, `prova/verifica.py` e `prova/pagina/c2.mjs` hanno percorsi non validi e sono sostituiti dalle nuove prove. Lasciati al loro posto: (a) eliminarli, (b) tenerli.
+19. **File superati**: chiuso, `prova/prova.mjs`, `prova/verifica.py` e `prova/pagina/c2.mjs` eliminati il 31/12/2026.
 20. **Prova in Excel vero** di un file scritto dalla modifica chirurgica: prevista in S2.
 
 ## Scelte orizzontali
