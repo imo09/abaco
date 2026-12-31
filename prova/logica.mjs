@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { strFromU8, unzipSync } from 'fflate';
 import { area, cella, indirizzo, sposta } from '../logica/riferimenti.mjs';
 import { ISTRUZIONI, leggiRisposta, testoPerClaude } from '../logica/risposta.mjs';
+import { MODELLO, chiediClaude } from '../logica/claude.mjs';
 import { mappa } from '../logica/mappa.mjs';
 import { controlla, elenco } from '../logica/operazioni.mjs';
 import { modifica } from '../motore/chirurgo.mjs';
@@ -168,4 +169,18 @@ test('.csv: numeri italiani, codici e formule restano testo', () => {
   const x = strFromU8(unzipSync(daCsv(Buffer.from('Citt\xe0;2,50\n=A1;<b>', 'latin1'), fs.readFileSync('app/nuovo.xlsx')))['xl/worksheets/sheet1.xml']);
   assert.match(x, /Città<.*<c r="B1"><v>2\.5<\/v>.*=A1<.*&lt;b>/);
   assert.doesNotMatch(x, /<f>/);
+});
+
+test('via con chiave: richiesta, risposta con lo strumento o a testo, errori senza la chiave', async () => {
+  let inviato;
+  const chiedi = (dati, status = 200) => chiediClaude({ chiave: 'sk-ant-segreta', testo: 'domanda', rete: async (via, o) => { inviato = { via, ...o, body: JSON.parse(o.body) }; return { ok: status < 400, status, json: async () => dati }; } });
+  const operazioni = [{ foglio: 'F', cella: 'A1', valore: 1 }], input = { messaggio: 'ok', operazioni };
+  assert.deepEqual(await chiedi({ stop_reason: 'tool_use', content: [{ type: 'thinking', thinking: '' }, { type: 'tool_use', input }] }), input);
+  assert.deepEqual([inviato.via, inviato.headers['x-api-key'], inviato.headers['anthropic-dangerous-direct-browser-access'], inviato.body.model, inviato.body.tool_choice], ['https://api.anthropic.com/v1/messages', 'sk-ant-segreta', 'true', MODELLO, { type: 'auto' }]);
+  assert.ok(!JSON.stringify(inviato.body).includes('segreta'));
+  assert.deepEqual(await chiedi({ stop_reason: 'end_turn', content: [{ type: 'text', text: `Ecco:\n${JSON.stringify(input)}` }] }), input);
+  await assert.rejects(chiedi({ stop_reason: 'max_tokens', content: [{ type: 'tool_use', input }] }), /troppo lunga/);
+  await assert.rejects(chiedi({ stop_reason: 'refusal', content: [] }), /non rispondere/);
+  for (const [s, r] of [[401, /chiave non è valida/], [429, /limite/], [500, /riprova/], [529, /sovraccarico/], [400, /rifiutato la richiesta: x/]]) await assert.rejects(chiedi({ error: { message: 'x' } }, s), r);
+  await assert.rejects(chiediClaude({ chiave: 'sk-ant-segreta', testo: '', rete: async () => { throw new TypeError('sk-ant-segreta'); } }), (e) => /controlla la rete/.test(e.message) && !e.message.includes('segreta'));
 });

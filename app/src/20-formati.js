@@ -1,7 +1,8 @@
 // FORMATI ITALIANI (Buona prassi B14). Non tocca la pagina.
 
 // conta(1, 'cella', 'celle') -> "1 cella"     conta(3000, 'cella', 'celle') -> "3.000 celle"
-function conta(n, uno, tanti) { return String(n).replace(/\B(?=(\d{3})+$)/g, '.') + ' ' + (n === 1 ? uno : tanti); }
+const migliaia = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+function conta(n, uno, tanti) { return migliaia(n) + ' ' + (n === 1 ? uno : tanti); }
 
 // ora(data) -> "09:41"     momento(data) -> "oggi 09:41" oppure "24/12/2026 09:41"
 const due = n => String(n).padStart(2, '0');

@@ -10,6 +10,8 @@ function vistaImpostazioni() {
       campo('Tema', info('tema'), segmenti('tema', 'Tema', TEMI, P.tema, v => imposta('tema', v))),
       campo('Schermata di avvio', info('avvio'), segmenti('avvio', 'Schermata di avvio', AVVII, P.avvio, v => imposta('avvio', v)))),
 
+    sezione('assistente', 'Assistente', chiaveClaude() ? 'Con chiave' : 'Copia e incolla', ...impostaChiave()),
+
     sezione('aiuto', 'Aiuto', P.aiuti ? 'Icone accese' : 'Icone spente',
       el('div.riga', {}, el('span.etichetta', { testo: 'Icone di aiuto' }), info('aiuti'), el('span.cresce'),
         interruttore('aiuti', 'Icone di aiuto', P.aiuti, v => imposta('aiuti', v))),
@@ -26,6 +28,28 @@ function vistaImpostazioni() {
     el('footer.piede', {}, el('span', { testo: '{{NOME}}' }), el('span.mono', { id: 'versione', testo: 'versione {{VERSIONE}}' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
+}
+
+// La casella della chiave non ha un id: così non finisce fra le bozze che disegna() e ricarica() conservano.
+function impostaChiave() {
+  if (chiaveClaude()) return [
+    el('p', { testo: chiaveSalvata() ? 'La chiave è salvata su questo dispositivo.' : 'La chiave vale finché l\'app è aperta.' }),
+    el('button.btn', { type: 'button', id: 'togli-chiave', testo: 'Togli la chiave', onclick: () => { usaChiave('', false); disegna(); avviso('Chiave tolta'); } })];
+  const casella = el('input.casella', { type: 'password', name: 'chiave', autocomplete: 'off', spellcheck: 'false', placeholder: 'sk-ant-...', 'aria-label': 'Chiave API di Claude' });
+  const errore = el('p.errore', { role: 'alert' });
+  const usa = salva => {
+    const chiave = casella.value.trim();
+    casella.setAttribute('aria-invalid', String(!/^sk-ant-[\w-]{10,}$/.test(chiave)));
+    if (casella.getAttribute('aria-invalid') === 'true') { errore.textContent = 'Non sembra una chiave di Claude: comincia con sk-ant-.'; casella.focus(); return; }
+    usaChiave(chiave, salva);
+    disegna();
+    avviso(salva ? 'Chiave salvata' : 'Chiave attiva finché l\'app è aperta');
+  };
+  return [
+    el('p', { testo: 'Senza chiave l\'assistente funziona con copia e incolla. Con una chiave risponde direttamente.' }),
+    campo('Chiave API di Claude', info('chiave'), casella), errore,
+    el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Usa solo ora', onclick: () => usa(false) }), el('button.btn', { type: 'button', testo: 'Salva sul dispositivo', onclick: () => usa(true) })),
+    el('a.rimando', { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', testo: 'Crea una chiave' })];
 }
 
 // La Guida mostra per esteso le stesse voci delle "i" (40-aiuto.js). Con una chiave si apre su quella voce:

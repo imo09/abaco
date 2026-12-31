@@ -39,6 +39,15 @@ export function libro(m, file) {
           return celle;
         },
 
+        // Un contenuto come apparirebbe in quella cella, con il suo formato: 0.1 -> "10,00%".
+        mostra(k, v) {
+          if (v === null) return 'vuota';
+          if (typeof v === 'boolean') return v ? 'VERO' : 'FALSO';
+          if (typeof v !== 'number') return v;
+          const { r, c } = cella(k), formato = ws.getRange3(r - 1, c - 1, r - 1, c - 1).getNumFormat();
+          return formato.format(v, TIPO.Number, 11).map((p) => p.text).join('').trim() || v.toLocaleString('it-IT');
+        },
+
         // La formula nella forma del file (es. _xlfn. davanti alle funzioni recenti). Se non è valida, errore con il motivo.
         formula(testo) {
           const p = new E.parserFormula(testo.slice(1), new E.CCellWithFormula(ws, 0, 0), ws);

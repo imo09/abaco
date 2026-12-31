@@ -29,6 +29,7 @@ function comandi() {
   return [
     el('button.bi.largo', { type: 'button', id: 'annulla', 'aria-label': 'Annulla', disabled: fermo || F.macro && !F.passi.length, onclick: annulla }, icona('annulla')),
     el('button.bi.largo', { type: 'button', id: 'ripeti', 'aria-label': 'Ripeti', disabled: fermo || F.macro && !F.annullati.length, onclick: ripeti }, icona('ripeti')),
+    el('button.bi', { type: 'button', id: 'apri-assistente', 'aria-label': 'Assistente', 'aria-expanded': String(!!pannello && !pannello.hidden), disabled: fermo, onclick: mostraAssistente }, icona('assistente')),
     el('button.btn' + (F.modificato ? '.principale' : ''), { type: 'button', id: 'salva', disabled: fermo, testo: 'Salva', onclick: salvaFoglio })
   ];
 }
@@ -59,6 +60,7 @@ async function apriFoglio({ nome, bytes, handle = null, letto = 0, id, nuovo = f
   if (!await lasciaFoglio()) return;
   F = { nome, base: bytes, handle, letto, nuovo, macro: estensione(nome) === '.xlsm', passi: [], annullati: [], modificato: false, nonScritto: false, salvato: null, voce: null };
   occupato = 'Apro...';
+  azzeraAssistente();
   togliStriscia();
   if (location.hash === '#foglio') rotta(); else location.hash = '#foglio';
   try { await caricaNelMotore(nome, bytes, F.macro); }
@@ -75,6 +77,7 @@ async function apriFoglio({ nome, bytes, handle = null, letto = 0, id, nuovo = f
   recenti = null;
   avvisoFisso();
   mostraStato();
+  mostraSelezione();
 }
 
 // L'avviso che resta finché il file è aperto

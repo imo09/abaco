@@ -5,7 +5,7 @@ let M = null;   // la finestra interna del motore con il foglio caricato
 // I moduli di logica/ e la modifica chirurgica si caricano la prima volta che servono.
 let moduli = null;
 function logica() {
-  return moduli ??= Promise.all(['logica/motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
+  return moduli ??= Promise.all(['logica/motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
     .then(tutti => Object.assign({}, ...tutti)).catch(e => { moduli = null; throw e; });
 }
 
@@ -61,7 +61,7 @@ async function caricaNelMotore(nome, bytes, solaLettura) {
   await chiedi('document:open-file', { file: new File([bytes], nome), readonly: solaLettura });
   for (let i = 0; i < 300; i++) {
     const m = trova(cornice.contentWindow);
-    if (m && m.Asc.editor.wbModel !== vecchio) { M = m; vestiMotore(); return; }
+    if (m && m.Asc.editor.wbModel !== vecchio) { M = m; vestiMotore(); m.Asc.editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione); return; }
     await new Promise(ok => setTimeout(ok, 100));
   }
   throw new Error('il motore non riesce a leggerlo');

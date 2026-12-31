@@ -29,6 +29,27 @@ const AIUTO = {
     come: 'Al salvataggio abaco riparte dal file che hai aperto e ci scrive soltanto le celle cambiate: tutto il resto, macro comprese, resta identico.',
     attenzione: 'Aprendo il file salvato, Excel ricalcola le formule. Nella Visualizzazione protetta o nelle anteprime alcuni risultati possono sembrare vuoti finché non abiliti la modifica.'
   },
+  assistente: {
+    titolo: 'Assistente',
+    breve: 'Scrivi cosa ti serve: Claude propone le modifiche, tu le vedi in anteprima e decidi quali applicare. Una parte del file esce dal dispositivo.',
+    come: 'Senza chiave: Copia per Claude mette negli appunti il testo da incollare in una chat, poi riporti qui la risposta. Con una chiave, che si inserisce nelle Impostazioni, Chiedi fa tutto da solo. Ogni richiesta è a sé: Claude vede il foglio com\'è in quel momento, non le richieste di prima.',
+    opzioni: 'Nell\'anteprima ogni modifica ha la sua spunta. Applica scrive solo quelle spuntate, e un solo Annulla le riporta indietro. Rifiuta non tocca nulla.',
+    esempio: '"Porta l\'IVA al 10%", "Aggiungi la media sotto il totale", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?".',
+    attenzione: 'Claude può sbagliare: leggi l\'anteprima. abaco scarta le proposte non valide e avvisa quando una formula diventerebbe un valore fisso. L\'assistente scrive valori e formule: non cambia righe, formati o grafici.'
+  },
+  dati: {
+    titolo: 'Dati che escono dal dispositivo',
+    breve: 'Usando l\'assistente una parte del file viene inviata a Claude, di Anthropic. Senza assistente non esce nulla.',
+    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
+    attenzione: 'Se il file contiene dati personali o aziendali, verifica prima le regole della tua azienda. Quel testo è trattato secondo le condizioni di Anthropic.'
+  },
+  chiave: {
+    titolo: 'Chiave API di Claude',
+    breve: 'Un codice personale a pagamento, che permette ad abaco di parlare con Claude senza copia e incolla. Resta su questo dispositivo.',
+    come: 'Si crea nella Console di Anthropic, con un conto separato dall\'abbonamento a Claude. Usa solo ora la tiene finché l\'app è aperta; Salva sul dispositivo la conserva nel browser; Togli la chiave la cancella.',
+    esempio: 'Il costo dipende da quanto testo parte e torna: al 31/12/2026 il listino è di 2,00 dollari per milione di token in entrata e 10,00 in uscita. Un token è un pezzo di parola.',
+    attenzione: 'Crea una chiave dedicata ad abaco, con un limite di spesa. Non salvarla su un dispositivo condiviso: chi lo usa potrebbe leggerla. Se temi che sia stata vista, eliminala dalla Console.'
+  },
   recenti: {
     titolo: 'Recenti e copia dell\'originale',
     breve: 'Gli ultimi 12 fogli aperti. Di ognuno abaco tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare Originale, per scaricarla.',

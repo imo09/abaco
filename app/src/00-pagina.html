@@ -2,9 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui, e i moduli dello stesso sito. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' {{CSP_SCRIPT}}; style-src {{CSP_STILE}}; connect-src 'self'; frame-src 'self'; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui, e i moduli dello stesso sito.
+     L'unico indirizzo esterno è quello di Claude, e serve solo all'assistente con chiave. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' {{CSP_SCRIPT}}; style-src {{CSP_STILE}}; connect-src 'self' https://api.anthropic.com; frame-src 'self'; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>{{NOME}}</title>
 <meta name="description" content="{{DESCRIZIONE}}">
 <meta name="theme-color" content="#E9EDEC">

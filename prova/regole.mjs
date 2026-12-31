@@ -54,8 +54,8 @@ test('la versione viene solo da versione.json e arriva in pagina, manifest e ser
 
 // ---------- sicurezza e pubblicazione ----------
 test('niente dalla rete, salvo gli indirizzi dichiarati', () => {
-  const AMMESSI = /https:\/\/github\.com\/(imo09\/abaco|ranuts\/document|ONLYOFFICE\/sdkjs)'|http:\/\/www\.w3\.org\//g;
-  assert.deepEqual(righe(SORGENTI.filter((f) => /^(app\/src|logica)/.test(f)), (r) => /https?:\/\//.test(r.replace(AMMESSI, ''))), []);
+  const AMMESSI = /https:\/\/github\.com\/(imo09\/abaco|ranuts\/document|ONLYOFFICE\/sdkjs)'|'https:\/\/(claude\.ai\/new|platform\.claude\.com\/settings\/keys|api\.anthropic\.com\/v1\/messages)'|http:\/\/www\.w3\.org\//g;
+  assert.deepEqual(righe(SORGENTI.filter((f) => /^(app\/src|logica)/.test(f)), (r) => /https?:\/\//.test(r.replace(AMMESSI, '').replace("connect-src 'self' https://api.anthropic.com;", ''))), []);
   const csp = PAGINA.match(/Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(csp, /default-src 'none'/);
   assert.doesNotMatch(csp, /unsafe|\*/);

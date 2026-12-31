@@ -26,6 +26,8 @@ const ICONE = {
   freccia: 'M6.5 9.5L12 15l5.5-5.5',
   annulla: 'M8.5 5.5L4.5 9.5l4 4M4.5 9.5H14a5 5 0 0 1 0 10h-3.5',
   ripeti: 'M15.5 5.5l4 4l-4 4M19.5 9.5H10a5 5 0 0 0 0 10h3.5',
+  assistente: 'M5 5h14v10.5h-7.5L7.5 19v-3.5H5ZM9 9h6M9 12h3.5',
+  chiudi: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
   cestino: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7'
 };
 function icona(nome) {
