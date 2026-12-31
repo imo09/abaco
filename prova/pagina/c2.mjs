@@ -1,0 +1,20 @@
+import { chromium } from '/home/claude/ext/document/node_modules/.pnpm/playwright-core@1.65.2/node_modules/playwright-core/index.mjs';
+import fs from 'fs'; import { modifica } from '../chirurgo/chirurgo.mjs';
+const R=JSON.parse(fs.readFileSync('risposte.json'));const F='/home/claude/prove/file/prova-1-ricco.xlsx';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+const p=await (await b.newContext({viewport:{width:1500,height:950},acceptDownloads:true})).newPage();
+await p.goto('http://localhost:4173/prova.html');
+await p.waitForFunction(()=>document.getElementById('stato').textContent.includes('pronto'),null,{timeout:120000});
+const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#apri')]);await fc.setFiles(F);
+await p.waitForFunction(()=>{try{return !!motore()}catch(e){return false}},null,{timeout:120000});await p.waitForTimeout(3000);
+let n=0;for(const {r,t} of R){n++;await p.fill('#cRichiesta',r);await p.fill('#sRisposta',t);await p.click('#sLeggi');
+ console.log('\n'+n+'.',r,'\n  msg:',await p.textContent('#messaggio'),'\n  esito:',await p.textContent('#esito'));
+ if(!await p.evaluate(()=>document.getElementById('anteprima').hidden)){console.log('  ',await p.evaluate(()=>[...document.querySelectorAll('#righe tr')].map(x=>x.innerText.replace(/\t/g,' | ')).join('\n   ')));
+  if(n===3)await p.screenshot({path:'c-avviso.png'});
+  if(n===3)await p.click('#rifiuta');else await p.click('#applica');}}
+await p.waitForTimeout(1000);
+const leggi=()=>p.evaluate(()=>{const a=motore(),q=(f,c)=>Number(a.GetSheet(f).GetRange(c).GetValue());return {iva:q('Parametri','B3'),H4:q('Riepilogo','H4'),B17:q('Riepilogo','B17'),H17:q('Riepilogo','H17')}});
+console.log('\nmotore',await leggi());
+const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#scarica')]);await dl.saveAs('c-motore.xlsx');await b.close();
+const ops=[0,1].flatMap(i=>{const t=R[i].t;return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)).operazioni});
+fs.writeFileSync('c-chirurgo.xlsx',modifica(new Uint8Array(fs.readFileSync(F)),ops).bytes);
