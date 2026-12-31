@@ -112,6 +112,13 @@ function cambiaFoglio(xml, celle, parti, via) {
   return { xml: xml.slice(0, da) + pezzi.join('') + xml.slice(a), toltaFormula };
 }
 
+// Un file Excel intero si riconosce dal suo indice, senza aprirne il contenuto.
+export function eExcel(bytes) {
+  let indice = false;
+  try { unzipSync(bytes, { filter: (f) => { indice ||= f.name === '[Content_Types].xml'; return false; } }); } catch { return false; }
+  return indice;
+}
+
 export function modifica(bytes, operazioni) {
   const parti = unzipSync(bytes), fogli = percorsoFogli(parti), toccate = new Set();
   const testi = {}, perFoglio = new Map(); let toltaFormula = false;

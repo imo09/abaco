@@ -39,7 +39,7 @@ await pagina.click('text=Copia per Claude');
 esito(await pagina.waitForSelector('text=Testo copiato').then(() => pagina.evaluate(() => navigator.clipboard.readText())) === visto, 'negli appunti c\'è lo stesso testo');
 const rispondi = async (t) => { await ultima().locator('textarea').fill(t); await ultima().locator('text=Leggi la risposta').click(); };
 await rispondi(RISPOSTE['Testo senza JSON']);
-esito((await ultima().locator('.errore').textContent()).includes('non c\'è il blocco JSON'), 'risposta senza proposte: lo dice e lascia riprovare');
+esito((await ultima().locator('.errore').textContent()).startsWith('Non trovo le modifiche'), 'risposta senza proposte: lo dice e lascia riprovare');
 await rispondi(RISPOSTE[domanda]);
 await pagina.waitForSelector('.anteprima table');
 esito(JSON.stringify(await righe()) === JSON.stringify([['Parametri, B3', '22,00%', '10,00%']]), `anteprima: ${JSON.stringify(await righe())}`);
@@ -48,8 +48,9 @@ esito(Math.max(...larghe) - Math.min(...larghe) <= 2, `colonne uguali: ${larghe.
 await foto('anteprima');
 esito(await cella('Parametri', 'B3') === 0.22, 'prima di Applica il foglio non cambia');
 await pagina.click('text=Applica 1 cella');
-await pagina.waitForSelector('text=Applicato: 1 cella cambiata.');
+await pagina.waitForSelector('text=Applicato: 1 cella cambiata in Parametri.');
 esito(await cella('Parametri', 'B3') === 0.1, 'Applica scrive il valore');
+esito(await pagina.evaluate(() => document.activeElement.textContent) === 'Annulla', 'dopo Applica il fuoco è su Annulla');
 await ultima().locator('text=Annulla').click();
 esito(await cella('Parametri', 'B3') === 0.22, 'Annulla nel pannello lo riporta indietro');
 
@@ -86,7 +87,7 @@ esito(chiamate[0].testa['x-api-key'] === CHIAVE && !JSON.stringify(chiamate[0].c
 await ultima().locator('input[type=checkbox]').nth(0).uncheck();
 await foto('media');
 await ultima().locator('text=Applica 7 celle').click();
-await pagina.waitForSelector('text=Applicato: 7 celle cambiate.');
+await pagina.waitForSelector('text=Applicato: 7 celle cambiate in Riepilogo.');
 esito(await cella('Riepilogo', 'B17') === '=AVERAGE(B4:B15)' && await cella('Riepilogo', 'A17') !== 'Media mensile', 'si applicano solo le righe spuntate');
 
 const fisso = 'Scrivi 900000 come totale di gennaio';
@@ -104,7 +105,7 @@ esito(await ultima().locator('table').count() === 0 && (await ultima().textConte
 
 await chiedi('Segna come Pagato tutti i movimenti In attesa', conStrumento(JSON.stringify({ messaggio: 'Segno come Pagato i movimenti In attesa.', operazioni: [{ tipo: 'sostituisci_dove', foglio: 'Movimenti', intervallo: 'D2:D3001', colonna: 'D', uguale: 'In attesa', valore: 'Pagato' }] })));
 const tutte = await righe();
-esito(/^Movimenti, D2:D3001: [\d.]+ celle$/.test(tutte[0][0]) && tutte.length === 5, `molte celle: "${tutte[0][0]}", tre esempi e "${tutte.at(-1)[0]}"`);
+esito(/^Movimenti, D2:D3001: [\d.]+ celle$/.test(tutte[0][0]) && tutte.length === 12, `molte celle: "${tutte[0][0]}", dieci esempi e "${tutte.at(-1)[0]}"`);
 await foto('molte');
 // Il foglio cambia dopo la proposta: l'anteprima si rifà e non applica alla cieca
 const primo = tutte[1][0];
@@ -115,6 +116,17 @@ esito(await cella('Movimenti', primo) === 'Sospeso', 'foglio cambiato dopo la pr
 await ultima().locator('text=/^Applica /').click();
 await ultima().locator('text=/^Applicato/').waitFor();
 esito(await cella('Movimenti', tutte[2][0]) === 'Pagato', 'poi si applica');
+
+// Anche oltre le celle mostrate come esempio
+await chiedi('blocco', conStrumento(JSON.stringify({ messaggio: '', operazioni: [{ tipo: 'riempi', foglio: 'Movimenti', intervallo: 'E2:E50', valore: 1 }] })));
+await pagina.evaluate(() => applicaOperazioni([{ foglio: 'Movimenti', cella: 'E30', valore: 999 }]));
+await ultima().locator('text=/^Applica /').click();
+esito(await ultima().locator('text=Il foglio è cambiato').waitFor().then(() => true, () => false) && await cella('Movimenti', 'E30') === 999, 'il ricontrollo guarda tutte le celle del blocco');
+await ultima().locator('text=Rifiuta').click();
+// Tastiera: Esc chiude il pannello e il fuoco torna sul suo pulsante
+await pagina.press('#richiesta', 'Escape');
+esito(await pagina.evaluate(() => pannello.hidden && document.activeElement.id === 'apri-assistente'), 'Esc chiude il pannello e il fuoco torna al pulsante');
+await pagina.click('#apri-assistente');
 
 await chiedi('x', conStrumento(RISPOSTE['Risposta malformata e celle inesistenti']));
 esito(await ultima().locator('.scartate li').count() === 3 && await ultima().locator('table').count() === 0, 'proposte non valide: scartate, ognuna con il motivo');

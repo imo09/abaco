@@ -30,7 +30,7 @@ addEventListener('message', e => {
     if (type === 'document:error') attesa.no(new Error(payload.message)); else attesa.ok(payload);
   }
   if (type === 'document:ready') segnalePronta();
-  if (type === 'document:dirty-changed' && F && !F.macro) { F.modificato = payload.dirty || F.nonScritto; mostraStato(); }
+  if (type === 'document:dirty-changed' && F && !F.macro) { F.sporco = payload.dirty; F.modificato = F.sporco || F.nonScritto; mostraStato(); }
   if (type === 'document:save-requested') {   // Ctrl+S o il Salva del motore: senza una risposta entro 3 secondi scaricherebbe lui
     cornice.contentWindow.postMessage({ type: 'document:save-status', payload: { status: 'pending' } }, location.origin);
     salvaFoglio();
@@ -39,8 +39,8 @@ addEventListener('message', e => {
 
 function avviaMotore() {
   if (cornicePronta) return cornicePronta;
-  // Preferenze di partenza del motore: barra compatta, pannelli laterali nascosti dove lo schermo è stretto. Da lì in poi valgono le scelte fatte nel motore.
-  const partenza = { 'sse-compact-toolbar': '1', ...(innerWidth < 600 && { 'sse-hidden-leftmenu': '1', 'sse-hidden-rightmenu': '1' }) };
+  // Preferenze di partenza del motore: barra compatta, pannelli laterali nascosti. Da lì in poi valgono le scelte fatte nel motore.
+  const partenza = { 'sse-compact-toolbar': '1', 'sse-hidden-leftmenu': '1', 'sse-hidden-rightmenu': '1' };
   try { for (const [k, v] of Object.entries(partenza)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (e) { /* senza archivio resta l'aspetto del motore */ }
   cornicePronta = new Promise((ok, no) => {
     segnalePronta = ok;
@@ -52,6 +52,14 @@ function avviaMotore() {
   return cornicePronta;
 }
 
+function ascoltaMotore(editor) {
+  if (editor.abacoAscolta) return;
+  editor.abacoAscolta = true;
+  editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione);
+  editor.asc_registerCallback('asc_onCanUndoChanged', si => { if (F) { F.annullabile = si; mostraStato(); } });
+  editor.asc_registerCallback('asc_onCanRedoChanged', si => { if (F) { F.ripetibile = si; mostraStato(); } });
+}
+
 // caricaNelMotore(nome, bytes, true): apre il file e aspetta che ci sia davvero, perché "opened" arriva anche quando l'apertura fallisce
 async function caricaNelMotore(nome, bytes, solaLettura) {
   const [{ trova }] = await Promise.all([logica(), avviaMotore()]);
@@ -61,7 +69,7 @@ async function caricaNelMotore(nome, bytes, solaLettura) {
   await chiedi('document:open-file', { file: new File([bytes], nome), readonly: solaLettura });
   for (let i = 0; i < 300; i++) {
     const m = trova(cornice.contentWindow);
-    if (m && m.Asc.editor.wbModel !== vecchio) { M = m; vestiMotore(); m.Asc.editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione); return; }
+    if (m && m.Asc.editor.wbModel !== vecchio) { M = m; vestiMotore(); ascoltaMotore(m.Asc.editor); return; }
     await new Promise(ok => setTimeout(ok, 100));
   }
   throw new Error('il motore non riesce a leggerlo');
@@ -80,9 +88,21 @@ function vestiMotore() {
       --highlight-header-tab-underline-spreadsheet: ${ruolo('accento-testo')} !important; --highlight-toolbar-tab-underline-spreadsheet: ${ruolo('accento-testo')} !important; }`;
   M.Common.UI.Themes.setTheme(tema === 'scuro' ? 'theme-dark' : 'theme-classic-light');
   M.dispatchEvent(new M.Event('resize'));
-  // Un file con macro non si salva mai con il motore: oltre al menu File si chiude la scorciatoia "Salva con nome".
-  if (F && F.macro && !M.abacoChiusa) {
-    M.abacoChiusa = true;
-    M.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyS') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  }
+  M.addEventListener('keydown', tastoSalva, true);   // aggiungerla due volte non la raddoppia
+}
+// Ctrl+S, nel motore e nel resto della pagina. Al motore non arriva: mentre si scrive in una cella non lo ascolta,
+// e un file con macro non si salva mai con lui, neppure con "Salva con nome" (Ctrl+Maiusc+S).
+function tastoSalva(e) {
+  if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyS' || !F || percorso()[0] !== 'foglio' || e.shiftKey && !F.macro) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (!e.shiftKey && !document.querySelector('dialog[open]')) salvaFoglio();
+}
+addEventListener('keydown', tastoSalva, true);
+
+// Una cella ancora in scrittura si conferma, come premendo Invio: altrimenti il suo contenuto resterebbe fuori dal salvataggio.
+async function confermaCella() {
+  if (!M || !F || F.macro) return;
+  M.Asc.editor.asc_closeCellEditor();
+  await new Promise(ok => setTimeout(ok, 50));   // "modificato" arriva come messaggio
 }

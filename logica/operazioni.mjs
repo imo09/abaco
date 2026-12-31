@@ -53,7 +53,7 @@ const TIPI = {
 };
 
 // Restituisce le modifiche da mostrare in anteprima e, a parole, quelle scartate.
-// Ogni modifica: { tipo, foglio, dove, quante, avvisi, esempi: [{ cella, prima, dopo }], celle: [{ foglio, cella, valore }] }
+// Ogni modifica: { tipo, foglio, dove, quante, avvisi, prima (di ogni cella), esempi: [{ cella, prima, dopo }], celle: [{ foglio, cella, valore }] }
 export function controlla(libro, operazioni) {
   const buone = [], scartate = [];
   let singole = 0;
@@ -79,7 +79,7 @@ export function controlla(libro, operazioni) {
       if (gira) throw new Error('la formula fa riferimento alla sua stessa cella');
       buone.push({
         tipo, foglio: nome, dove: tipo === 'cella' ? dove : `${indirizzo(a.r1, a.c1)}:${indirizzo(a.r2, a.c2)}`, quante: celle.length, avvisi,
-        esempi: celle.slice(0, ESEMPI).map(([k, dopo], i) => ({ cella: k, prima: prima[i], dopo })),
+        prima, esempi: celle.slice(0, ESEMPI).map(([k, dopo], i) => ({ cella: k, prima: prima[i], dopo })),
         celle: celle.map(([k, valore]) => ({ foglio: nome, cella: k, valore })),
       });
     } catch (e) { scartate.push(`${nome}!${dove}: ${e.message}`); }

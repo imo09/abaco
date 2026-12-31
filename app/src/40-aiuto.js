@@ -40,12 +40,12 @@ const AIUTO = {
   dati: {
     titolo: 'Dati che escono dal dispositivo',
     breve: 'Usando l\'assistente una parte del file viene inviata a Claude, di Anthropic. Senza assistente non esce nulla.',
-    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
+    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2, fino a 26 colonne. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
     attenzione: 'Se il file contiene dati personali o aziendali, verifica prima le regole della tua azienda. Quel testo è trattato secondo le condizioni di Anthropic.'
   },
   chiave: {
     titolo: 'Chiave API di Claude',
-    breve: 'Un codice personale a pagamento, che permette ad abaco di parlare con Claude senza copia e incolla. Resta su questo dispositivo.',
+    breve: 'Un codice personale a pagamento, che permette ad abaco di parlare con Claude senza copia e incolla. Resta su questo dispositivo. Senza, l\'assistente funziona lo stesso.',
     come: 'Si crea nella Console di Anthropic, con un conto separato dall\'abbonamento a Claude. Usa solo ora la tiene finché l\'app è aperta; Salva sul dispositivo la conserva nel browser; Togli la chiave la cancella.',
     esempio: 'Il costo dipende da quanto testo parte e torna: al 31/12/2026 il listino è di 2,00 dollari per milione di token in entrata e 10,00 in uscita. Un token è un pezzo di parola.',
     attenzione: 'Crea una chiave dedicata ad abaco, con un limite di spesa. Non salvarla su un dispositivo condiviso: chi lo usa potrebbe leggerla. Se temi che sia stata vista, eliminala dalla Console.'
@@ -53,7 +53,7 @@ const AIUTO = {
   recenti: {
     titolo: 'Recenti e copia dell\'originale',
     breve: 'Gli ultimi 12 fogli aperti. Di ognuno abaco tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare Originale, per scaricarla.',
-    come: 'Toccando un nome il foglio si riapre. Se il file è stato spostato, abaco propone la propria copia. L\'originale resta lo stesso finché riapri ciò che abaco ha salvato, e si rinnova se il file è stato cambiato altrove.',
+    come: 'Toccando un nome il foglio si riapre. Se il file è stato spostato, abaco propone la propria copia. Per un foglio creato qui, l\'originale è il primo salvataggio. L\'originale resta lo stesso finché riapri ciò che abaco ha salvato, e si rinnova se il file è stato cambiato altrove.',
     attenzione: 'Le copie stanno solo su questo dispositivo e occupano spazio: togliendo un foglio dai Recenti si elimina la copia, non il tuo file. Cancellando i dati del browser si perdono tutte.'
   },
 
@@ -87,6 +87,6 @@ const AIUTO = {
     titolo: 'Versione e aggiornamenti',
     breve: 'Il numero di versione è in fondo alle Impostazioni. Quando esce una versione nuova compare un avviso con il pulsante Aggiorna.',
     come: 'L\'app controlla all\'apertura e ogni volta che torna in primo piano. L\'avviso resta 10 secondi; dopo, il pulsante per aggiornare si trova in fondo alle Impostazioni. Aggiorna ricarica l\'app e conferma la versione; con un foglio da salvare aspetta che tu lo salvi. Se lo ignori, la versione nuova entra alla prossima apertura.',
-    attenzione: 'Dopo la prima apertura l\'app funziona anche senza rete.'
+    attenzione: 'Aggiorna chiude il foglio aperto, che resta nei Recenti. L\'app funziona anche senza rete, dopo il primo foglio aperto.'
   }
 };

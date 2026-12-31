@@ -46,7 +46,6 @@ function impostaChiave() {
     avviso(salva ? 'Chiave salvata' : 'Chiave attiva finché l\'app è aperta');
   };
   return [
-    el('p', { testo: 'Senza chiave l\'assistente funziona con copia e incolla. Con una chiave risponde direttamente.' }),
     campo('Chiave API di Claude', info('chiave'), casella), errore,
     el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Usa solo ora', onclick: () => usa(false) }), el('button.btn', { type: 'button', testo: 'Salva sul dispositivo', onclick: () => usa(true) })),
     el('a.rimando', { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', testo: 'Crea una chiave' })];

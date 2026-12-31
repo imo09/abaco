@@ -2,24 +2,27 @@
 
 const FORMATI = ['.xlsx', '.xlsm', '.xls', '.csv'];
 sezioniAperte.add('recenti');
+const PRIMI_RECENTI = 5;
+let tuttiRecenti = false;
 let recenti = null;   // l'elenco letto dall'archivio; null finché non è arrivato
 
 function vistaInizio() {
   if (!recenti) aggiornaRecenti();
   return [
     F && el('section.scheda.blocco.riga-aperto', {},
-      el('p.cresce', {}, el('b', { testo: F.nome }), el('br'), el('span.tenue', { testo: testoStato() })),
+      el('p', {}, el('b', { testo: F.nome }), el('span.tenue', { testo: testoStato() })),
       el('a.btn.principale', { href: '#foglio', id: 'torna', testo: 'Torna al foglio' })),
     el('section.scheda.blocco.apri', {},
       el('div.riga', {}, el('button.btn' + (F ? '' : '.principale'), { type: 'button', id: 'apri', testo: 'Apri un foglio', onclick: scegliFoglio }),
-        el('button.btn', { type: 'button', id: 'nuovo', testo: 'Foglio nuovo', onclick: foglioNuovo }), info('apertura')),
-      el('p.tenue.trascina', { testo: 'Oppure trascina qui il file.' })),
+        el('button.btn', { type: 'button', id: 'nuovo', testo: 'Foglio nuovo', onclick: foglioNuovo }), info('apertura'))),
     recenti && sezione('recenti', 'Recenti', recenti.length ? conta(recenti.length, 'foglio', 'fogli') : 'nessuno',
-      el('div.campo-testa', {}, el('span.tenue.cresce', { testo: recenti.length ? 'Restano solo su questo dispositivo.' : 'Qui compaiono i fogli che apri.' }), info('recenti')),
-      recenti.length > 0 && el('ul.elenco', {}, recenti.map(v => el('li', {},
+      recenti.length > 0 && el('ul.elenco', {}, recenti.slice(0, tuttiRecenti ? recenti.length : PRIMI_RECENTI).map(v => el('li', {},
         el('button.recente', { type: 'button', onclick: () => apriRecente(v) }, el('b', { testo: v.nome }), el('span.tenue', { testo: v.intervento + ' ' + momento(v.quando) })),
         v.cambiato && el('button.btn.piatto', { type: 'button', 'aria-label': 'Scarica l\'originale di ' + v.nome, testo: 'Originale', onclick: () => scaricaOriginale(v) }),
-        el('button.bi', { type: 'button', 'aria-label': 'Togli ' + v.nome + ' dai Recenti', onclick: () => togliRecente(v) }, icona('cestino'))))))
+        el('button.bi', { type: 'button', 'aria-label': 'Togli ' + v.nome + ' dai Recenti', onclick: () => togliRecente(v) }, icona('cestino'))))),
+      el('div.riga', {}, !recenti.length && el('span.tenue', { testo: 'Qui compaiono i fogli che apri.' }),
+        !tuttiRecenti && recenti.length > PRIMI_RECENTI && el('button.btn.piatto', { type: 'button', testo: 'Altri ' + (recenti.length - PRIMI_RECENTI), onclick: () => { tuttiRecenti = true; disegna(); } }),
+        el('span.cresce'), info('recenti')))
   ];
 }
 
@@ -37,7 +40,7 @@ async function scegliFoglio() {
     let handle;
     try { [handle] = await showOpenFilePicker({ types: [{ description: 'Fogli di calcolo', accept: { 'application/octet-stream': FORMATI } }] }); }
     catch (e) { if (e.name !== 'AbortError') avviso('Il browser non apre il file: ' + e.message, { durata: 6 }); return; }
-    apriHandle(handle);
+    apriHandle(handle).catch(illeggibile);
     return;
   }
   const scelta = el('input', { type: 'file', id: 'scelta-file', hidden: true, accept: FORMATI.join(','), onchange: () => { scelta.remove(); if (scelta.files[0]) apriFile(scelta.files[0]); } });
@@ -45,7 +48,13 @@ async function scegliFoglio() {
   scelta.click();
 }
 const leggiByte = async file => new Uint8Array(await file.arrayBuffer());
-async function apriFile(file) { apriFoglio({ nome: file.name, bytes: await leggiByte(file) }); }
+// Se il file non si legge (spostato, su un disco scollegato) lo si dice.
+const illeggibile = e => avviso('Il file non si legge: ' + e.message, { durata: 6 });
+async function apriFile(file) {
+  let bytes;
+  try { bytes = await leggiByte(file); } catch (e) { illeggibile(e); return; }
+  apriFoglio({ nome: file.name, bytes });
+}
 async function apriHandle(handle, id) {
   const file = await handle.getFile();
   return apriFoglio({ nome: file.name, bytes: await leggiByte(file), handle, letto: file.lastModified, id });
@@ -70,7 +79,7 @@ addEventListener('drop', async e => {
   if (!file) return;
   if (e.dataTransfer.files.length > 1) avviso('Apro il primo: un foglio alla volta', { durata: 6 });
   const handle = voce && voce.getAsFileSystemHandle ? await voce.getAsFileSystemHandle().catch(() => null) : null;
-  if (handle && handle.kind === 'file') apriHandle(handle); else apriFile(file);
+  if (handle && handle.kind === 'file') apriHandle(handle).catch(illeggibile); else apriFile(file);
 });
 
 // ---------- recenti ----------

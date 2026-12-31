@@ -33,11 +33,11 @@ await foto('inizio-vuoto');
 // 1. .xlsx: apri, modifica, salva sullo stesso file, riapri
 await scegli('prova-1-ricco.xlsx');
 await pronto();
-esito(await stato() === 'Nessuna modifica', `.xlsx aperto: "${await stato()}"`);
+esito(await stato() === 'Invariato', `.xlsx aperto: "${await stato()}"`);
 await foto('foglio');
 await scrivi([{ foglio: 'Parametri', cella: 'B3', valore: 0.1 }]);
 await pagina.waitForFunction(() => F.modificato).catch(() => {});
-esito(await stato() === 'Modifiche da salvare', `dopo una modifica: "${await stato()}"`);
+esito(await stato() === 'Da salvare', `dopo una modifica: "${await stato()}"`);
 await pagina.click('#annulla');
 esito(await cella('Parametri', 'B3') === 0.22, 'Annulla dalla barra riporta il valore di prima');
 await pagina.click('#ripeti');
@@ -61,6 +61,39 @@ await pagina.click('.recente');
 await pronto();
 esito(await cella('Parametri', 'B3') === 0.1, 'riaperto dai Recenti dopo la ricarica: la modifica c\'è');
 
+// 2b. Cella ancora in scrittura: conta come modifica e si salva, con il pulsante e con Ctrl+S. "Salvato" solo se è tutto sul disco
+const digita = async (dove, testo) => {
+  await pagina.evaluate((d) => { const f = M.AscBuilder.Cell.Api.GetSheet('Parametri'); f.SetActive(); f.GetRange(d).Select(); }, dove);
+  await pagina.evaluate(() => M.focus());
+  await pagina.keyboard.type(testo);
+};
+const sulDisco = async (testo) => Buffer.from(unzipSync(await suDisco('prova-1-ricco.xlsx'))['xl/worksheets/sheet1.xml']).toString().includes(`<v>${testo}</v>`);
+await digita('D9', '555');
+await pagina.click('#salva');
+await pagina.waitForFunction(() => F.salvato && !occupato);
+esito(await sulDisco(555), 'cella ancora in scrittura, poi Salva: il valore è nel file');
+await digita('D10', '556');
+await pagina.evaluate(() => { F.salvato = null; });
+await pagina.keyboard.press('Control+s');
+await pagina.waitForFunction(() => F.salvato && !occupato).catch(() => {});
+esito(await sulDisco(556), 'cella ancora in scrittura, poi Ctrl+S: il valore è nel file');
+await pagina.evaluate(() => { window.lenta = FileSystemFileHandle.prototype.createWritable; FileSystemFileHandle.prototype.createWritable = async function (...a) { await new Promise((ok) => setTimeout(ok, 1500)); return lenta.apply(this, a); }; });
+await scrivi([{ foglio: 'Parametri', cella: 'D11', valore: 557 }]);
+await pagina.waitForFunction(() => F.modificato);
+await pagina.click('#salva');
+await pagina.waitForFunction(() => F.nonScritto);
+esito(await pagina.evaluate(() => F.modificato), 'mentre scrive sul disco il foglio risulta ancora da salvare');
+await digita('D12', '558');
+await pagina.keyboard.press('Enter');
+await pagina.waitForFunction(() => !occupato);
+esito(await stato() === 'Da salvare' && !await sulDisco(558), `modifica fatta durante il salvataggio: "${await stato()}"`);
+await pagina.evaluate(() => { FileSystemFileHandle.prototype.createWritable = lenta; });
+// tolto dai Recenti con il foglio aperto: al salvataggio la copia si rifà, dai byte aperti
+await pagina.evaluate(async () => { await eliminaRecente(F.voce.id); });
+await pagina.click('#salva');
+await pagina.waitForFunction(() => !F.modificato && !occupato);
+esito(await sulDisco(558) && await pagina.evaluate(async () => uguali((await copiaDi(F.voce.id)).originale, F.base)), 'tolto dai Recenti e poi salvato: la copia dell\'originale c\'è');
+
 // 3. Il file cambia fuori da abaco: si chiede prima di sovrascrivere
 await pagina.evaluate(async () => { const w = await F.handle.createWritable({ keepExistingData: true }); await w.close(); F.letto -= 5; });
 await scrivi([{ foglio: 'Parametri', cella: 'B4', valore: 0.2 }]);
@@ -68,7 +101,7 @@ await pagina.waitForFunction(() => F.modificato);
 await pagina.click('#salva');
 esito(await pagina.waitForSelector('text=Il file è cambiato').then(() => true, () => false), 'file cambiato da un altro programma: lo dice prima di sovrascrivere');
 await pagina.click('dialog >> text=Annulla');
-esito(await stato() === 'Modifiche da salvare', 'annullando non salva e lo stato lo dice');
+esito(await stato() === 'Da salvare', 'annullando non salva e lo stato lo dice');
 
 // 4. Un altro foglio con modifiche in sospeso: si chiede
 await inizio();
@@ -106,7 +139,7 @@ esito((await stato()).startsWith('Salvato') && (await pagina.textContent('#stris
 
 // 7. File che non vanno: rifiutati con il motivo, senza toccare nulla
 await inizio();
-for (const [nome, inizioFile, motivo] of [['password.xlsx', [0xD0, 0xCF, 1, 2], 'password'], ['rotto.xlsx', [1, 2, 3], 'rovinato'], ['testo.docx', [0x50, 0x4B], 'abaco apre solo']]) {
+for (const [nome, inizioFile, motivo] of [['password.xlsx', [0xD0, 0xCF, 1, 2], 'password'], ['rotto.xlsx', [1, 2, 3], 'rovinato'], ['tronco.xlsx', [...leggi('prova-1-ricco.xlsx').subarray(0, 5000)], 'rovinato'], ['testo.docx', [0x50, 0x4B], 'abaco apre solo']]) {
   await scegli(nome, Buffer.from(inizioFile));
   esito((await pagina.textContent('dialog')).includes(motivo), `${nome}: rifiutato con il motivo`);
   await pagina.click('text=Ho capito');

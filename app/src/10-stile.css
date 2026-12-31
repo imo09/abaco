@@ -161,9 +161,9 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 .recente { flex: 1; min-width: 0; display: grid; gap: 2px; min-height: 52px; padding: 8px 0; border: 0; background: none; text-align: left; }
 .recente b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apri .i { margin-left: auto; }
-@media (max-width: 479px) { .apri .btn { flex: 1 1 0; padding: 0 6px; } }
+@media (max-width: 479px) { .apri .btn { flex: 1 1 auto; padding: 0 6px; } }
+.riga-aperto b, .riga-aperto .tenue { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .riga-aperto { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-@media (hover: none) { .trascina { display: none; } }   /* al tocco non si trascina */
 
 /* ---------- Foglio: barra e motore a tutto schermo ---------- */
 #comandi { display: flex; align-items: center; gap: 4px; }
@@ -173,9 +173,13 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 #stato:empty { display: none; }
 :disabled { cursor: default; }
 .bi:disabled { color: var(--contorno); }
+.btn:disabled { background: none; border-color: var(--linea); color: var(--testo-2); font-weight: 400; }
+.con-nome { display: flex; gap: 6px; align-items: center; justify-content: center; width: auto; min-width: 44px; padding: 0 8px; font-weight: 600; }
 #foglio { position: fixed; inset: var(--alto, 57px) 0 0; display: flex; visibility: hidden; background: var(--fondo); }   /* nascosta, non tolta: il motore tiene le sue misure */
 #foglio iframe { flex: 1; min-width: 0; border: 0; }
 [data-vista="foglio"] #foglio { visibility: visible; }
+#foglio.apre #cornice { visibility: hidden; }
+#foglio.apre::before { content: "Apro il foglio..."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--testo-2); }
 [data-vista="foglio"] #vista { display: none; }
 [data-vista="foglio"] .barra, [data-vista="foglio"] #striscia { max-width: none; }
 @media (max-width: 599px) { .largo { display: none; } }   /* su schermo stretto Annulla e Ripeti restano nel motore */
@@ -213,7 +217,10 @@ textarea.casella { display: block; padding: 10px 12px; resize: none; }
 .finestra.larga { width: min(720px, calc(100vw - 24px)); }
 .cosa-parte { margin: 0; max-height: 50vh; overflow: auto; padding: 12px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); font: 13px/1.5 "Space Mono", ui-monospace, monospace; white-space: pre-wrap; }
 @media (max-width: 799px) {
-  #pannello { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: min(72%, 560px); border: 1px solid var(--contorno); border-bottom: 0; border-radius: 16px 16px 0 0; }
+  #pannello { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: min(84%, 600px); border: 1px solid var(--contorno); border-bottom: 0; border-radius: 16px 16px 0 0; }
+  #richiesta { height: 46px; }
+  .pannello-piede { gap: 6px; padding-top: 8px; }
+  .pannello-piede .btn { padding: 0 10px; }
 }
 
 /* ---------- Impostazioni: versione e firma in fondo (Regole R2, R7) ---------- */

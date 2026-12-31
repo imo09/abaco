@@ -6,7 +6,8 @@
 // F: il foglio aperto, oppure null.
 //   nome, base (i byte all'apertura), handle e letto (aggancio al file e data dell'ultima lettura), macro, nuovo
 //   passi e annullati: solo per i .xlsm, le operazioni applicate, un gruppo per ogni "Applica"
-//   modificato, nonScritto (il motore ha consegnato i byte ma non sono arrivati sul disco), salvato (ora), voce (dei Recenti)
+//   annullabile, ripetibile: per gli altri, lo dice il motore
+//   modificato, sporco (lo dice il motore), nonScritto (il motore ha consegnato i byte ma non sono arrivati sul disco), salvato (ora), voce (dei Recenti)
 let F = null;
 let occupato = '';   // "Apro..." o "Salvo...": finché c'è non parte altro
 
@@ -16,20 +17,21 @@ function testoStato() {
   if (occupato) return occupato;
   if (!F) return '';
   if (F.nonScritto) return 'Non salvato';
-  if (F.modificato) return 'Modifiche da salvare';
-  return F.salvato ? 'Salvato alle ' + ora(F.salvato) : F.nuovo ? 'Mai salvato' : 'Nessuna modifica';
+  if (F.modificato) return 'Da salvare';
+  return F.salvato ? 'Salvato alle ' + ora(F.salvato) : F.nuovo ? 'Mai salvato' : 'Invariato';
 }
 function mostraStato() {
   const qui = percorso()[0] === 'foglio';
   document.getElementById('stato').textContent = qui ? testoStato() : '';
+  document.getElementById('foglio').classList.toggle('apre', occupato === 'Apro...');   // finché apre, il motore non si vede
   document.getElementById('comandi').replaceChildren(...(qui && F ? comandi() : []));
 }
 function comandi() {
   const fermo = !!occupato;
   return [
-    el('button.bi.largo', { type: 'button', id: 'annulla', 'aria-label': 'Annulla', disabled: fermo || F.macro && !F.passi.length, onclick: annulla }, icona('annulla')),
-    el('button.bi.largo', { type: 'button', id: 'ripeti', 'aria-label': 'Ripeti', disabled: fermo || F.macro && !F.annullati.length, onclick: ripeti }, icona('ripeti')),
-    el('button.bi', { type: 'button', id: 'apri-assistente', 'aria-label': 'Assistente', 'aria-expanded': String(!!pannello && !pannello.hidden), disabled: fermo, onclick: mostraAssistente }, icona('assistente')),
+    el('button.bi' + (F.macro ? '' : '.largo'), { type: 'button', id: 'annulla', 'aria-label': 'Annulla', disabled: fermo || !(F.macro ? F.passi.length : F.annullabile), onclick: annulla }, icona('annulla')),
+    el('button.bi.largo', { type: 'button', id: 'ripeti', 'aria-label': 'Ripeti', disabled: fermo || !(F.macro ? F.annullati.length : F.ripetibile), onclick: ripeti }, icona('ripeti')),
+    el('button.bi.con-nome', { type: 'button', id: 'apri-assistente', 'aria-label': 'Assistente', 'aria-expanded': String(!!pannello && !pannello.hidden), disabled: fermo, onclick: mostraAssistente }, icona('assistente'), el('span.largo', { testo: 'Assistente' })),
     el('button.btn' + (F.modificato ? '.principale' : ''), { type: 'button', id: 'salva', disabled: fermo, testo: 'Salva', onclick: salvaFoglio })
   ];
 }
@@ -48,6 +50,7 @@ function motivoRifiuto(nome, b) {
 
 // lasciaFoglio() -> true se il foglio aperto si può chiudere
 async function lasciaFoglio() {
+  await confermaCella();
   if (!F || !F.modificato) return true;
   const scelta = await domanda('Modifiche da salvare', F.nome + ' ha modifiche non ancora salvate.', [['perdi', 'Non salvare'], ['salva', 'Salva']]);
   return scelta === 'perdi' || scelta === 'salva' && await salvaFoglio();
@@ -55,10 +58,11 @@ async function lasciaFoglio() {
 
 async function apriFoglio({ nome, bytes, handle = null, letto = 0, id, nuovo = false }) {
   if (occupato) return;
-  const motivo = motivoRifiuto(nome, bytes);
+  let motivo = motivoRifiuto(nome, bytes);
+  if (!motivo && estensione(nome).startsWith('.xls') && bytes[0] === 0x50 && !(await logica()).eExcel(bytes)) motivo = 'Il file è rovinato o incompleto.';
   if (motivo) { await domanda('Non riesco ad aprire ' + nome, motivo, []); return; }
   if (!await lasciaFoglio()) return;
-  F = { nome, base: bytes, handle, letto, nuovo, macro: estensione(nome) === '.xlsm', passi: [], annullati: [], modificato: false, nonScritto: false, salvato: null, voce: null };
+  F = { nome, base: bytes, handle, letto, nuovo, macro: estensione(nome) === '.xlsm', passi: [], annullati: [], modificato: false, sporco: false, nonScritto: false, salvato: null, voce: null };
   occupato = 'Apro...';
   azzeraAssistente();
   togliStriscia();
@@ -93,6 +97,7 @@ addEventListener('beforeunload', e => { if (F && F.modificato) e.preventDefault(
 
 // applicaOperazioni([{ foglio, cella, valore }]): un solo passo, che un solo Annulla riporta indietro
 async function applicaOperazioni(celle) {
+  await confermaCella();
   const { applica, modifica } = await logica();
   if (F.macro) {
     modifica(F.base, [...F.passi.flat(), ...celle]);   // prova a vuoto sull'originale: se non si può scrivere si sa adesso, prima di mostrarlo
@@ -104,6 +109,7 @@ async function applicaOperazioni(celle) {
   mostraStato();
 }
 function annulla() {
+  if (occupato) return;
   if (!F.macro) { M.Asc.editor.asc_Undo(); return; }
   M.Asc.editor.wb.undo();   // in sola lettura il motore ignora asc_Undo
   F.annullati.push(F.passi.pop());
@@ -111,6 +117,7 @@ function annulla() {
   mostraStato();
 }
 function ripeti() {
+  if (occupato) return;
   if (!F.macro) { M.Asc.editor.asc_Redo(); return; }
   M.Asc.editor.wb.redo();
   F.passi.push(F.annullati.pop());
@@ -123,6 +130,7 @@ function ripeti() {
 // salvaFoglio() -> true se i byte sono arrivati sul disco (o fra gli scaricati). L'esito si dice sempre (R10).
 async function salvaFoglio() {
   if (!F || occupato) return false;
+  await confermaCella();
   const nome = /\.xls[xm]$/.test(F.nome.toLowerCase()) ? F.nome : F.nome.replace(/\.[^.]+$/, '') + '.xlsx';
   let handle = nome === F.nome ? F.handle : null;
   try {
@@ -140,18 +148,20 @@ async function salvaFoglio() {
     }
     occupato = 'Salvo...';
     mostraStato();
-    let bytes, resta = false;
+    let bytes;
     if (F.macro) bytes = (await logica()).modifica(F.base, F.passi.flat()).bytes;
     else {
       const r = await chiedi('document:save', { targetExt: 'XLSX' });
       bytes = await leggiByte(r.file);
-      resta = r.dirty;                 // modifiche fatte mentre il motore scriveva
-      F.nonScritto = true;             // per il motore è già salvato, per noi solo quando arriva sul disco
+      F.sporco = r.dirty;                      // modifiche fatte mentre il motore preparava il file; quelle dopo le annuncia lui
+      F.modificato = F.nonScritto = true;      // per il motore è già salvato, per noi solo quando arriva sul disco
     }
+    // Tolto dai Recenti con il foglio aperto: la copia dell'originale si rimette, prima di sovrascriverlo.
+    if (handle && !await copiaDi(F.voce.id)) await scriviRecente(F.voce, { originale: F.base, ultimo: F.base });
     if (handle) F.letto = await scriviSuFile(handle, bytes); else scarica(nome, bytes);
-    Object.assign(F, { nome: handle ? handle.name : nome, handle, nuovo: false, salvato: Date.now(), nonScritto: false, modificato: resta });
+    Object.assign(F, { nome: handle ? handle.name : nome, handle, nuovo: false, salvato: Date.now(), nonScritto: false, modificato: F.sporco });
     try { F.voce = await ricordaSalvataggio(F.voce, F.nome, handle, bytes, 'Salvato'); recenti = null; }
-    catch (e) { avviso('Salvato, ma non nei Recenti: spazio finito', { durata: 6 }); }
+    catch (e) { avviso('Salvato, ma senza spazio per le copie', { azione: { testo: 'Originale', fai: () => scarica(F.nome, F.base) }, durata: 10 }); }
     occupato = '';
     if (percorso()[0] === 'foglio') { document.getElementById('titolo').textContent = F.nome; avvisoFisso(); }
     avviso(handle ? 'Salvato: ' + F.nome : 'Scaricato: ' + nome);

@@ -29,6 +29,7 @@ function creaPannello() {
     el('div.pannello-testa', {}, el('h2', { testo: 'Assistente' }), info('assistente'), el('span.cresce'),
       el('button.bi', { type: 'button', 'aria-label': 'Chiudi l\'assistente', onclick: mostraAssistente }, icona('chiudi'))),
     storico, el('div.pannello-piede', {}, selezione, richiesta, piede));
+  pannello.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoAperta) mostraAssistente(); });
   document.getElementById('foglio').append(pannello);
   azzeraAssistente();
 }
@@ -36,7 +37,8 @@ function creaPannello() {
 function azzeraAssistente() {
   if (!pannello) return;
   if (inCorso) inCorso.abort();
-  storico.replaceChildren(el('p.tenue', { testo: 'Per esempio: "Porta l\'IVA al 10%", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?". Vedi le modifiche prima di applicarle.' }));
+  storico.replaceChildren(el('p.tenue', { testo: 'Per esempio: "Porta l\'IVA al 10%", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?". Vedi le modifiche prima di applicarle.' }),
+    el('div.campo-testa', {}, el('span.tenue', { testo: 'Una parte del file va a Claude.' }), info('dati')));
   richiesta.value = '';
   piedeAssistente();
 }
@@ -45,7 +47,7 @@ function mostraAssistente() {
   pannello.hidden = !pannello.hidden;
   document.getElementById('foglio').classList.toggle('con-assistente', !pannello.hidden);
   mostraStato();
-  if (pannello.hidden) return;
+  if (pannello.hidden) { document.getElementById('apri-assistente').focus(); return; }
   mostraSelezione();
   richiesta.focus();
 }
@@ -87,6 +89,7 @@ async function vediCosaParte() {
 }
 async function chiediAssistente() {
   const domanda = richiesta.value.trim(), chiave = chiaveClaude();
+  if (!domanda) avviso('Scrivi prima cosa ti serve');
   if (!domanda || !M || occupato || inCorso) { richiesta.focus(); return; }
   const foglio = F, testo = await testoDaInviare(domanda);
   if (!chiave) {
@@ -114,11 +117,11 @@ async function chiediAssistente() {
 function incolla() {
   const casella = el('textarea.casella', { rows: '3', 'aria-label': 'Risposta di Claude', placeholder: 'Incolla qui la risposta' }), errore = el('p.errore', { role: 'alert' });
   const leggi = async () => {
-    try {
-      const risposta = (await logica()).leggiRisposta(casella.value);
-      nodo.remove();
-      await mostraRisposta(risposta);
-    } catch (e) { errore.textContent = e.message + '. Copia di nuovo tutta la risposta.'; }
+    let risposta;
+    try { risposta = (await logica()).leggiRisposta(casella.value); }
+    catch (e) { errore.textContent = casella.value.trim() ? 'Non trovo le modifiche nella risposta. Copiala tutta e riprova.' : 'Incolla prima la risposta.'; casella.focus(); return; }
+    nodo.remove();
+    await mostraRisposta(risposta);
   };
   const nodo = voce(el('p', {}, 'Testo copiato. Incollalo in una ', el('a', { href: 'https://claude.ai/new', target: '_blank', rel: 'noopener', testo: 'chat di Claude' }), ', poi riporta qui la sua risposta.'),
     casella, errore, el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Lascia stare', onclick: () => nodo.remove() }),
@@ -130,7 +133,11 @@ async function mostraRisposta({ messaggio, operazioni }) {
   const nodo = voce(messaggio && el('p', { testo: messaggio }));
   if (operazioni.length) await anteprima(nodo, operazioni);
   nodo.scrollIntoView({ block: 'nearest' });
+  nodo.tabIndex = -1;
+  fuocoPerso(nodo);
 }
+// Il pulsante toccato è sparito e il fuoco è rimasto senza posto: da tastiera si riparte da qui.
+function fuocoPerso(nodo) { if (document.activeElement === document.body) nodo.focus({ preventScroll: true }); }
 
 // Il controllo guarda il foglio com'è adesso. Prima di scrivere si rifà: se nel frattempo il foglio è cambiato, l'anteprima si aggiorna e si decide di nuovo.
 async function anteprima(nodo, operazioni) {
@@ -138,7 +145,7 @@ async function anteprima(nodo, operazioni) {
   const guarda = () => { const l = libro(M, F.nome); return { l, ...controlla(l, operazioni) }; };
   const quadro = el('div.anteprima');
   nodo.append(quadro);
-  const chiudi = testo => quadro.replaceChildren(el('p.tenue', { testo }));
+  const chiudi = testo => { quadro.replaceChildren(el('p.tenue', { testo })); fuocoPerso(richiesta); };
   const mostra = ({ l, buone, scartate }, nota) => {
     const scelte = new Set(buone);
     const quanteCelle = () => elenco([...scelte]).length;
@@ -150,12 +157,15 @@ async function anteprima(nodo, operazioni) {
       try { await applicaOperazioni(celle); }
       catch (e) { errore.textContent = 'Non applicato: ' + e.message + '.'; return; }
       const m = M, punto = m.AscCommon.History.Index;   // questo Annulla riporta indietro solo questo passo: se dopo si è fatto altro, resta quello in barra
-      chiudi('Applicato: ' + conta(celle.length, 'cella cambiata', 'celle cambiate') + '.');
-      quadro.append(el('button.btn.annulla-qui', { type: 'button', testo: 'Annulla', onclick: () => {
-        if (M !== m || m.AscCommon.History.Index !== punto) { chiudi('Applicato. Dopo hai fatto altro: per tornare indietro usa Annulla del foglio.'); return; }
+      const fogli = [...new Set(celle.map(c => c.foglio))].join(', ');
+      const indietro = el('button.btn.annulla-qui', { type: 'button', testo: 'Annulla', onclick: () => {
+        if (occupato) return;
+        if (M !== m || m.AscCommon.History.Index !== punto) { chiudi('Applicato. Dopo hai fatto altro: per tornare indietro usa Annulla in alto.'); return; }
         annulla();
         chiudi('Annullato.');
-      } }));
+      } });
+      quadro.replaceChildren(el('p.tenue', { testo: 'Applicato: ' + conta(celle.length, 'cella cambiata', 'celle cambiate') + ' in ' + fogli + '.' }), indietro);
+      fuocoPerso(indietro);
     } });
     const aggiorna = () => { const n = quanteCelle(); applicaBtn.disabled = !n; applicaBtn.textContent = 'Applica ' + conta(n, 'cella', 'celle'); };
     const errore = el('p.errore', { role: 'alert' });
@@ -169,15 +179,16 @@ async function anteprima(nodo, operazioni) {
   };
   mostra(guarda());
 }
-// Una modifica: la sua spunta, i valori prima e dopo, e gli avvisi su una riga propria. Se tocca molte celle, quante sono e le prime tre.
+// Una modifica: la sua spunta, i valori prima e dopo, e gli avvisi su una riga propria. Se tocca molte celle, quante sono e le prime dieci.
 function gruppo(l, b, alCambio) {
   const mostra = (k, v) => l.fogli.find(f => f.nome === b.foglio).mostra(k, v);
   const spunta = testo => el('label.spunta', {}, el('input', { type: 'checkbox', checked: true, onchange: e => alCambio(e.target.checked) }), el('span', { testo }));
-  const valori = e => [el('td', { testo: mostra(e.cella, e.prima) }), el('td', { testo: mostra(e.cella, e.dopo) })];
+  const spezza = testo => String(testo).split(/(?<=[:,(])/).flatMap((t, i) => (i ? [el('wbr'), t] : [t]));   // le formule vanno a capo fra un riferimento e l'altro
+  const valori = e => [el('td', {}, spezza(mostra(e.cella, e.prima))), el('td', {}, spezza(mostra(e.cella, e.dopo)))];
   const dove = b.foglio + ', ' + b.dove;
   const righe = b.tipo === 'cella' ? [el('tr', {}, el('td', {}, spunta(dove)), valori(b.esempi[0]))]
     : [el('tr', {}, el('td', { colspan: '3' }, spunta(dove + ': ' + conta(b.quante, 'cella', 'celle')))),
-      ...b.esempi.slice(0, 3).map(e => el('tr', {}, el('td.esempio', { testo: e.cella }), valori(e))),
-      b.quante > 3 && el('tr', {}, el('td.esempio', { colspan: '3', testo: b.quante === 4 ? 'e un\'altra' : 'e altre ' + migliaia(b.quante - 3) }))];
+      ...b.esempi.map(e => el('tr', {}, el('td.esempio', { testo: e.cella }), valori(e))),
+      b.quante > b.esempi.length && el('tr', {}, el('td.esempio', { colspan: '3', testo: b.quante === b.esempi.length + 1 ? 'e un\'altra' : 'e altre ' + migliaia(b.quante - b.esempi.length) }))];
   return el('tbody', {}, righe, b.avvisi.map(testo => el('tr', {}, el('td', { colspan: '3' }, el('p.attento', { testo: 'Attenzione: ' + testo })))));
 }

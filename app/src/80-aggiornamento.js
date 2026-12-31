@@ -15,11 +15,11 @@ function servizio() {
 
   // Quando la versione nuova prende il comando, la pagina si ricarica una volta (anche le altre schede aperte).
   // Alla primissima apertura il comando arriva senza che ci sia nulla da aggiornare: quella volta non si ricarica.
-  let giaServita = !!sw.controller, ricaricata = false;
-  // Una scheda con un foglio da salvare non si ricarica: perderebbe le modifiche.
+  let giaServita = !!sw.controller, ricaricata = false, chiesta = false;
+  // Una scheda con un foglio aperto non si ricarica perché l'ha chiesto un'altra; con modifiche da salvare, mai.
   sw.addEventListener('controllerchange', () => {
     if (!giaServita) { giaServita = true; return; }
-    if (ricaricata || F && F.modificato) return;
+    if (ricaricata || F && (F.modificato || !chiesta)) return;
     ricaricata = true;
     ricarica();
   });
@@ -31,6 +31,7 @@ function servizio() {
       if (!nuova || !sw.controller) return;   // prima installazione: non c'è una versione vecchia da sostituire
       aggiorna = () => {
         if (F && F.modificato) { avviso('Prima salva il foglio, poi aggiorna', { durata: 6 }); return; }
+        chiesta = true;
         try { sessionStorage.setItem('{{NOME}}-aggiornata', '1'); } catch (e) {}
         (registro.waiting || nuova).postMessage('aggiorna');   // la versione che aspetta adesso: se ne sono uscite due, è l'ultima
       };
