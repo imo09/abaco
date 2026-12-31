@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' {{CSP_SCRIPT}}; style-src {{CSP_STILE}}; connect-src 'self' https://api.anthropic.com; frame-src 'self'; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>{{NOME}}</title>
 <meta name="description" content="{{DESCRIZIONE}}">
-<meta name="theme-color" content="#E9EDEC">
+<meta name="theme-color" content="#ECEFEA">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone/icona.svg" type="image/svg+xml">
@@ -87,7 +87,7 @@ function applicaTema(nuovo) {
 
 <!-- SCHERMATA DI AVVIO (Regole R1, R2, R7): marchio provvisorio, nome, firma e versione. La mostra e la toglie il codice in testa alla pagina. -->
 <div id="avvio">
-  <svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><circle class="cerchio" cx="32" cy="32" r="22" pathLength="100" transform="rotate(-90 32 32)"/></svg>
+  <svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><path class="asta" pathLength="100" d="M8 16h48"/><path class="asta" pathLength="100" d="M8 32h48"/><path class="asta" pathLength="100" d="M8 48h48"/><circle class="palla" cx="18" cy="16" r="6.5"/><circle class="palla" cx="32" cy="16" r="6.5"/><circle class="palla" cx="18" cy="32" r="6.5"/><circle class="palla accesa" cx="46" cy="32" r="6.5"/><circle class="palla" cx="32" cy="48" r="6.5"/><circle class="palla" cx="46" cy="48" r="6.5"/></svg>
   <span class="nome-app">{{NOME}}</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
   <p class="avvio-piede"><span class="mono">versione {{VERSIONE}}</span><b>nautargo</b></p>

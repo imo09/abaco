@@ -14,35 +14,35 @@
    accento, su-accento: campitura dei controlli scelti e del pulsante principale, e il testo che ci sta sopra
    accento-testo: l'accento quando serve per scrivere o per un contorno (almeno 4,50 sui tre piani)
    ok, no: positivo e negativo, sempre accanto a una parola
-   Le coppie controllate sono dichiarate in prove/contrasti.test.mjs: chi cambia un colore rifà la prova. */
+   Le coppie controllate sono dichiarate in prova/regole.mjs: chi cambia un colore rifà la prova. */
 :root {
-  --fondo: #E9EDEC;
-  --carta: #F9FBFA;
+  --fondo: #ECEFEA;
+  --carta: #FAFBF8;
   --rialzo: #FFFFFF;
-  --testo: #0E1D2A;
-  --testo-2: #41576A;
-  --linea: #CAD2D2;
-  --contorno: #6B7F90;
-  --accento: #E8A867;
-  --su-accento: #0E1D2A;
-  --accento-testo: #80541A;
-  --ok: #1D6F63;
+  --testo: #17241D;
+  --testo-2: #485A50;
+  --linea: #CFD7CF;
+  --contorno: #6C8074;
+  --accento: #1E7350;
+  --su-accento: #FFFFFF;
+  --accento-testo: #1B6A49;
+  --ok: #1B6A49;
   --no: #A2453C;
   color-scheme: light;
 }
 :root[data-tema="scuro"] {
-  --fondo: #0A1620;
-  --carta: #0E1D2A;
-  --rialzo: #13263A;
-  --testo: #E9EDEC;
-  --testo-2: #B3C2CB;
-  --linea: #29405A;
-  --contorno: #7F93A3;
-  --accento: #E8A867;
-  --su-accento: #0E1D2A;
-  --accento-testo: #E8A867;
-  --ok: #6CC3B6;
-  --no: #E0857A;
+  --fondo: #0E1713;
+  --carta: #14201A;
+  --rialzo: #1B2A23;
+  --testo: #E8EEE9;
+  --testo-2: #B2C1B8;
+  --linea: #2C4237;
+  --contorno: #7A9184;
+  --accento: #74CFA2;
+  --su-accento: #0E1713;
+  --accento-testo: #74CFA2;
+  --ok: #74CFA2;
+  --no: #E88F84;
   color-scheme: dark;
 }
 
@@ -227,11 +227,14 @@ textarea.casella { display: block; padding: 10px 12px; resize: none; }
 [data-avvio="tempo"] body > :not(#avvio), [data-avvio="tocco"] body > :not(#avvio) { visibility: hidden; }   /* sotto, l'app non riceve tocchi né tasti */
 [data-avvio="via"] #avvio { opacity: 0; transition: opacity .16s; }
 #avvio .nome-app { font-size: 30px; animation: compare .5s .6s backwards; }
-.cerchio { fill: none; stroke: var(--accento-testo); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; animation: disegna .9s ease-out; }
+.asta { fill: none; stroke: var(--testo); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; animation: disegna .5s ease-out; }
+.palla { fill: var(--testo); animation: scorre .5s .3s ease-out backwards; }   /* le palline scorrono sulle aste, come in un pallottoliere */
+.palla.accesa { fill: var(--accento-testo); animation-delay: .5s; }
 .avvio-entra { display: none; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--testo-2); }   /* un invito, non un pulsante: tutto lo schermo risponde */
 [data-avvio="tocco"] .avvio-entra { display: block; }
 .avvio-piede { position: absolute; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 4px; justify-items: center; color: var(--testo-2); }
 @keyframes disegna { from { stroke-dashoffset: 100; } }
+@keyframes scorre { from { opacity: 0; transform: translateX(14px); } }
 @keyframes compare { from { opacity: 0; } }
 
 /* ---------- riduci movimento (Buona prassi B2): con l'opzione di sistema attiva nulla si muove ---------- */

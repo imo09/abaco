@@ -9,9 +9,12 @@ const TIPI = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'te
 // Server come GitHub Pages: nessuna intestazione speciale, quindi nessuna compressione dichiarata per i .br.
 // /vuota è una pagina con la sola cornice del motore, per le prove che non passano dall'app.
 const VUOTA = '<!doctype html><style>iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><p id="stato"></p><script>addEventListener("message", (e) => { if (e.data?.type === "document:ready") stato.textContent = "Motore pronto"; })</script><iframe id="cornice" src="/cornice.html?embed=1&locale=it"></iframe>';
+// Risposte diverse dai file di dist/, per indirizzo: serve a simulare una versione nuova.
+export const cambiati = {};
 const server = http.createServer((q, r) => {
   const via = path.normalize(decodeURIComponent(q.url.split('?')[0]));
   if (via === '/vuota') { r.writeHead(200, { 'Content-Type': TIPI.html }); return r.end(VUOTA); }
+  if (cambiati[via]) { r.writeHead(200, { 'Content-Type': TIPI[path.extname(via).slice(1)] || TIPI.html }); return r.end(cambiati[via]); }
   let f = path.join('dist', via);
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
   if (!fs.existsSync(f) && fs.existsSync(`${f}.html`)) f += '.html';
