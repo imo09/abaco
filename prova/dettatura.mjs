@@ -6,7 +6,7 @@ const guasti = [];
 process.on('exit', () => guasti.length && console.log('guasti:', guasti.join(' | ')));
 // Un riconoscimento finto: "dici" fa arrivare parole provvisorie o una frase conclusa, come fa il browser.
 const finta = () => {
-  try { sessionStorage.setItem('abaco-visto', '1'); } catch { /* cornice */ }
+  try { sessionStorage.setItem('desk-visto', '1'); } catch { /* cornice */ }
   window.partite = 0;
   window.SpeechRecognition = class {
     start() { window.orecchio = this; window.partite++; }
@@ -42,7 +42,7 @@ await contesto.route('https://api.anthropic.com/**', (r) => {
 });
 
 await prepara(pagina);
-await pagina.click('#nuovo-documento');
+await pagina.click('#nuovo-testo');
 await pagina.waitForFunction(() => F && M && !occupato);
 
 // ---------- accendere, testo, comandi ----------
@@ -163,13 +163,13 @@ await pagina.waitForSelector('#dettatura');
 await pagina.evaluate(() => { for (const d of document.querySelectorAll('#documenti, #dettatura')) d.open = true; });
 await foto('impostazioni-voce');
 await pagina.click('#dettatura-fedele');
-esito(await pagina.evaluate(() => JSON.parse(localStorage.getItem('abaco-preferenze')).dettatura) === 'fedele', 'il livello si sceglie nelle Impostazioni');
+esito(await pagina.evaluate(() => JSON.parse(localStorage.getItem('desk-preferenze')).dettatura) === 'fedele', 'il livello si sceglie nelle Impostazioni');
 
 // ---------- telefono, e browser che non trascrive ----------
 const telefono = await contesto.browser().newContext({ viewport: { width: 360, height: 740 }, screen: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 const t = await telefono.newPage();
 await prepara(t);
-await t.evaluate(() => localStorage.setItem('abaco-voce', '1'));
+await t.evaluate(() => localStorage.setItem('desk-voce', '1'));
 await apri('documento-ricco.docx', t);
 await t.click('#voce');
 await t.waitForSelector('#ascolto:visible');
@@ -178,9 +178,9 @@ await foto('telefono-ascolto', t);
 esito(await t.evaluate(() => !orecchio.continuous && document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#ascolto button')].every((b) => b.getBoundingClientRect().height >= 44)), 'telefono: a frasi, senza scorrimento laterale, bersagli di 44 pixel');
 const muto = await contesto.browser().newContext();
 const m = await muto.newPage();
-await m.addInitScript(() => { try { sessionStorage.setItem('abaco-visto', '1'); } catch { /* cornice */ } delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
+await m.addInitScript(() => { try { sessionStorage.setItem('desk-visto', '1'); } catch { /* cornice */ } delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
 await m.goto(sito);
-await m.click('#nuovo-documento');
+await m.click('#nuovo-testo');
 await m.waitForFunction(() => F && M && !occupato);
 esito(await m.locator('#voce').count() === 0, 'dove il browser non trascrive il microfono non compare');
 

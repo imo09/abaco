@@ -14,15 +14,21 @@ function imposta(nome, valore) {
 function applicaPreferenze() {
   try {
     localStorage.setItem('{{ARCHIVIO}}-tema', P.tema);
-    localStorage.setItem('{{ARCHIVIO}}-palette', P.palette);
     localStorage.setItem('{{ARCHIVIO}}-avvio', P.avvio);
   } catch (e) { /* senza archivio le preferenze valgono finché l'app è aperta */ }
-  applicaPalette(P.palette);   // prima del tema, che legge il colore del fondo per la barra di sistema
   applicaTema(P.tema);
   document.documentElement.dataset.aiuti = P.aiuti ? 'si' : 'no';
 }
-// Il motore segue tema e palette, anche quando cambia quello del sistema.
-new MutationObserver(vestiMotori).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema', 'data-palette'] });
+// La pagina prende i colori dell'app del file in vista; altrove quelli di desk. In barra il marchio, e lo stesso colore sulla barra di sistema.
+function vestiPagina() {
+  const app = percorso()[0] === 'foglio' && attiva ? PARTI[attiva.tipo].app : 'desk', radice = document.documentElement;
+  if (radice.dataset.app === app) return;
+  radice.dataset.app = app;
+  document.getElementById('marca').replaceChildren(marchio(app));
+  applicaTema();
+}
+// Il motore segue il tema, anche quando cambia quello del sistema.
+new MutationObserver(vestiMotori).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
 
 // Due schede aperte (errore E12): le preferenze cambiate nell'altra valgono anche qui.
 addEventListener('storage', evento => {

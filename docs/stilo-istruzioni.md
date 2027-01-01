@@ -13,7 +13,7 @@ Uno strumento da ufficio di **nautargo** con due parti, ciascuna con la propria 
 1. **stilo** [deciso]: nome della parte per i documenti, lo strumento antico per scrivere.
 2. **Stessa app di abaco** [deciso]: una repo, un motore, un assistente. Delle 2.394 righe di abaco, 1.140 (47,62%) valgono come sono, 702 (29,32%) si adattano, 552 (23,06%) sono solo per i fogli.
 3. **Nome dello strumento** [deciso che serva, da scegliere]: un nome nuovo per la repo e per l'app che raccoglie abaco e stilo (punto aperto 77). Fino ad allora si lavora con quello attuale.
-4. **Indirizzo** [deciso]: resta `abaco.nautargo.com`, così chiave e Recenti già salvati non si perdono.
+4. **Indirizzo** [deciso]: dalla 0.4.0 `desk.nautargo.com`. Chiave e Recenti del vecchio indirizzo non passano: si riparte da zero.
 5. **Identità** [deciso]: abaco e stilo tengono nome, marchio e colore propri; lo strumento ha un marchio suo, che li contiene senza sostituirli.
 6. **Motore** [provato]: OnlyOffice tramite `ranuts/document`, la stessa versione fissata di abaco. L'editor di testi è già dentro. Licenza AGPL-3.0.
 7. **Deroghe a fabbrica**: "un'app, un problema" e B30 (un sottodominio per app), oltre a quelle già scritte nell'handoff di abaco. Le istruzioni di abaco, punto 13, mettevano i testi fra gli accantonati: vanno aggiornate.
@@ -153,7 +153,7 @@ Motore di abaco senza modifiche, Chromium su computer, in locale; dati inventati
 
 ## H. Cambio di nome
 
-60. **Nome a schermo e nome in archivio vanno separati**: oggi `versione.json` li fa coincidere, e chiave, preferenze, Recenti e memoria senza rete usano "abaco". Cambiandolo si perderebbero. Il nome in archivio resta "abaco" per sempre; cambia solo quello mostrato.
+60. **Nome a schermo e nome in archivio vanno separati**: oggi `versione.json` li fa coincidere, e chiave, preferenze, Recenti e memoria senza rete usano "abaco". Cambiandolo si perderebbero. Dalla 0.4.0, con il nuovo indirizzo, il nome in archivio è "desk" e non cambia più.
 61. **Passi dell'autore**, a nome scelto: nella repo su GitHub, Settings, General, Repository name, scrivere il nome nuovo, Rename. Poi Settings, Pages: controllare che il dominio sia ancora `abaco.nautargo.com`.
 62. **Passi nel codice**: collegamento al codice nelle Impostazioni, nome e icona nel manifest, README, CLAUDE.md, `package.json`.
 

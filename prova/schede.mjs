@@ -7,7 +7,7 @@ const guasti = [];
 const prepara = async (p) => {
   p.setDefaultTimeout(30000);
   p.on('pageerror', (e) => guasti.push(e.message));
-  await p.addInitScript(() => { try { sessionStorage.setItem('abaco-visto', '1'); } catch { /* cornice */ } });
+  await p.addInitScript(() => { try { sessionStorage.setItem('desk-visto', '1'); } catch { /* cornice */ } });
   await p.goto(sito);
 };
 // Apre un file come se fosse scelto dal disco: un vero file del browser (OPFS), su cui poi si salva.
@@ -71,7 +71,7 @@ if (process.env.USCITA) fs.writeFileSync(`${process.env.USCITA}/schede-documento
 await pagina.mouse.move(800, 600); await pagina.mouse.down(); await pagina.mouse.move(1000, 600, { steps: 5 }); await pagina.mouse.up();
 esito((await posti())[1][0] === 1000, `il divisorio si trascina: ${JSON.stringify(await posti())}`);
 await pagina.focus('#divisorio'); await pagina.keyboard.press('ArrowLeft');
-esito(await pagina.evaluate(() => Number(localStorage.getItem('abaco-divisorio'))) === 60.5, 'e si sposta da tastiera; il posto si ricorda');
+esito(await pagina.evaluate(() => Number(localStorage.getItem('desk-divisorio'))) === 60.5, 'e si sposta da tastiera; il posto si ricorda');
 await pagina.setViewportSize({ width: 1100, height: 800 });
 esito((await posti()).filter((x) => x[2] === 'visible').length === 1 && await pagina.locator('#affianca').count() === 0, 'sotto i 1.200 pixel se ne vede uno solo');
 await pagina.setViewportSize({ width: 1600, height: 900 });

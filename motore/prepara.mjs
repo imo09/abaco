@@ -9,7 +9,7 @@ if (byte.toString('latin1', 0, 4) !== '\0asm') throw new Error('Il convertitore 
 fs.writeFileSync(convertitore, byte);
 
 // editor.html invia statistiche di visita a Google per conto degli autori del motore.
-// abaco usa una cornice propria: la stessa pagina senza quel blocco.
+// desk usa una cornice propria: la stessa pagina senza quel blocco.
 const cornice = fs.readFileSync('dist/editor.html', 'utf8')
   .replace(/<script>(?:(?!<\/script>)[\s\S])*gtag\((?:(?!<\/script>)[\s\S])*<\/script>/, '')
   .replaceAll(/ https:\/\/[^\s;"]*(googletagmanager|google-analytics|cloudflareinsights)\.com/g, '');

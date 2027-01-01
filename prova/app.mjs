@@ -22,12 +22,12 @@ const scegli = async (nome, bytes = leggi(nome)) => {
     window.showOpenFilePicker = async () => [h];
     for (const f of ['requestPermission', 'queryPermission']) FileSystemFileHandle.prototype[f] ??= async () => 'granted';
   }, [nome, bytes.toString('base64')]);
-  await pagina.click('#apri');
+  await pagina.click('#apri-foglio');
 };
 // Prima si aspetta che l'ultima finestra di scelta abbia restituito il suo passo nella cronologia, come fa l'app: cambiando schermata nello stesso istante il browser annulla il cambio.
-const inizio = async () => { await pagina.waitForFunction(() => !history.state?.finestra); await pagina.evaluate(() => { location.hash = ''; }); await pagina.waitForSelector('#apri'); };
+const inizio = async () => { await pagina.waitForFunction(() => !history.state?.finestra); await pagina.evaluate(() => { location.hash = ''; }); await pagina.waitForSelector('#apri-foglio'); };
 
-await pagina.addInitScript(() => { try { sessionStorage.setItem('abaco-visto', '1'); } catch { /* cornice */ } });
+await pagina.addInitScript(() => { try { sessionStorage.setItem('desk-visto', '1'); } catch { /* cornice */ } });
 await pagina.goto(sito);
 await foto('inizio-vuoto');
 
@@ -55,7 +55,7 @@ if (process.env.USCITA) fs.writeFileSync(`${process.env.USCITA}/app-prova-1-ricc
 await inizio();
 await pagina.waitForSelector('.recente');
 await foto('inizio-recenti');
-const [scaricato] = await Promise.all([pagina.waitForEvent('download'), pagina.click('text=Originale')]);
+const [scaricato] = await Promise.all([pagina.waitForEvent('download'), pagina.click('[title="Scarica l\'originale"]')]);
 esito(scaricato.suggestedFilename() === 'prova-1-ricco - originale.xlsx' && !Buffer.compare(fs.readFileSync(await scaricato.path()), leggi('prova-1-ricco.xlsx')), 'dai Recenti si scarica l\'originale, identico');
 await pagina.reload();
 await pagina.click('.recente');
@@ -95,7 +95,7 @@ await pagina.click('#salva');
 await pagina.waitForFunction(() => !F.modificato && !occupato);
 esito(await sulDisco(558) && await pagina.evaluate(async () => uguali((await copiaDi(F.voce.id)).originale, F.base)), 'tolto dai Recenti e poi salvato: la copia dell\'originale c\'è');
 
-// 3. Il file cambia fuori da abaco: si chiede prima di sovrascrivere
+// 3. Il file cambia fuori da desk: si chiede prima di sovrascrivere
 await pagina.evaluate(async () => { const w = await F.handle.createWritable({ keepExistingData: true }); await w.close(); F.letto -= 5; });
 await scrivi([{ foglio: 'Parametri', cella: 'B4', valore: 0.2 }]);
 await pagina.waitForFunction(() => F.modificato);
@@ -149,7 +149,7 @@ for (const [nome, inizioFile, motivo] of [['password.xlsx', [0xD0, 0xCF, 1, 2], 
 
 // 8. .csv, e i browser senza aggancio ai file: si legge dal campo e si salva scaricando un .xlsx
 await pagina.evaluate(() => { delete window.showOpenFilePicker; Object.defineProperty(window, 'showOpenFilePicker', { value: undefined }); Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }); });
-const [campo] = await Promise.all([pagina.waitForEvent('filechooser'), pagina.click('#apri')]);
+const [campo] = await Promise.all([pagina.waitForEvent('filechooser'), pagina.click('#apri-foglio')]);
 await campo.setFiles({ name: 'elenco.csv', mimeType: 'text/csv', buffer: Buffer.from('Nome;Importo\nPane;2,50\nCittà;10\n') });
 await pagina.waitForFunction(() => F && F.nome === 'elenco.csv' && !occupato);
 esito(await cella('Foglio1', 'A3') === 'Città' && await cella('Foglio1', 'B2') === 2.5, '.csv aperto: lettere accentate e "2,50" letto come 2,5');
@@ -159,7 +159,7 @@ esito(csv.suggestedFilename() === 'elenco.xlsx', 'il .csv si salva come .xlsx, s
 
 // 9. Foglio nuovo
 await inizio();
-await pagina.click('#nuovo');
+await pagina.click('#nuovo-foglio');
 await pagina.waitForFunction(() => F && F.nuovo && M && !occupato);
 esito(await stato() === 'Mai salvato', `foglio nuovo: "${await stato()}"`);
 
@@ -167,7 +167,7 @@ esito(await stato() === 'Mai salvato', `foglio nuovo: "${await stato()}"`);
 await pagina.waitForTimeout(500);
 await contesto.setOffline(true);
 await pagina.goto(sito);
-await pagina.click('#nuovo');
+await pagina.click('#nuovo-foglio');
 esito(await pronto().then(() => true, () => false), 'senza rete l\'app si apre e il motore parte');
 await contesto.setOffline(false);
 

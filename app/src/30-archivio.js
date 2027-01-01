@@ -3,7 +3,6 @@
 // ---------- preferenze: per ognuna i valori ammessi, il primo è il predefinito ----------
 const PREFERENZE = {
   tema: ['auto', 'chiaro', 'scuro'],
-  palette: ['bosco', 'ottone', 'vinaccia'],
   avvio: ['tempo', 'tocco', 'no'],
   aiuti: [true, false],
   nelTesto: [false, true],

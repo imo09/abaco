@@ -3,7 +3,7 @@
 // ---------- elementi ----------
 
 // el('button.btn.principale', { type: 'button', testo: 'Salva', onclick: salva }, figli...)
-// Dopo il nome del tag, i punti separano le classi. "testo" è il testo dentro; ciò che inizia per "on" è un evento.
+// Dopo il nome del tag, i punti separano le classi. "testo" è il testo dentro; "icona" il nome di un'icona da metterci davanti; ciò che inizia per "on" è un evento.
 function el(tag, attributi = {}, ...figli) {
   const [nome, ...classi] = tag.split('.');
   const nodo = document.createElement(nome);
@@ -12,8 +12,9 @@ function el(tag, attributi = {}, ...figli) {
     if (valore === false || valore === null || valore === undefined) continue;
     if (chiave.startsWith('on')) nodo.addEventListener(chiave.slice(2), valore);
     else if (chiave === 'testo') nodo.textContent = valore;
-    else nodo.setAttribute(chiave, valore === true ? '' : valore);
+    else if (chiave !== 'icona') nodo.setAttribute(chiave, valore === true ? '' : valore);
   }
+  if (attributi.icona) nodo.prepend(icona(attributi.icona));
   nodo.append(...figli.flat().filter(f => f !== false && f !== null && f !== undefined));
   return nodo;
 }
@@ -30,22 +31,44 @@ const ICONE = {
   chiudi: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
   altro: 'M12 4.6a.9 .9 0 1 0 0 1.8a.9 .9 0 0 0 0-1.8ZM12 11.1a.9 .9 0 1 0 0 1.8a.9 .9 0 0 0 0-1.8ZM12 17.6a.9 .9 0 1 0 0 1.8a.9 .9 0 0 0 0-1.8Z',
   voce: 'M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3ZM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6',
-  cestino: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7'
+  cestino: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7',
+  salva: 'M5 4h11l3 3v13H5ZM8 4v5h7V4M8 20v-6h8v6',
+  chiudiFoglio: 'M13 3.5H6v17h12V8.5ZM13 3.5v5h5M9.8 12.3l4.4 4.4M14.2 12.3l-4.4 4.4',
+  apri: 'M3.5 18.5v-13h6l2 2.5h7.5v3M3.5 18.5l3-7.5h14.5l-3 7.5Z',
+  nuovo: 'M13 3.5H6v17h12V8.5ZM13 3.5v5h5M12 11.5v6M9 14.5h6',
+  documento: 'M13 3.5H6v17h12V8.5ZM13 3.5v5h5M9 12.5h6M9 16h4',
+  affianca: 'M4 5h16v14H4ZM12 5v14',
+  scarica: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14',
+  copia: 'M8.5 8.5h11v11h-11ZM15.5 8.5v-4h-11v11h4',
+  invia: 'M4.5 12L20 4.5L15 20l-3.5-6.5ZM11.5 13.5L20 4.5',
+  occhio: 'M3 12c2.5-4.5 5.5-6.5 9-6.5s6.5 2 9 6.5c-2.5 4.5-5.5 6.5-9 6.5S5.5 16.5 3 12ZM12 9.3a2.7 2.7 0 1 0 0 5.4a2.7 2.7 0 0 0 0-5.4Z',
+  spunta: 'M5 12.5l4.5 4.5L19 7.5',
+  recenti: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16ZM12 7.8V12l3 2',
+  aspetto: 'M12 4a8 8 0 1 0 0 16c1.6 0 1.6-1.4 1-2.3c-.7-1.2 0-2.7 1.6-2.7H17a3 3 0 0 0 3-3c0-4.4-3.6-8-8-8ZM8 11v.1M11 7.8v.1M15.3 8.8v.1',
+  sole: 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8ZM12 3v1.6M12 19.4V21M3 12h1.6M19.4 12H21M5.6 5.6l1.2 1.2M17.2 17.2l1.2 1.2M18.4 5.6l-1.2 1.2M6.8 17.2l-1.2 1.2',
+  luna: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z',
+  auto: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16ZM12 4v16M15 5v14M17.5 7v10',
+  tempo: 'M7 4h10M7 20h10M8 4c0 5 8 6 8 16M16 4c0 5-8 6-8 16',
+  tocco: 'M10 13V6.2a1.6 1.6 0 0 1 3.2 0V11l4.3 1a2 2 0 0 1 1.5 2.3L18 20h-7l-4-5.2a1.5 1.5 0 0 1 2.2-2Z',
+  spento: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16ZM6.5 6.5l11 11',
+  avvio: 'M8 5v14l11-7Z',
+  chiave: 'M8.5 11a4 4 0 1 0 0 8a4 4 0 0 0 0-8ZM11.4 12.1L19.5 4M16 7.5l2.5 2.5',
+  guida: 'M12 6.5C10 5 7 4.8 4 5v13c3-.2 6 0 8 1.5c2-1.5 5-1.7 8-1.5V5c-3-.2-6 0-8 1.5ZM12 6.5v13',
+  codice: 'M8.5 7L3.5 12l5 5M15.5 7l5 5l-5 5',
+  finestra: 'M13 5H5v14h14v-8M14.5 4H20v5.5M20 4l-8.5 8.5',
+  ferma: 'M7 7h10v10H7Z'
 };
-function icona(nome) {
+// Queste hanno due toni: dentro il tratto passa il colore dell'assistente.
+const DUE_TONI = new Set(['assistente', 'voce', 'salva', 'chiudiFoglio', 'apri', 'nuovo', 'documento', 'copia', 'invia', 'occhio', 'recenti', 'aspetto', 'sole', 'luna', 'tocco', 'avvio', 'chiave', 'guida', 'ferma']);
+function disegno(svg) {
   const stampo = document.createElement('template');
-  stampo.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONE[nome]}"/></svg>`;
+  stampo.innerHTML = svg;
   return stampo.content.firstChild;
 }
+const icona = nome => disegno(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${DUE_TONI.has(nome) ? `<path class="pieno" d="${ICONE[nome]}"/>` : ''}<path d="${ICONE[nome]}"/></svg>`);
 
-// marchio('foglio') -> il segno della parte. Quello di stilo è un segnaposto, una lettera in un riquadro tratteggiato: il marchio vero è da studiare.
-function marchio(tipo) {
-  if (tipo === 'testo') return el('span.marchio.segnaposto', { 'aria-hidden': 'true', testo: 's' });
-  const stampo = document.createElement('template');
-  stampo.innerHTML = '<svg class="marchio" viewBox="0 0 64 64" aria-hidden="true"><path class="asta-ferma" d="M8 17h48M8 32h48M8 47h48"/><path class="montante" d="M8 8v48M56 8v48"/>'
-    + [[14, 11], [27, 11], [14, 26], [39, 26], [27, 41], [39, 41]].map(([x, y]) => `<rect x="${x}" y="${y}" width="11" height="12" rx="5.5"/>`).join('') + '</svg>';
-  return stampo.content.firstChild;
-}
+// marchio('abaco') -> il marchio di desk, abaco, stilo o palco. I tracciati sono in fondo a 00-pagina.html.
+const marchio = app => disegno(`<svg class="marchio" data-app="${app}" aria-hidden="true"><use href="#m-${app}"/></svg>`);
 
 // ---------- avviso in basso, unico per tutta l'app (scheda S32) ----------
 // avviso('Copia esportata')                                                  una notizia: dura 3 secondi
@@ -144,15 +167,15 @@ addEventListener('resize', mettiInfo);
 
 // ---------- controlli ----------
 
-// campo('Tema', info('tema'), controllo): l'etichetta, accanto la sua "i", sotto il controllo
-function campo(etichetta, aiuto, controllo) {
-  return el('div.campo', {}, el('div.campo-testa', {}, el('span.etichetta', { testo: etichetta }), aiuto), controllo);
+// campo('Tema', info('tema'), controllo, 'sole'): l'etichetta con la sua icona, accanto la "i", sotto il controllo
+function campo(etichetta, aiuto, controllo, segno) {
+  return el('div.campo', {}, el('div.campo-testa', {}, el('span.etichetta', { testo: etichetta, icona: segno }), aiuto), controllo);
 }
 
-// segmenti('tema', 'Tema', [['auto', 'Automatico'], ['chiaro', 'Chiaro']], 'auto', valore => ...): scelte brevi su una riga (R8)
+// segmenti('tema', 'Tema', [['auto', 'Automatico', 'auto'], ['chiaro', 'Chiaro', 'sole']], 'auto', valore => ...): scelte brevi su una riga (R8); il terzo valore è l'icona
 function segmenti(nome, etichetta, opzioni, attuale, alCambio) {
-  return el('div.segmenti', { role: 'group', 'aria-label': etichetta }, opzioni.map(([valore, testo]) =>
-    el('button', { type: 'button', id: nome + '-' + valore, 'aria-pressed': String(valore === attuale), testo, onclick: () => alCambio(valore) })));
+  return el('div.segmenti', { role: 'group', 'aria-label': etichetta }, opzioni.map(([valore, testo, segno]) =>
+    el('button', { type: 'button', id: nome + '-' + valore, 'aria-pressed': String(valore === attuale), testo, icona: segno, onclick: () => alCambio(valore) })));
 }
 
 // interruttore('aiuti', 'Icone di aiuto', true, acceso => ...)
@@ -160,12 +183,12 @@ function interruttore(nome, etichetta, acceso, alCambio) {
   return el('button.interruttore', { type: 'button', id: nome, role: 'switch', 'aria-label': etichetta, 'aria-checked': String(acceso), onclick: () => alCambio(!acceso) });
 }
 
-// sezione('voci', 'Voci', '8 voci', contenuto...): sezione chiudibile con il riassunto nella testata (R8, S20).
+// sezione('voci', 'guida', 'Voci', '8 voci', contenuto...): sezione chiudibile con icona, titolo e riassunto nella testata (R8, S20).
 // Le sezioni aperte si ricordano finché l'app è aperta, così ridisegnare la schermata non le richiude.
 const sezioniAperte = new Set(['aspetto', 'assistente', 'aiuto']);   // quelle aperte in partenza; una schermata aggiunge le sue con sezioniAperte.add('nome')
-function sezione(nome, titolo, riassunto, ...contenuto) {
+function sezione(nome, segno, titolo, riassunto, ...contenuto) {
   return el('details.sezione.scheda', { id: nome, open: sezioniAperte.has(nome), ontoggle: e => { e.target.open ? sezioniAperte.add(nome) : sezioniAperte.delete(nome); } },
-    el('summary', {}, el('span.sezione-titolo', { testo: titolo }), el('span.sezione-riassunto', { testo: riassunto }), icona('freccia')),
+    el('summary', {}, el('span.segno', { icona: segno }), el('span.sezione-titolo', { testo: titolo }), el('span.sezione-riassunto', { testo: riassunto }), icona('freccia')),
     el('div.sezione-corpo', {}, contenuto));
 }
 
@@ -196,11 +219,11 @@ function domanda(titolo, testo, scelte) {
 }
 function chiusa(f, poi) { f.addEventListener('close', () => { const fine = () => (history.state && history.state.finestra ? setTimeout(fine, 10) : poi()); fine(); }); }
 
-// menu('Altro', [['pdf', 'Esporta in PDF'], ['annulla', 'Annulla', true]]) -> la voce toccata, '' se si chiude. Il terzo valore la spegne. Sta sotto la barra, a destra.
+// menu('Altro', [['pdf', 'documento', 'Esporta in PDF'], ['annulla', 'annulla', 'Annulla', true]]) -> la voce toccata, '' se si chiude. Il secondo valore è l'icona, il quarto la spegne. Sta sotto la barra, a destra.
 function menu(titolo, voci) {
   return new Promise(ok => {
     let scelta = '';
-    const f = finestra(titolo, ...voci.filter(Boolean).map(([valore, testo, spenta]) => el('button.btn.piatto', { type: 'button', id: 'menu-' + valore, disabled: !!spenta, testo, onclick: () => { scelta = valore; f.close(); } })));
+    const f = finestra(titolo, ...voci.filter(Boolean).map(([valore, segno, testo, spenta]) => el('button.btn.piatto', { type: 'button', id: 'menu-' + valore, disabled: !!spenta, testo, icona: segno, onclick: () => { scelta = valore; f.close(); } })));
     f.classList.add('menu');
     chiusa(f, () => ok(scelta));
   });

@@ -31,7 +31,7 @@ function disegna() {
   document.body.dataset.vista = nome || 'inizio';
   const t = document.getElementById('titolo');
   t.textContent = titolo;
-  t.classList.toggle('nome-app', nome === '');
+  t.classList.toggle('nome-app', nome !== 'foglio');
   document.title = nome === '' ? titolo : titolo + ' - {{NOME}}';
   document.getElementById('indietro').hidden = nome === '';
   document.getElementById('ingranaggio').hidden = nome === 'impostazioni' || nome === 'guida';   // dove non porterebbe altrove non c'è

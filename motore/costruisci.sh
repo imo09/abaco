@@ -27,7 +27,7 @@ pnpm=$(node -p "require('./.motore/package.json').packageManager")
   npx -y -p "$pnpm" sh ./bin/build.sh
 )
 
-# 4. Il sito: motore costruito, pagina di abaco, file di prova.
+# 4. Il sito: motore costruito, pagina di desk, file di prova.
 rm -rf dist
 mv .motore/dist dist
 node motore/prepara.mjs

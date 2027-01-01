@@ -34,40 +34,43 @@ function mostraStato() {
   document.getElementById('stato').textContent = qui ? testoStato() : '';
   document.getElementById('foglio').classList.toggle('apre', occupato === 'Apro...');   // finché apre, il motore non si vede
   document.getElementById('comandi').replaceChildren(...(qui && F ? comandi() : []));
+  vestiPagina();
   mostraSchede();
   disponi();
 }
 function comandi() {
   const fermo = !!occupato || !M, guarda = F.lettura;
   return [
-    !guarda && el('button.bi' + (F.macro ? '' : '.largo'), { type: 'button', id: 'annulla', 'aria-label': 'Annulla', disabled: fermo || !(F.macro ? F.passi.length : F.annullabile), onclick: () => annulla() }, icona('annulla')),
-    !guarda && el('button.bi.largo', { type: 'button', id: 'ripeti', 'aria-label': 'Ripeti', disabled: fermo || !(F.macro ? F.annullati.length : F.ripetibile), onclick: () => ripeti() }, icona('ripeti')),
-    siAffianca() && el('button.btn.affianca', { type: 'button', id: 'affianca', 'aria-pressed': String(affiancate), testo: 'Affianca', onclick: () => { affiancate = !affiancate; mostraStato(); } }),
+    !guarda && el('button.bi' + (F.macro ? '' : '.largo'), { type: 'button', id: 'annulla', title: 'Annulla', 'aria-label': 'Annulla', disabled: fermo || !(F.macro ? F.passi.length : F.annullabile), onclick: () => annulla() }, icona('annulla')),
+    !guarda && el('button.bi.largo', { type: 'button', id: 'ripeti', title: 'Ripeti', 'aria-label': 'Ripeti', disabled: fermo || !(F.macro ? F.annullati.length : F.ripetibile), onclick: () => ripeti() }, icona('ripeti')),
+    siAffianca() && el('button.bi', { type: 'button', id: 'affianca', title: 'Affianca', 'aria-label': 'Affianca', 'aria-pressed': String(affiancate), icona: 'affianca', onclick: () => { affiancate = !affiancate; mostraStato(); } }),
     Voce && el('button.bi.microfono' + (attiva.tipo === 'foglio' ? '.largo' : ''), { type: 'button', id: 'voce', 'aria-label': 'Microfono', title: 'Microfono (F8)', 'aria-pressed': String(!!ascolto), disabled: fermo, onclick: microfono }, icona('voce')),
-    el('button.bi.con-nome', { type: 'button', id: 'apri-assistente', 'aria-label': 'Assistente', 'aria-expanded': String(assistenteAperto), disabled: fermo, onclick: mostraAssistente }, icona('assistente'), el('span.largo', { testo: 'Assistente' })),
-    !guarda && el('button.btn' + (F.modificato ? '.principale' : ''), { type: 'button', id: 'salva', disabled: fermo, testo: 'Salva', onclick: () => salvaScheda() }),
-    el('button.bi', { type: 'button', id: 'altro', 'aria-label': 'Altro', 'aria-haspopup': 'dialog', disabled: fermo, onclick: altro }, icona('altro'))
+    el('button.bi.con-nome.acceso', { type: 'button', id: 'apri-assistente', title: 'Assistente', 'aria-label': 'Assistente', 'aria-expanded': String(assistenteAperto), disabled: fermo, onclick: mostraAssistente }, icona('assistente'), el('span.nome', { testo: 'Assistente' })),
+    !guarda && el('button.btn' + (F.modificato ? '.principale' : ''), { type: 'button', id: 'salva', title: 'Salva (Ctrl+S)', 'aria-label': 'Salva', disabled: fermo, icona: 'salva', onclick: () => salvaScheda() }, el('span.nome', { testo: 'Salva' })),
+    el('button.bi.largo', { type: 'button', id: 'chiudi-file', title: 'Chiudi il ' + PARTI[attiva.tipo].uno, 'aria-label': 'Chiudi il ' + PARTI[attiva.tipo].uno, disabled: fermo, icona: 'chiudiFoglio', onclick: () => chiudiFile(attiva) }),
+    el('button.bi', { type: 'button', id: 'altro', title: 'Altro', 'aria-label': 'Altro', 'aria-haspopup': 'dialog', disabled: fermo, onclick: altro }, icona('altro'))
   ].filter(Boolean);
 }
 
-// Le azioni che non stanno in barra. Su schermo stretto anche Annulla, Ripeti e Impostazioni.
+// Le azioni che non stanno in barra. Su schermo stretto anche Annulla, Ripeti, Impostazioni e Chiudi.
 async function altro() {
   const s = attiva, F = s.F, stretto = innerWidth < 600;
   const scelta = await menu('Altro', [
-    stretto && !F.lettura && ['annulla', 'Annulla', !(F.macro ? F.passi.length : F.annullabile)],
-    stretto && !F.lettura && ['ripeti', 'Ripeti', !(F.macro ? F.annullati.length : F.ripetibile)],
-    s.tipo === 'testo' && ['pdf', 'Esporta in PDF'],
-    !TELEFONO && ['finestra', 'Sposta in un\'altra finestra'],
-    stretto && ['impostazioni', 'Impostazioni'],
-    ['chiudi', 'Chiudi il ' + PARTI[s.tipo].uno]]);
+    stretto && !F.lettura && ['annulla', 'annulla', 'Annulla', !(F.macro ? F.passi.length : F.annullabile)],
+    stretto && !F.lettura && ['ripeti', 'ripeti', 'Ripeti', !(F.macro ? F.annullati.length : F.ripetibile)],
+    s.tipo === 'testo' && ['pdf', 'documento', 'Esporta in PDF'],
+    !TELEFONO && ['finestra', 'finestra', 'Sposta in un\'altra finestra'],
+    stretto && ['impostazioni', 'ingranaggio', 'Impostazioni'],
+    stretto && ['chiudi', 'chiudiFoglio', 'Chiudi il ' + PARTI[s.tipo].uno]]);
   if (!scelta || !s.F || s.occupato) return;
   if (scelta === 'annulla') annulla(s);
   if (scelta === 'ripeti') ripeti(s);
   if (scelta === 'pdf') esportaPdf(s);
   if (scelta === 'finestra') spostaFuori(s);
   if (scelta === 'impostazioni') location.hash = '#impostazioni';
-  if (scelta === 'chiudi' && await lasciaScheda(s)) chiudiScheda(s);
+  if (scelta === 'chiudi') chiudiFile(s);
 }
+async function chiudiFile(s) { if (await lasciaScheda(s)) chiudiScheda(s); }
 async function esportaPdf(s) {
   if (!await decidiPrimaDiSalvare(s, 'Nel PDF si vedrebbero.')) return;
   s.occupato = 'Esporto...';

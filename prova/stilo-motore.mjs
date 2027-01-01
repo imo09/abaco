@@ -1,4 +1,4 @@
-// Prove dell'editor di testi nel motore di abaco, senza passare dall'app. I documenti vengono da prova/genera-documento.py.
+// Prove dell'editor di testi nel motore di desk, senza passare dall'app. I documenti vengono da prova/genera-documento.py.
 import fs from 'node:fs';
 import { chiudi, esito, esterne, pagina, sito } from './sito.mjs';
 

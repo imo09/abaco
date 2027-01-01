@@ -14,7 +14,7 @@ const AIUTO = {
   apertura: {
     titolo: 'Aprire un file',
     breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .docm, .doc, .rtf e .txt. Restano sul dispositivo: aprirli non li invia a nessuno.',
-    come: 'Tocca Apri un file, oppure trascinalo nella schermata Inizio. Possono stare aperti insieme un foglio e un documento, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima. Foglio nuovo e Documento nuovo partono da un file vuoto.',
+    come: 'In Inizio ogni app ha i suoi comandi: Apri per un file che hai già, Nuovo per uno vuoto. Puoi anche trascinare un file nella schermata: si apre nell\'app giusta. Possono stare aperti insieme un foglio e un documento, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima.',
     opzioni: 'Affianca, su schermo largo, mostra foglio e documento insieme. La riga fra i due si trascina; barra e Annulla seguono il file toccato per ultimo.',
     attenzione: 'La prima apertura scarica il motore, qualche decina di MB: poi resta sul dispositivo e funziona anche senza rete. I file protetti da password non si aprono.'
   },
@@ -100,7 +100,7 @@ const AIUTO = {
   },
   recenti: {
     titolo: 'Recenti e copia dell\'originale',
-    breve: 'Gli ultimi 12 file aperti. Di ognuno {{NOME}} tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare Originale, per scaricarla.',
+    breve: 'Gli ultimi 12 file aperti. Di ognuno {{NOME}} tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare la freccia per scaricarla.',
     come: 'Toccando un nome il file si riapre. Se il file è stato spostato, {{NOME}} propone la propria copia. Per un file creato qui, l\'originale è il primo salvataggio. L\'originale resta lo stesso finché riapri ciò che {{NOME}} ha salvato, e si rinnova se il file è stato cambiato altrove.',
     attenzione: 'Le copie stanno solo su questo dispositivo e occupano spazio: togliendo un file dai Recenti si elimina la copia, non il tuo file. Cancellando i dati del browser si perdono tutte.'
   },
@@ -111,16 +111,16 @@ const AIUTO = {
     opzioni: 'Automatico: cambia da solo quando il dispositivo passa da chiaro a scuro, anche ad app aperta. Chiaro e Scuro: restano fissi.',
     attenzione: 'La scelta vale solo su questo dispositivo.'
   },
-  palette: {
+  colori: {
     titolo: 'Colori',
-    breve: 'Tre palette per barre, pulsanti e pannelli. Ognuna ha il suo tema chiaro e il suo tema scuro.',
-    opzioni: 'Bosco: verde. Ottone: blu notte e ottone. Vinaccia: rosso vino.',
-    attenzione: 'I colori dei tuoi file non cambiano. Il verde della cella selezionata e l\'icona dell\'app restano gli stessi con ogni palette.'
+    breve: 'Ogni app ha i suoi: verde per abaco, blu per stilo, arancio per palco. Barra, pulsanti e pannelli li prendono dal file in vista, così si vede subito dove sei.',
+    come: 'I tre colori di ogni marchio tornano nell\'app: il primo su Salva e Applica, il secondo su barra e testate, il terzo, acceso, sull\'assistente e su ciò che propone.',
+    attenzione: 'I colori dei tuoi file non cambiano.'
   },
   avvio: {
     titolo: 'Schermata di avvio',
-    breve: 'La schermata con marchio e nome che compare aprendo l\'app. Puoi lasciarla breve, farla restare finché non entri, oppure spegnerla.',
-    opzioni: 'A tempo: resta circa 1,6 secondi e un tocco la salta. A tocco: resta finché non tocchi lo schermo, in qualsiasi punto, o premi Invio, Spazio o Esc. Spenta: l\'app si apre direttamente.',
+    breve: 'Aprendo l\'app, i marchi di abaco, stilo e palco si uniscono in quello di {{NOME}}. Puoi lasciarla breve, farla restare finché non entri, oppure spegnerla.',
+    opzioni: 'A tempo: dura circa 2,2 secondi e un tocco la salta. A tocco: resta finché non tocchi lo schermo, in qualsiasi punto, o premi Invio, Spazio o Esc. Spenta: l\'app si apre direttamente.',
     come: 'Compare una sola volta per sessione: ricaricando la pagina non torna.',
     attenzione: 'Se sul dispositivo è attiva l\'opzione "riduci movimento", la schermata a tempo non compare e quella a tocco resta ferma, senza animazione.'
   },

@@ -1,7 +1,7 @@
 # desk
 
-Web app nautargo, con il nome in archivio e della repo ancora "abaco". Ha due parti: abaco per i fogli Excel e stilo per i documenti Word. Un assistente propone le modifiche e le mostra prima di applicarle; si può anche dettare.
-I marchi di desk e di stilo sono segnaposto: vanno studiati.
+Web app nautargo, su desk.nautargo.com. Ha due parti: abaco per i fogli Excel e stilo per i documenti Word. Una terza, palco per le presentazioni, è in arrivo: ha marchio, colori e scheda, non apre ancora nulla. Un assistente propone le modifiche e le mostra prima di applicarle; si può anche dettare.
+Identità Sovrastampa: una veste per app, scelta con data-app (docs/handoff-identita.md).
 
 ## Prima di ogni sessione
 1. Leggi docs/abaco-istruzioni.md, docs/stilo-istruzioni.md (dove divergono vale questa) e l'ultimo handoff in docs/.
@@ -22,7 +22,7 @@ I marchi di desk e di stilo sono segnaposto: vanno studiati.
 - Tutto ciò che scrive, annulla o salva nel motore passa dalla coda, logica/coda.mjs: due gruppi attaccati lo bloccano.
 - Lo stato è per scheda (app/src/22-schede.js). F, M e occupato sono scorciatoie verso la scheda attiva: dopo un'attesa si usa la scheda s.
 - I nomi esportati da logica/ finiscono in un oggetto solo: devono essere tutti diversi. Quelli dei documenti stanno in logica/testo-*.mjs.
-- Il nome in archivio resta "abaco" ({{ARCHIVIO}}, da versione.json): quello a schermo è {{NOME}}. Confonderli farebbe perdere chiave, preferenze e Recenti.
+- Il nome in archivio è "desk" ({{ARCHIVIO}}, da versione.json) e non cambia più, anche se cambiasse quello a schermo ({{NOME}}): farebbe perdere chiave, preferenze e Recenti.
 - Dopo una scrittura in un documento va ridisegnato a mano: lo fa gruppo() in logica/testo-motore.mjs.
 - Nessuna modifica dell'assistente senza controllo, anteprima e consenso.
 - La chiave API sta solo sul dispositivo: mai nel codice, nei commit, nei registri.

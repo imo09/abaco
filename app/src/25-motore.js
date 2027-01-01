@@ -13,7 +13,7 @@ let quanti = 0;
 // chiedi(s, 'document:save', { targetExt: 'XLSX' }) -> il contenuto della risposta, oppure un errore con le parole del motore
 function chiedi(s, type, payload) {
   return new Promise((ok, no) => {
-    const id = 'abaco-' + ++quanti;
+    const id = '{{ARCHIVIO}}-' + ++quanti;
     const scadenza = setTimeout(() => { s.attese.delete(id); no(new Error('il motore non risponde')); }, 180000);
     s.attese.set(id, { ok, no, scadenza });
     s.cornice.contentWindow.postMessage({ id, type, payload }, location.origin);
@@ -51,7 +51,7 @@ function avviaMotore(s) {
     setTimeout(() => no(new Error('il motore non parte: controlla la rete')), 60000);
   });
   pronta.catch(() => { if (s.pronta === pronta) spegniCornice(s); });
-  s.cornice = el('iframe.cornice', { title: PARTI[s.tipo].descrizione, src: 'cornice.html?embed=1&embedSave=1&locale=it', allow: 'clipboard-read; clipboard-write' });
+  s.cornice = el('iframe.cornice', { title: PARTI[s.tipo].descrizione, 'data-app': PARTI[s.tipo].app, src: 'cornice.html?embed=1&embedSave=1&locale=it', allow: 'clipboard-read; clipboard-write' });
   document.getElementById('divisorio').before(s.cornice);
   disponi();
   return pronta;
@@ -69,8 +69,8 @@ function ascoltaMotore(s) {
   s.M.addEventListener('keydown', toccata, true);
   s.M.addEventListener('pointerup', spostato);
   s.M.addEventListener('keyup', spostato);
-  if (editor.abacoAscolta) return;
-  editor.abacoAscolta = true;
+  if (editor.deskAscolta) return;
+  editor.deskAscolta = true;
   const foglio = s.tipo === 'foglio', nota = campo => si => { if (s.F) { s.F[campo] = si; mostraStato(); } };
   if (foglio) editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione);
   else editor.asc_registerCallback('asc_onSelectionEnd', mostraSelezione);
@@ -114,15 +114,15 @@ async function caricaNelMotore(s, nome, bytes, solaLettura) {
 // Il nome di chi scrive, accanto alle sue revisioni e ai suoi commenti: senza, il motore scriverebbe "Guest".
 async function firmaMotore(s) { const { firmaTesto } = await logica(); if (s.M && s.tipo === 'testo') firmaTesto(s.M, P.firma || 'Autore'); }
 
-// Il motore prende tema e colori dell'app. La sua testata sparisce: nome, Salva, Annulla e Ripeti stanno nella nostra barra.
+// Il motore prende il tema e, da data-app sulla cornice, i colori della sua app. La sua testata sparisce: nome, Salva, Annulla e Ripeti stanno nella nostra barra.
 function vestiMotori() {
   try { localStorage.setItem('ran-theme', document.documentElement.dataset.tema === 'scuro' ? 'dark' : 'light'); } catch (e) {}
   for (const s of schede) if (s.M) vestiMotore(s);
 }
-function vestiMotore({ M, F, tipo }) {
-  const ruolo = nome => getComputedStyle(document.documentElement).getPropertyValue('--' + nome).trim(), parte = tipo === 'foglio' ? 'spreadsheet' : 'document';
-  let stile = M.document.getElementById('abaco-stile');
-  if (!stile) { stile = M.document.createElement('style'); stile.id = 'abaco-stile'; M.document.head.append(stile); }
+function vestiMotore({ M, F, tipo, cornice }) {
+  const ruolo = nome => getComputedStyle(cornice).getPropertyValue('--' + nome).trim(), parte = tipo === 'foglio' ? 'spreadsheet' : 'document';
+  let stile = M.document.getElementById('desk-stile');
+  if (!stile) { stile = M.document.createElement('style'); stile.id = 'desk-stile'; M.document.head.append(stile); }
   stile.textContent = `#app-title, #toolbar .extra.right${F && F.macro ? ', [data-layout-name="toolbar-file"]' : ''} { display: none !important; }
     :root, body { --toolbar-header-${parte}: ${ruolo('carta')} !important; --text-toolbar-header: ${ruolo('testo')} !important; --icon-toolbar-header: ${ruolo('testo')} !important;
       --highlight-header-tab-underline-${parte}: ${ruolo('accento-testo')} !important; --highlight-toolbar-tab-underline-${parte}: ${ruolo('accento-testo')} !important; }`;
