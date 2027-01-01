@@ -24,7 +24,8 @@ const scegli = async (nome, bytes = leggi(nome)) => {
   }, [nome, bytes.toString('base64')]);
   await pagina.click('#apri');
 };
-const inizio = async () => { await pagina.evaluate(() => { location.hash = ''; }); await pagina.waitForSelector('#apri'); };
+// Prima si aspetta che l'ultima finestra di scelta abbia restituito il suo passo nella cronologia, come fa l'app: cambiando schermata nello stesso istante il browser annulla il cambio.
+const inizio = async () => { await pagina.waitForFunction(() => !history.state?.finestra); await pagina.evaluate(() => { location.hash = ''; }); await pagina.waitForSelector('#apri'); };
 
 await pagina.addInitScript(() => { try { sessionStorage.setItem('abaco-visto', '1'); } catch { /* cornice */ } });
 await pagina.goto(sito);

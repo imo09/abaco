@@ -55,8 +55,10 @@ await ultima().locator('text=Annulla').click();
 esito(await cella('Parametri', 'B3') === 0.22, 'Annulla nel pannello lo riporta indietro');
 
 // ---------- con chiave ----------
-await pagina.click('#ingranaggio');
-await pagina.click('#assistente summary');
+await foto('senza-chiave');
+await pagina.click('#metti-chiave');
+await pagina.waitForSelector('input[name=chiave]');
+esito(await pagina.evaluate(() => document.activeElement.name === 'chiave' && !!F), 'dal pannello si arriva alla casella della chiave, con il foglio ancora aperto');
 await pagina.fill('input[name=chiave]', 'sbagliata');
 await pagina.click('text=Salva sul dispositivo');
 esito(await pagina.isVisible('text=Non sembra una chiave'), 'una chiave scritta male si rifiuta');
@@ -70,6 +72,7 @@ await foto('impostazioni-assistente');
 await pagina.click('text=Salva sul dispositivo');
 esito((await archivi()).split(CHIAVE).length === 2, '"Salva": sta solo al suo posto');
 await pagina.click('#indietro');
+esito(await pagina.isHidden('#metti-chiave') && await pagina.isVisible('text=Chiedi'), 'con la chiave l\'invito sparisce e c\'è Chiedi');
 
 let risposta;
 await pagina.route('https://api.anthropic.com/**', async (r) => {

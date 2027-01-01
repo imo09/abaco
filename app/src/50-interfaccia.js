@@ -151,7 +151,7 @@ function interruttore(nome, etichetta, acceso, alCambio) {
 
 // sezione('voci', 'Voci', '8 voci', contenuto...): sezione chiudibile con il riassunto nella testata (R8, S20).
 // Le sezioni aperte si ricordano finché l'app è aperta, così ridisegnare la schermata non le richiude.
-const sezioniAperte = new Set(['aspetto', 'aiuto']);   // quelle aperte in partenza; una schermata aggiunge le sue con sezioniAperte.add('nome')
+const sezioniAperte = new Set(['aspetto', 'assistente', 'aiuto']);   // quelle aperte in partenza; una schermata aggiunge le sue con sezioniAperte.add('nome')
 function sezione(nome, titolo, riassunto, ...contenuto) {
   return el('details.sezione.scheda', { id: nome, open: sezioniAperte.has(nome), ontoggle: e => { e.target.open ? sezioniAperte.add(nome) : sezioniAperte.delete(nome); } },
     el('summary', {}, el('span.sezione-titolo', { testo: titolo }), el('span.sezione-riassunto', { testo: riassunto }), icona('freccia')),

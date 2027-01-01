@@ -4,7 +4,7 @@
 
 ## Stato
 
-1. **Versione 0.1.0** su main; la 0.2.0 (tre palette a scelta e marchio rifinito) è sul ramo di lavoro. Schermate: Inizio, Foglio, Assistente, Impostazioni, Guida.
+1. **Versione 0.2.0**. Dalla 0.1.0: tre palette a scelta, marchio rifinito, chiave dell'assistente in vista nelle Impostazioni e raggiungibile dal pannello. Schermate: Inizio, Foglio, Assistente, Impostazioni, Guida.
 2. **S2**: si apre, si modifica, si salva sul file di partenza o scaricando, si riprende dai Recenti, si recupera l'originale. Funziona anche senza rete dopo la prima apertura.
 3. **S3**: assistente con copia e incolla o con chiave, "Vedi cosa parte", anteprima con spunte, applica, rifiuta, annulla. Le cinque storie d'uso (istruzioni, punti 64-68) sono superate con risposte vere di Claude, per la via copia e incolla.
 4. **S4**: R1-R11, Guida, icone, revisione di conformità e d'uso con correzioni.

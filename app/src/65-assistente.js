@@ -17,7 +17,7 @@ function usaChiave(chiave, salva) {
 const chiaveSalvata = () => { try { return !!localStorage.getItem(CHIAVE_CLAUDE); } catch (e) { return false; } };
 
 // ---------- pannello ----------
-let pannello = null, storico, richiesta, piede, selezione, inCorso = null;   // inCorso: l'AbortController della domanda in viaggio
+let pannello = null, storico, richiesta, piede, selezione, senzaChiave, inCorso = null;   // inCorso: l'AbortController della domanda in viaggio
 
 function creaPannello() {
   storico = el('div.storico', { role: 'log', 'aria-label': 'Richieste e risposte', tabindex: '0' });
@@ -25,8 +25,10 @@ function creaPannello() {
   richiesta = el('textarea.casella', { id: 'richiesta', rows: '3', placeholder: 'Scrivi cosa ti serve', 'aria-label': 'Scrivi cosa ti serve',
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chiediAssistente(); } } });
   piede = el('div.azioni');
+  senzaChiave = el('div.riga', {}, el('span.cresce', { testo: 'Con una chiave API risponde direttamente qui.' }),
+    el('button.btn', { type: 'button', id: 'metti-chiave', testo: 'Inserisci la chiave', onclick: vaiAllaChiave }));
   pannello = el('aside', { id: 'pannello', 'aria-label': 'Assistente', hidden: true },
-    el('div.pannello-testa', {}, el('h2', { testo: 'Assistente' }), info('assistente'), el('span.cresce'),
+    el('div.pannello-testa', {}, el('h2', { testo: 'Assistente IA' }), info('assistente'), el('span.cresce'),
       el('button.bi', { type: 'button', 'aria-label': 'Chiudi l\'assistente', onclick: mostraAssistente }, icona('chiudi'))),
     storico, el('div.pannello-piede', {}, selezione, richiesta, piede));
   pannello.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoAperta) mostraAssistente(); });
@@ -38,7 +40,7 @@ function azzeraAssistente() {
   if (!pannello) return;
   if (inCorso) inCorso.abort();
   storico.replaceChildren(el('p.tenue', { testo: 'Per esempio: "Porta l\'IVA al 10%", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?". Vedi le modifiche prima di applicarle.' }),
-    el('div.campo-testa', {}, el('span.tenue', { testo: 'Una parte del file va a Claude.' }), info('dati')));
+    el('div.campo-testa', {}, el('span.tenue', { testo: 'Una parte del file va a Claude.' }), info('dati')), senzaChiave);
   richiesta.value = '';
   piedeAssistente();
 }
@@ -58,6 +60,7 @@ async function mostraSelezione() {
 }
 function piedeAssistente() {
   if (!pannello) return;
+  senzaChiave.hidden = !!chiaveClaude();
   const bottone = (testo, fai, principale) => el('button.btn' + (principale ? '.principale' : ''), { type: 'button', testo, onclick: fai });
   piede.replaceChildren(...(inCorso ? [el('span.tenue.cresce', { testo: 'Claude sta leggendo...' }), bottone('Interrompi', () => inCorso.abort())]
     : [bottone('Vedi cosa parte', vediCosaParte), bottone(chiaveClaude() ? 'Chiedi' : 'Copia per Claude', chiediAssistente, true)]));

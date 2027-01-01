@@ -12,7 +12,7 @@ function vistaImpostazioni() {
       campo('Colori', info('palette'), segmenti('palette', 'Colori', PALETTE, P.palette, v => imposta('palette', v))),
       campo('Schermata di avvio', info('avvio'), segmenti('avvio', 'Schermata di avvio', AVVII, P.avvio, v => imposta('avvio', v)))),
 
-    sezione('assistente', 'Assistente', chiaveClaude() ? 'Con chiave' : 'Copia e incolla', ...impostaChiave()),
+    sezione('assistente', 'Assistente IA', chiaveClaude() ? 'Con chiave' : 'Senza chiave', ...impostaChiave()),
 
     sezione('aiuto', 'Aiuto', P.aiuti ? 'Icone accese' : 'Icone spente',
       el('div.riga', {}, el('span.etichetta', { testo: 'Icone di aiuto' }), info('aiuti'), el('span.cresce'),
@@ -51,6 +51,13 @@ function impostaChiave() {
     campo('Chiave API di Claude', info('chiave'), casella), errore,
     el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Usa solo ora', onclick: () => usa(false) }), el('button.btn', { type: 'button', testo: 'Salva sul dispositivo', onclick: () => usa(true) })),
     el('a.rimando', { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', testo: 'Crea una chiave' })];
+}
+
+// Dal pannello dell'assistente alla casella della chiave. Il foglio resta aperto: con la freccia indietro si torna lì.
+function vaiAllaChiave() {
+  sezioniAperte.add('assistente');
+  addEventListener('hashchange', () => document.querySelector('input[name=chiave]').focus(), { once: true });
+  location.hash = '#impostazioni';
 }
 
 // La Guida mostra per esteso le stesse voci delle "i" (40-aiuto.js). Con una chiave si apre su quella voce:
