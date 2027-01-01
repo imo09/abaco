@@ -3,7 +3,8 @@
 // I moduli di logica/ e la modifica chirurgica si caricano la prima volta che servono.
 let moduli = null;
 function logica() {
-  return moduli ??= Promise.all(['logica/coda', 'logica/motore', 'logica/testo-motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
+  return moduli ??= Promise.all(['logica/coda', 'logica/motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/testo-motore', 'logica/testo-mappa', 'logica/testo-operazioni',
+    'logica/testo-confronto', 'logica/testo-risposta', 'logica/dettato', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
     .then(tutti => Object.assign({}, ...tutti)).catch(e => { moduli = null; throw e; });
 }
 
@@ -33,7 +34,7 @@ addEventListener('message', e => {
     if (type === 'document:error') attesa.no(new Error(payload.message)); else attesa.ok(payload);
   }
   if (type === 'document:ready') s.segnala();
-  if (type === 'document:dirty-changed' && F && !F.macro) { F.sporco = payload.dirty; F.modificato = F.sporco || F.nonScritto || F.daParte; mostraStato(); }
+  if (type === 'document:dirty-changed' && F && !F.macro && !F.lettura) { F.sporco = payload.dirty; F.modificato = F.sporco || F.nonScritto || F.daParte; mostraStato(); }
   if (type === 'document:save-requested') {   // Ctrl+S o il Salva del motore: senza una risposta entro 3 secondi scaricherebbe lui
     s.cornice.contentWindow.postMessage({ type: 'document:save-status', payload: { status: 'pending' } }, location.origin);
     salvaScheda(s);
@@ -66,12 +67,26 @@ function ascoltaMotore(s) {
   const editor = s.M.Asc.editor;
   s.M.addEventListener('pointerdown', toccata, true);   // aggiungerle due volte non le raddoppia
   s.M.addEventListener('keydown', toccata, true);
+  s.M.addEventListener('pointerup', spostato);
+  s.M.addEventListener('keyup', spostato);
   if (editor.abacoAscolta) return;
   editor.abacoAscolta = true;
   const foglio = s.tipo === 'foglio', nota = campo => si => { if (s.F) { s.F[campo] = si; mostraStato(); } };
   if (foglio) editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione);
+  else editor.asc_registerCallback('asc_onSelectionEnd', mostraSelezione);
   editor.asc_registerCallback(foglio ? 'asc_onCanUndoChanged' : 'asc_onCanUndo', nota('annullabile'));
   editor.asc_registerCallback(foglio ? 'asc_onCanRedoChanged' : 'asc_onCanRedo', nota('ripetibile'));
+}
+
+// Il cursore o la selezione si sono mossi dentro un file: le scelte fatte a mano su che cosa vale la richiesta, e la voce, ripartono da lì.
+function spostato(e) {
+  const s = schede.find(x => x.M && x.M === e.view);
+  if (!s) return;
+  s.tutto = false;
+  if (ascolto) ascolto.forzato = '';
+  if (s.tipo === 'testo' && /^Key[ZY]$/.test(e.code || '') && (e.ctrlKey || e.metaKey)) conMotore(s, () => allineaProposte(s));
+  mostraSelezione();
+  disegnaAscolto();
 }
 
 // La finestra interna pronta per quel tipo di file, e il modello del file che contiene: cambia a ogni apertura
@@ -84,17 +99,20 @@ async function dentro(s) {
 // caricaNelMotore(s, nome, bytes, true): apre il file e aspetta che ci sia davvero, perché "opened" arriva anche quando l'apertura fallisce
 async function caricaNelMotore(s, nome, bytes, solaLettura) {
   await Promise.all([logica(), avviaMotore(s)]);
-  if (estensione(nome) === '.csv') { bytes = (await logica()).daCsv(bytes, await foglioVuoto()); nome += '.xlsx'; }
+  if (estensione(nome) === '.csv') { bytes = (await logica()).daCsv(bytes, await fileVuoto('foglio')); nome += '.xlsx'; }
   const { modello: vecchio } = await dentro(s);
   s.M = null;
   await chiedi(s, 'document:open-file', { file: new File([bytes], nome), readonly: solaLettura });
   for (let i = 0; i < 300; i++) {
     const { m, modello } = await dentro(s);
-    if (m && modello !== vecchio) { s.M = m; vestiMotore(s); ascoltaMotore(s); return; }
+    if (m && modello !== vecchio) { s.M = m; vestiMotore(s); ascoltaMotore(s); firmaMotore(s); return; }
     await new Promise(ok => setTimeout(ok, 100));
   }
   throw new Error('il motore non riesce a leggerlo');
 }
+
+// Il nome di chi scrive, accanto alle sue revisioni e ai suoi commenti: senza, il motore scriverebbe "Guest".
+async function firmaMotore(s) { const { firmaTesto } = await logica(); if (s.M && s.tipo === 'testo') firmaTesto(s.M, P.firma || 'Autore'); }
 
 // Il motore prende tema e colori dell'app. La sua testata sparisce: nome, Salva, Annulla e Ripeti stanno nella nostra barra.
 function vestiMotori() {
@@ -111,6 +129,7 @@ function vestiMotore({ M, F, tipo }) {
   M.Common.UI.Themes.setTheme(document.documentElement.dataset.tema === 'scuro' ? 'theme-dark' : 'theme-classic-light');
   M.dispatchEvent(new M.Event('resize'));
   M.addEventListener('keydown', tastoSalva, true);   // aggiungerla due volte non la raddoppia
+  M.addEventListener('keydown', tastoVoce, true);
 }
 // Ctrl+S, nel motore e nel resto della pagina. Al motore non arriva: mentre si scrive in una cella non lo ascolta,
 // e un file con macro non si salva mai con lui, neppure con "Salva con nome" (Ctrl+Maiusc+S).
@@ -125,7 +144,7 @@ addEventListener('keydown', tastoSalva, true);
 
 // Una cella ancora in scrittura si conferma, come premendo Invio: altrimenti il suo contenuto resterebbe fuori dal salvataggio.
 async function confermaCella(s) {
-  if (!s.M || !s.F || s.F.macro || s.tipo !== 'foglio') return;
+  if (!s.M || !s.F || s.F.macro || s.F.lettura || s.tipo !== 'foglio') return;
   s.M.Asc.editor.asc_closeCellEditor();
   await new Promise(ok => setTimeout(ok, 50));   // "modificato" arriva come messaggio
 }

@@ -19,3 +19,7 @@ export function inCoda(m, fai, attesa = 30000) {
   code.set(m, esito.catch(() => {}));
   return esito;
 }
+
+// gruppoInCoda(m, (fine) => applica(m, celle, fine)) -> ciò che restituisce la funzione, quando il motore ha chiuso il gruppo.
+// "fine" può arrivare anche subito, prima che la funzione abbia restituito: perciò si risponde un attimo dopo.
+export const gruppoInCoda = (m, fai) => inCoda(m, () => new Promise((ok) => { const r = fai(() => queueMicrotask(() => ok(r))); }));

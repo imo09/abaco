@@ -7,7 +7,7 @@ const file = (n) => fs.readFileSync(`prova/file/${n}`).toString('base64');
 await pagina.goto(`${sito}/vuota`);
 await pagina.waitForFunction(() => document.getElementById('stato').textContent === 'Motore pronto', null, { timeout: 60000 });
 await pagina.evaluate(async () => {
-  const L = window.L = Object.assign({}, ...await Promise.all(['coda', 'testo-motore', 'testo-mappa', 'testo-operazioni', 'testo-confronto'].map((f) => import(`/logica/${f}.mjs`))));
+  const L = window.L = Object.assign({}, ...await Promise.all(['coda', 'testo-motore', 'testo-mappa', 'testo-operazioni', 'testo-confronto', 'dettato'].map((f) => import(`/logica/${f}.mjs`))));
   let quanti = 0;
   window.chiedi = (type, payload) => new Promise((ok, no) => {
     const id = `prova-${++quanti}`, scadenza = setTimeout(() => no(new Error('il motore non risponde')), 40000);
@@ -28,7 +28,7 @@ await pagina.evaluate(async () => {
   window.testi = () => doc().paragrafi.map((p) => p.testo);
   window.pieni = () => testi().filter(Boolean);   // un blocco in fondo al documento fa aggiungere al motore un paragrafo vuoto
   window.scrivi = (passi, rev) => L.inCoda(M, () => new Promise((ok) => { L.applicaTesto(M, passi, rev, ok); }));
-  window.decidi = (accetta) => L.inCoda(M, () => new Promise((ok) => { L.decidiRevisioni(M, accetta, ok); }));
+  window.decidi = (accetta, quali) => L.gruppoInCoda(M, (fine) => L.decidiRevisioni(M, accetta, fine, quali));
   window.annulla = () => L.inCoda(M, () => M.Asc.editor.Undo());
   window.altrui = () => L.revisioni(M).filter((r) => r.get_UserName() !== 'Assistente').length;
   window.mie = () => L.revisioni(M).filter((r) => r.get_UserName() === 'Assistente').length;
@@ -185,5 +185,56 @@ if (process.env.MAPPA) console.log(lungo);
 // ---------- dopo tutto questo il file si salva ----------
 const salvato = await pagina.evaluate(async () => { const d = doc(); await scrivi(L.elencoTesto(L.controllaTesto(d, [{ tipo: 'sostituisci_ovunque', cerca: 'acciaio', con: 'ferro' }]).buone), true); const da = performance.now(), r = await L.inCoda(M, () => chiedi('document:save', { targetExt: 'DOCX' })); return [r.file.size, Math.round(performance.now() - da)]; });
 esito(salvato[0] > 1000, `il documento si salva con una proposta in sospeso (${salvato[0]} byte)`);
+// ---------- una proposta alla volta ----------
+await apri('documento-ricco.docx');
+const una = await pagina.evaluate(async () => {
+  const d = doc(), k = d.paragrafi.findIndex((p) => p.testo.includes('30 giorni') && p.testo.includes('fornitore')), r = {};
+  const c = L.controllaTesto(d, [{ tipo: 'sostituisci', paragrafo: k + 1, cerca: 'fornitore', con: 'venditore' }, { tipo: 'sostituisci', paragrafo: k + 1, cerca: '30 giorni', con: '15 giorni' }, { tipo: 'inserisci', dopo: k + 1, paragrafi: [{ testo: 'Uno.' }, { testo: 'Due.' }] }, { tipo: 'inserisci', dopo: k + 1, paragrafi: [{ testo: 'Tre.' }] }, { tipo: 'elimina', paragrafo: k + 2 }, { tipo: 'commenta', paragrafo: k + 1, testo: 'materiale', commento: 'Quale?' }], 'porta a 15 giorni');
+  c.buone.forEach((p, i) => { p.chi = `assistente-${i}`; });
+  const primo = d.paragrafi[k].testo, di = () => doc().paragrafi.slice(k, k + 5).map((p) => p.testo);
+  await scrivi(L.elencoTesto(c.buone.slice(0, 5)), true);
+  r.prima = di();
+  const attese = [primo.replace('fornitore', 'venditore'), primo.replace('30 giorni', '15 giorni')];
+  r.accettata = await decidi(true, ['assistente-1']) > 0 && di()[0] === primo.replace('fornitore', 'venditore').replace('30 giorni', '15 giorni');
+  r.rifiutata = await decidi(false, ['assistente-0']) > 0 && di()[0] === attese[1];
+  r.ancora = await decidi(true, ['assistente-0']);
+  await decidi(false, ['assistente-2']);
+  r.senzaDue = di()[1] === 'Tre.';
+  const passi = L.riaggancia(M, L.elencoTesto([c.buone[5]]));
+  await scrivi(passi, true);
+  r.commento = L.superati(M, L.elencoTesto([c.buone[5]])).length === 1;
+  await decidi(true, ['assistente-3', 'assistente-4']);
+  r.fine = mie();
+  r.seguito = di()[1] === 'Tre.' && di()[2] !== d.paragrafi[k + 1].testo;
+  return r;
+});
+esito(una.accettata && una.rifiutata && una.ancora === 0 && una.senzaDue && una.commento && una.fine === 0 && una.seguito, `proposte nello stesso punto, decise una per una: ${JSON.stringify(una)}`);
+
+// ---------- dettato al cursore ----------
+await apri('documento-ricco.docx');
+const detta = await pagina.evaluate(async () => {
+  const r = {}, di = (f) => L.gruppoInCoda(M, (fine) => L.scriviDettato(M, (prima) => L.dettato(f, prima), fine));
+  const correggi = (pezzi, nuovi, chi) => L.gruppoInCoda(M, (fine) => L.correggiDettati(M, pezzi, nuovi, L.confronta, chi, fine));
+  const d = doc(), k = d.paragrafi.findIndex((p) => p.testo.includes('30 giorni') && p.testo.includes('fornitore')), id = d.paragrafi[k].id;
+  r.va = L.vaiA(M, id) && !L.conSelezione(M) && !L.vaiA(M, 'mai');
+  const primo = d.paragrafi[k].testo, riga = (i = 0) => doc().paragrafi[k + i].testo;
+  const a = await di('premessa'); r.inizio = riga() === `Premessa ${primo}`;
+  await annulla(); r.unAnnulla = riga() === primo;
+  const P = L.modelloTesto(M).GetAllParagraphs()[k]; P.MoveCursorToEndPos(false); P.Document_SetThisElementCurrent(true);
+  const b = await di('la consegna avviene lunedi a capo il resto segue');
+  r.due = [riga().slice(primo.length), riga(1)];
+  const c = await correggi(b, ['La consegna avviene lunedì.', 'Il resto segue.'].map((t, i) => (i ? t : ` ${t}`)), '');
+  r.corretto = [riga().slice(primo.length), riga(1)];
+  await di('ancora una frase'); r.cursore = riga(1);
+  const indietro = await correggi(c, b.map((x) => x.testo), ''); r.comEra = !!indietro && riga(1);
+  await L.inCoda(M, () => new Promise((ok) => { L.applicaTesto(M, [{ tipo: 'testo', id: b[1].id, prima: riga(1), tratti: [{ da: 0, a: 2, nuovo: 'Un' }] }], false, ok); }));
+  r.toccata = await correggi(indietro, ['x', 'y'], '');
+  r.contesto = L.primaDi(M, b[1]).split('\n').length;
+  return r;
+});
+esito(detta.va && detta.inizio && detta.unAnnulla && detta.contesto === 3, `dettato all'inizio di un paragrafo: maiuscola, spazio dopo, un Annulla: ${JSON.stringify(detta)}`);
+esito(uguali(detta.due, [' La consegna avviene lunedi', 'Il resto segue']) && uguali(detta.corretto, [' La consegna avviene lunedì.', 'Il resto segue.']), 'la correzione cambia la frase dettata, anche su due paragrafi');
+esito(detta.cursore === 'Il resto segue. Ancora una frase' && detta.comEra === 'Il resto segue Ancora una frase' && detta.toccata === null, 'dopo la correzione si riprende dalla fine; "Com\'era detto" torna indietro; una frase toccata a mano non si corregge');
+
 esito(!esterne.size, 'nessuna chiamata verso l\'esterno');
 await chiudi();

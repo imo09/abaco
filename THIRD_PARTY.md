@@ -11,7 +11,7 @@ Il motore non è copiato in questa repository: lo scarica e costruisce `motore/c
 
 ### Modifiche al codice
 
-Una riga, `xlsm: 'cell',`, aggiunta ai formati ammessi in due file:
+Due righe, `xlsm: 'cell',` e `docm: 'word',`, aggiunte ai formati ammessi in due file:
 
 - `packages/shared/src/document-utils.ts`
 - `public/sdkjs/common/wasm/x2t/x2t_helper.js`
@@ -23,7 +23,7 @@ Fatta da `motore/prepara.mjs` sul sito già costruito:
 - `x2t.wasm.br` è pubblicato decompresso, con lo stesso nome: GitHub Pages non dichiara la compressione
 - `cornice.html` è `editor.html` senza il blocco e gli indirizzi delle statistiche di visita
 - le pagine di presentazione del progetto originale non sono pubblicate
-- `index.html`, `sw.js` e `robots.txt` sono quelli di abaco
+- `index.html`, `sw.js` e `robots.txt` sono quelli di desk
 
 ## Librerie
 

@@ -8,7 +8,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('{{NOME}}-aggiornata')) { sessionStorage.removeItem('{{NOME}}-aggiornata'); avviso('Aggiornata alla versione {{VERSIONE}}'); }
+    if (sessionStorage.getItem('{{ARCHIVIO}}-aggiornata')) { sessionStorage.removeItem('{{ARCHIVIO}}-aggiornata'); avviso('Aggiornata alla versione {{VERSIONE}}'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;
@@ -32,7 +32,7 @@ function servizio() {
       aggiorna = () => {
         if (aperte().some(s => s.F.modificato)) { avviso('Prima salva i file aperti, poi aggiorna', { durata: 6 }); return; }
         chiesta = true;
-        try { sessionStorage.setItem('{{NOME}}-aggiornata', '1'); } catch (e) {}
+        try { sessionStorage.setItem('{{ARCHIVIO}}-aggiornata', '1'); } catch (e) {}
         (registro.waiting || nuova).postMessage('aggiorna');   // la versione che aspetta adesso: se ne sono uscite due, è l'ultima
       };
       if (avvisoVersione) avvisoVersione.remove();              // un solo avviso di versione, anche se ne escono due di fila

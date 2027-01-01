@@ -1,5 +1,5 @@
 # Crea i documenti Word di prova, con dati inventati: python3 prova/genera-documento.py CARTELLA   (serve python-docx)
-import docx, io, sys, struct, zlib
+import docx, io, sys, struct, zipfile, zlib
 from docx.shared import Pt, Cm, RGBColor
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn, nsdecls
@@ -61,7 +61,17 @@ def difficile(nome):
     t=d.add_table(rows=1,cols=2); t.rows[0].cells[0].text='A'; t.rows[0].cells[1].text='B'
     d.add_paragraph('Ultimo paragrafo.')
     d.save(nome)
+# Lo stesso documento dichiarato con macro: il progetto delle macro è finto, serve solo a vedere che si apre in sola lettura
+def macro(da, nome):
+    with zipfile.ZipFile(da) as a, zipfile.ZipFile(nome,'w',zipfile.ZIP_DEFLATED) as b:
+        for i in a.namelist():
+            x=a.read(i)
+            if i=='[Content_Types].xml': x=x.replace(b'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',b'application/vnd.ms-word.document.macroEnabled.main+xml').replace(b'</Types>',b'<Override PartName="/word/vbaProject.bin" ContentType="application/vnd.ms-office.vbaProject"/></Types>')
+            if i=='word/_rels/document.xml.rels': x=x.replace(b'</Relationships>',b'<Relationship Id="rIdVba" Type="http://schemas.microsoft.com/office/2006/relationships/vbaProject" Target="vbaProject.bin"/></Relationships>')
+            b.writestr(i,x)
+        b.writestr('word/vbaProject.bin',b'finto')
 cartella = sys.argv[1] if len(sys.argv) > 1 else '.'
 crea(f'{cartella}/documento-ricco.docx', 3)
 crea(f'{cartella}/documento-lungo.docx', 300)
 difficile(f'{cartella}/documento-difficile.docx')
+macro(f'{cartella}/documento-ricco.docx', f'{cartella}/macro-documento.docm')

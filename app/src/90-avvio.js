@@ -15,12 +15,12 @@ const percorso = () => { const [nome, chiave] = location.hash.slice(1).split('/'
 // Ciò che si stava scrivendo nei campi non si perde: resta anche passando da un'altra schermata, finché il modulo non lo usa.
 // Il fuoco torna sul controllo che lo aveva.
 const bozze = {};   // testo dei campi, per id
-try { Object.assign(bozze, JSON.parse(sessionStorage.getItem('{{NOME}}-bozze'))); sessionStorage.removeItem('{{NOME}}-bozze'); } catch (e) {}
+try { Object.assign(bozze, JSON.parse(sessionStorage.getItem('{{ARCHIVIO}}-bozze'))); sessionStorage.removeItem('{{ARCHIVIO}}-bozze'); } catch (e) {}
 function raccogliBozze() { for (const casella of document.querySelectorAll('#vista input[id], #vista textarea[id]')) bozze[casella.id] = casella.value; }
 // ricarica(): quando la pagina deve ricaricarsi da sola (versione nuova), ciò che si stava scrivendo torna al suo posto
 function ricarica() {
   raccogliBozze();
-  try { sessionStorage.setItem('{{NOME}}-bozze', JSON.stringify(bozze)); } catch (e) {}
+  try { sessionStorage.setItem('{{ARCHIVIO}}-bozze', JSON.stringify(bozze)); } catch (e) {}
   location.reload();
 }
 function disegna() {
@@ -72,7 +72,11 @@ function parti() {
   // il foglio comincia dove finisce la testata, che cambia altezza con la striscia
   new ResizeObserver(([t]) => document.documentElement.style.setProperty('--alto', t.borderBoxSize[0].blockSize + 'px')).observe(document.querySelector('.testata'));
   preparaDivisorio();
+  const daAprire = /^#apri\/(.+)$/.exec(location.hash);   // finestra nata da "Sposta in un'altra finestra"
+  if (daAprire) history.replaceState({ passo: 0 }, '', '#');
   rotta();
+  if (daAprire) continuaQui(daAprire[1]);
+  cercaVoceLocale();
   chiediProtezione();
 }
 

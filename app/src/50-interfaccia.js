@@ -28,11 +28,22 @@ const ICONE = {
   ripeti: 'M15.5 5.5l4 4l-4 4M19.5 9.5H10a5 5 0 0 0 0 10h3.5',
   assistente: 'M5 5h14v10.5h-7.5L7.5 19v-3.5H5ZM9 9h6M9 12h3.5',
   chiudi: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+  altro: 'M12 4.6a.9 .9 0 1 0 0 1.8a.9 .9 0 0 0 0-1.8ZM12 11.1a.9 .9 0 1 0 0 1.8a.9 .9 0 0 0 0-1.8ZM12 17.6a.9 .9 0 1 0 0 1.8a.9 .9 0 0 0 0-1.8Z',
+  voce: 'M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3ZM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6',
   cestino: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7'
 };
 function icona(nome) {
   const stampo = document.createElement('template');
   stampo.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONE[nome]}"/></svg>`;
+  return stampo.content.firstChild;
+}
+
+// marchio('foglio') -> il segno della parte. Quello di stilo è un segnaposto, una lettera in un riquadro tratteggiato: il marchio vero è da studiare.
+function marchio(tipo) {
+  if (tipo === 'testo') return el('span.marchio.segnaposto', { 'aria-hidden': 'true', testo: 's' });
+  const stampo = document.createElement('template');
+  stampo.innerHTML = '<svg class="marchio" viewBox="0 0 64 64" aria-hidden="true"><path class="asta-ferma" d="M8 17h48M8 32h48M8 47h48"/><path class="montante" d="M8 8v48M56 8v48"/>'
+    + [[14, 11], [27, 11], [14, 26], [39, 26], [27, 41], [39, 41]].map(([x, y]) => `<rect x="${x}" y="${y}" width="11" height="12" rx="5.5"/>`).join('') + '</svg>';
   return stampo.content.firstChild;
 }
 
@@ -180,7 +191,18 @@ function domanda(titolo, testo, scelte) {
     const f = finestra(titolo, el('h2', { testo: titolo }), el('p', { testo }), el('div.azioni', {},
       el('button.btn' + (scelte.length ? '' : '.principale'), { type: 'button', testo: scelte.length ? 'Annulla' : 'Ho capito', onclick: () => f.close() }),
       scelte.map(([valore, etichetta], i) => el('button.btn' + (i === scelte.length - 1 ? '.principale' : ''), { type: 'button', testo: etichetta, onclick: () => { scelta = valore; f.close(); } }))));
-    f.addEventListener('close', () => { const fine = () => (history.state && history.state.finestra ? setTimeout(fine, 10) : ok(scelta)); fine(); });
+    chiusa(f, () => ok(scelta));
+  });
+}
+function chiusa(f, poi) { f.addEventListener('close', () => { const fine = () => (history.state && history.state.finestra ? setTimeout(fine, 10) : poi()); fine(); }); }
+
+// menu('Altro', [['pdf', 'Esporta in PDF'], ['annulla', 'Annulla', true]]) -> la voce toccata, '' se si chiude. Il terzo valore la spegne. Sta sotto la barra, a destra.
+function menu(titolo, voci) {
+  return new Promise(ok => {
+    let scelta = '';
+    const f = finestra(titolo, ...voci.filter(Boolean).map(([valore, testo, spenta]) => el('button.btn.piatto', { type: 'button', id: 'menu-' + valore, disabled: !!spenta, testo, onclick: () => { scelta = valore; f.close(); } })));
+    f.classList.add('menu');
+    chiusa(f, () => ok(scelta));
   });
 }
 

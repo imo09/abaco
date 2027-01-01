@@ -159,9 +159,10 @@ export function controllaTesto(doc, operazioni, richiesta = '', visti = {}) {
 }
 
 // Un elenco solo di passi per logica/testo-motore.mjs: più proposte sullo stesso paragrafo diventano un passo di testo solo.
+// Se una proposta ha un nome suo, "chi", i suoi passi e i suoi tratti lo portano con sé.
 export function elencoTesto(proposte) {
   const passi = [], testi = new Map();
-  for (const x of proposte.flatMap((p) => p.passi)) {
+  for (const x of proposte.flatMap((p) => (p.chi ? p.passi.map((y) => ({ ...y, chi: p.chi, ...(y.tratti && { tratti: y.tratti.map((t) => ({ ...t, chi: p.chi })) }) })) : p.passi))) {
     if (x.tipo !== 'testo') { passi.push(x); continue; }
     if (!testi.has(x.id)) { const t = { ...x, tratti: [] }; testi.set(x.id, t); passi.push(t); }
     testi.get(x.id).tratti.push(...x.tratti);

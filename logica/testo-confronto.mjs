@@ -50,3 +50,8 @@ export function numeriCambiati(prima, dopo, richiesta) {
   // Un numero tolto perché al suo posto c'è quello richiesto non è una sorpresa.
   return { tolti: messi.length || tolti.length > resta.length ? tolti.filter((n) => !nominati.has(n)) : [], messi };
 }
+
+// Nomi propri cambiati: le parole con la maiuscola che non aprono una frase, e che dall'altra parte non ci sono in nessuna forma.
+const nomi = (t) => [...t.matchAll(/(?<![\p{L}\d])\p{Lu}[\p{L}\p{M}]*/gu)].filter((x) => !/(?:^|[.?!\n“"«])\s*$/u.test(t.slice(0, x.index))).map((x) => x[0].toLowerCase());
+const parole = (t) => new Set((t.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []));
+export const nomiCambiati = (prima, dopo) => [...nomi(prima).filter((n) => !parole(dopo).has(n)), ...nomi(dopo).filter((n) => !parole(prima).has(n))];

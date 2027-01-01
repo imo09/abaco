@@ -3,6 +3,7 @@
 const TEMI = [['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']];
 const PALETTE = [['bosco', 'Bosco'], ['ottone', 'Ottone'], ['vinaccia', 'Vinaccia']];
 const AVVII = [['tempo', 'A tempo'], ['tocco', 'A tocco'], ['no', 'Spenta']];   // le tre scelte della Regola R1
+const LIVELLI_VOCE = [['fedele', 'Com\'è detto'], ['corretto', 'Corretto'], ['curato', 'Curato']];
 const nomeDi = (elenco, valore) => elenco.find(([v]) => v === valore)[1];
 
 function vistaImpostazioni() {
@@ -14,14 +15,25 @@ function vistaImpostazioni() {
 
     sezione('assistente', 'Assistente IA', chiaveClaude() ? 'Con chiave' : 'Senza chiave', ...impostaChiave()),
 
+    sezione('documenti', 'Documenti', P.firma || 'Autore',
+      campo('Nome nelle revisioni', info('firma'), el('input.casella', { type: 'text', name: 'firma', maxlength: '60', autocomplete: 'off', placeholder: 'Autore', value: P.firma, 'aria-label': 'Nome nelle revisioni',
+        onchange: e => { imposta('firma', e.target.value.trim()); schede.forEach(s => s.M && firmaMotore(s)); } }))),
+
+    Voce && sezione('dettatura', 'Dettatura', nomeDi(LIVELLI_VOCE, P.dettatura),
+      campo('Testo dettato', info('dettatura'), segmenti('dettatura', 'Testo dettato', LIVELLI_VOCE, P.dettatura, v => imposta('dettatura', v))),
+      !chiaveClaude() && P.dettatura !== 'fedele' && el('p.tenue', { testo: 'Senza chiave il testo resta com\'è detto.' }),
+      el('div.riga', {}, el('span.etichetta', { testo: 'Trascrivi solo sul dispositivo' }), info('voce'), el('span.cresce'),
+        voceSulPosto !== 'unavailable' && voceSulPosto && interruttore('voceLocale', 'Trascrivi solo sul dispositivo', P.voceLocale, usaVoceLocale)),
+      voceSulPosto === 'unavailable' && el('p.tenue', { testo: 'Questo browser non lo permette per l\'italiano.' })),
+
     sezione('aiuto', 'Aiuto', P.aiuti ? 'Icone accese' : 'Icone spente',
       el('div.riga', {}, el('span.etichetta', { testo: 'Icone di aiuto' }), info('aiuti'), el('span.cresce'),
         interruttore('aiuti', 'Icone di aiuto', P.aiuti, v => imposta('aiuti', v))),
       el('a.btn', { href: '#guida', id: 'apri-guida', testo: 'Apri la Guida' })),
 
     sezione('licenze', 'Codice e licenze', 'AGPL-3.0',
-      el('p', { testo: 'abaco è codice aperto. Il foglio di calcolo è OnlyOffice, nella versione per browser del progetto ranuts/document.' }),
-      el('a.rimando', { href: 'https://github.com/imo09/abaco', target: '_blank', rel: 'noopener', testo: 'Codice di abaco' }),
+      el('p', { testo: '{{NOME}} è codice aperto. Fogli e documenti si aprono con OnlyOffice, nella versione per browser del progetto ranuts/document.' }),
+      el('a.rimando', { href: 'https://github.com/imo09/abaco', target: '_blank', rel: 'noopener', testo: 'Codice di {{NOME}}' }),
       el('a.rimando', { href: 'https://github.com/ranuts/document', target: '_blank', rel: 'noopener', testo: 'ranuts/document' }),
       el('a.rimando', { href: 'https://github.com/ONLYOFFICE/sdkjs', target: '_blank', rel: 'noopener', testo: 'OnlyOffice' })),
 

@@ -33,7 +33,7 @@ await pagina.setViewportSize({ width: 1600, height: 900 });
 // ---------- il documento da solo ----------
 await apri(pagina, 'documento-ricco.docx');
 esito(await pagina.textContent('#stato') === 'Invariato' && await pagina.locator('.linguetta').count() === 0, 'un .docx si apre da solo, senza la riga delle schede');
-esito(await pagina.locator('#apri-assistente').count() === 0 && await pagina.isDisabled('#annulla'), 'sul documento niente assistente dei fogli, e nulla da annullare');
+esito(await pagina.isVisible('#apri-assistente') && await pagina.isDisabled('#annulla'), 'sul documento c\'è l\'assistente, e nulla da annullare');
 await scriviTesto(pagina, 'PROVA ');
 await pagina.waitForFunction(() => F.modificato && F.annullabile);
 await pagina.click('#annulla');
@@ -76,18 +76,21 @@ await pagina.setViewportSize({ width: 1100, height: 800 });
 esito((await posti()).filter((x) => x[2] === 'visible').length === 1 && await pagina.locator('#affianca').count() === 0, 'sotto i 1.200 pixel se ne vede uno solo');
 await pagina.setViewportSize({ width: 1600, height: 900 });
 
-// ---------- assistente del foglio, con il documento accanto ----------
+// ---------- assistente: un pannello solo, che segue il file in vista ----------
 await pagina.click('.linguetta >> text=abaco');
 await pagina.click('#apri-assistente');
-esito(await pagina.isVisible('#pannello'), 'affiancati, l\'assistente dei fogli si apre');
+esito(await pagina.isVisible('#pannello'), 'affiancati, l\'assistente si apre');
 await pagina.evaluate(() => mostraRisposta({ messaggio: '', operazioni: [{ foglio: 'Parametri', cella: 'B3', valore: 0.05 }] }));
 await pagina.evaluate(() => attivaScheda(schede.find((s) => s.tipo === 'testo')));
+esito(await pagina.textContent('.su-file') === 'su documento-ricco.docx' && await pagina.locator('text=Applica 1 cella').count() === 0, 'passando al documento il pannello dice su quale file lavora, con il suo storico');
+await pagina.evaluate(() => attivaScheda(schede.find((s) => s.tipo === 'foglio')));
 await pagina.click('text=Applica 1 cella');
 await pagina.waitForSelector('text=Applicato: 1 cella');
-esito(await cella(pagina, 'B3') === 0.05 && await pagina.evaluate(() => attiva.tipo) === 'foglio', 'una proposta si applica al suo foglio anche se l\'ultimo toccato era il documento');
+esito(await cella(pagina, 'B3') === 0.05 && await pagina.evaluate(() => attiva.tipo) === 'foglio', 'tornando al foglio la proposta è ancora lì, e si applica');
 await pagina.click('#affianca');
 await pagina.click('.linguetta >> text=stilo');
-esito(await pagina.isHidden('#pannello'), 'con il solo documento in vista il pannello dei fogli non c\'è');
+esito(await pagina.isVisible('#pannello') && (await pagina.textContent('.selezione')).startsWith('Tutto il documento'), 'con il solo documento in vista il pannello è il suo');
+await pagina.click('#apri-assistente');
 
 // ---------- altri formati, e file che non vanno ----------
 for (const [nome, testo] of [['appunti.txt', 'Città e perché\r\nSeconda riga'], ['nota.rtf', '{\\rtf1\\ansi Ciao \\b mondo\\b0 .\\par}']]) {
@@ -107,7 +110,7 @@ esito(await pagina.evaluate(() => aperte().length) === 2, 'e i file aperti resta
 await pagina.waitForFunction(() => !history.state?.finestra);
 await pagina.evaluate(() => { location.hash = ''; });
 await pagina.waitForSelector('.recente');
-esito(await pagina.locator('.riga-aperto').count() === 2 && (await pagina.locator('.recente').allTextContents()).some((t) => t.startsWith('documento-ricco.docx')), 'Inizio: una riga per ogni file aperto, e Recenti in comune');
+esito(await pagina.locator('.riga-aperto').count() === 2 && (await pagina.locator('.recente b').allTextContents()).some((t) => t.startsWith('documento-ricco.docx')), 'Inizio: una riga per ogni file aperto, e Recenti in comune');
 await pagina.click('.recente >> text=documento-ricco.docx');
 await pagina.waitForFunction(() => F && F.nome === 'documento-ricco.docx' && M && !occupato);
 esito((await inizioTesto(pagina)).startsWith('DUE PROVA'), 'il documento si riapre dai Recenti, con le modifiche salvate');

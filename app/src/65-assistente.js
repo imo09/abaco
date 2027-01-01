@@ -1,8 +1,8 @@
-// ASSISTENTE: la richiesta, le due vie (con chiave, o copia e incolla) e l'anteprima. Nulla si scrive nel foglio senza "Applica".
-// Il pannello vive accanto alla cornice del motore e non si ridisegna: storico e testo restano finché il foglio è aperto.
+// ASSISTENTE: la richiesta, le due vie (con chiave, o copia e incolla) e l'anteprima per i fogli; quella per i documenti è in 66-proposte.js.
+// Nulla si scrive nel file senza conferma. Il pannello è uno solo e segue la scheda in vista; ogni scheda ha il proprio storico, finché il file è aperto.
 
 // ---------- chiave: solo su questo dispositivo, e in archivio solo se lo si chiede ----------
-const CHIAVE_CLAUDE = '{{NOME}}-chiave';
+const CHIAVE_CLAUDE = '{{ARCHIVIO}}-chiave';
 let chiaveOra = '';
 function chiaveClaude() {
   if (chiaveOra) return chiaveOra;
@@ -17,135 +17,166 @@ function usaChiave(chiave, salva) {
 const chiaveSalvata = () => { try { return !!localStorage.getItem(CHIAVE_CLAUDE); } catch (e) { return false; } };
 
 // ---------- pannello ----------
-let assistenteAperto = false, pannello = null, storico, richiesta, piede, selezione, senzaChiave, inCorso = null;   // inCorso: l'AbortController della domanda in viaggio
+let assistenteAperto = false, pannello = null, storico, richiesta, piede, selezione, senzaSelezione, suFile, rigaNelTesto, senzaChiave;
+let posto = 'file';   // dov'è il cursore di chi scrive: 'file' oppure 'richiesta', la casella del pannello. Lo usa la dettatura.
 
 function creaPannello() {
-  storico = el('div.storico', { role: 'log', 'aria-label': 'Richieste e risposte', tabindex: '0' });
+  storico = el('div.storico');   // lo sostituisce quello della scheda in vista
   selezione = el('span.selezione');
+  senzaSelezione = el('button.bi', { type: 'button', 'aria-label': 'Chiedi su tutto il documento', hidden: true, onclick: () => { attiva.tutto = true; mostraSelezione(); } }, icona('chiudi'));
+  suFile = el('span.tenue.su-file');
+  rigaNelTesto = el('div.riga.nel-testo');
   richiesta = el('textarea.casella', { id: 'richiesta', rows: '3', placeholder: 'Scrivi cosa ti serve', 'aria-label': 'Scrivi cosa ti serve',
+    onfocus: () => { posto = 'richiesta'; if (ascolto) ascolto.forzato = ''; disegnaAscolto(); },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chiediAssistente(); } } });
   piede = el('div.azioni');
   senzaChiave = el('div.riga', {}, el('span.cresce', { testo: 'Con una chiave API risponde direttamente qui.' }),
     el('button.btn', { type: 'button', id: 'metti-chiave', testo: 'Inserisci la chiave', onclick: vaiAllaChiave }));
   pannello = el('aside', { id: 'pannello', 'aria-label': 'Assistente', hidden: true },
-    el('div.pannello-testa', {}, el('h2', { testo: 'Assistente IA' }), info('assistente'), el('span.cresce'),
+    el('div.pannello-testa', {}, el('h2', { testo: 'Assistente IA' }), info('assistente'), suFile,
       el('button.bi', { type: 'button', 'aria-label': 'Chiudi l\'assistente', onclick: mostraAssistente }, icona('chiudi'))),
-    storico, el('div.pannello-piede', {}, selezione, richiesta, piede));
+    rigaNelTesto, storico, el('div.pannello-piede', {}, el('div.ambito', {}, selezione, senzaSelezione), richiesta, piede));
   pannello.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoAperta) mostraAssistente(); });
-  pannello.addEventListener('pointerdown', () => attivaScheda(schedaAssistente()));
-  pannello.addEventListener('focusin', () => attivaScheda(schedaAssistente()));
-  document.getElementById('foglio').append(pannello);
-  azzeraAssistente();
+  document.getElementById('area').append(pannello);
 }
-// Un foglio nuovo comincia con lo storico vuoto: le proposte valgono solo per il file per cui sono nate.
-function azzeraAssistente() {
+// Un altro file comincia con lo storico vuoto: le proposte valgono solo per il file per cui sono nate.
+const ESEMPI = {
+  foglio: 'Per esempio: "Porta l\'IVA al 10%", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?". Vedi le modifiche prima di applicarle.',
+  testo: 'Per esempio: "Porta i termini di consegna a 15 giorni", "Rendi più formale il paragrafo scelto". Vedi le modifiche prima di applicarle.'
+};
+function azzeraAssistente(s) {
+  if (s.inCorso) s.inCorso.abort();
+  const inizio = el('div.inizio', {}, el('p.tenue', { testo: ESEMPI[s.tipo] }), s.tipo === 'testo' && pronte(),
+    el('div.campo-testa', {}, el('span.tenue', { testo: 'Una parte del file va a Claude.' }), info('dati')));
+  s.storico = el('div.storico', { role: 'log', 'aria-label': 'Richieste e risposte', tabindex: '0' }, inizio);
+  s.risposte = [];
+  s.dettati = [];
+  s.tutto = false;
+  if (richiesta && s === attiva) richiesta.value = '';
+}
+const aprePannello = () => assistenteAperto && !!attiva && !!attiva.storico;
+function disponiPannello() {
   if (!pannello) return;
-  if (inCorso) inCorso.abort();
-  storico.replaceChildren(el('p.tenue', { testo: 'Per esempio: "Porta l\'IVA al 10%", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?". Vedi le modifiche prima di applicarle.' }),
-    el('div.campo-testa', {}, el('span.tenue', { testo: 'Una parte del file va a Claude.' }), info('dati')), senzaChiave);
-  richiesta.value = '';
+  pannello.hidden = !aprePannello();
+  if (pannello.hidden) return;
+  suFile.textContent = attiva.F ? 'su ' + attiva.F.nome : '';
+  if (storico === attiva.storico) return;
+  storico.replaceWith(attiva.storico);
+  storico = attiva.storico;
+  storico.querySelector('.inizio').append(senzaChiave);
+  rigaNelTesto.replaceChildren();
+  rigaNelTesto.hidden = attiva.tipo !== 'testo';
+  if (!rigaNelTesto.hidden) rigaNelTesto.append(el('span.etichetta', { testo: 'Mostra nel testo' }), info('nelTesto'), el('span.cresce'), interruttore('nel-testo', 'Mostra nel testo', P.nelTesto, () => mostraNelTesto(!P.nelTesto)));
   piedeAssistente();
 }
-// L'assistente per ora lavora solo sui fogli: affiancato a un documento, il pannello resta quello del foglio.
-function schedaAssistente() { return attiva && attiva.tipo === 'foglio' ? attiva : aperte().find(s => s.tipo === 'foglio'); }
-function disponiPannello(viste) {
-  if (!pannello) return;
-  pannello.hidden = !assistenteAperto || !viste.some(s => s && s.tipo === 'foglio');
-  document.getElementById('foglio').classList.toggle('con-assistente', !pannello.hidden);
-}
-function mostraAssistente() {
+// mostraAssistente(false): apre il pannello lasciando il cursore dov'è
+function mostraAssistente(fuoco = true) {
   if (!pannello) creaPannello();
-  attivaScheda(schedaAssistente());
   assistenteAperto = !assistenteAperto;
   mostraStato();
-  if (!assistenteAperto) { document.getElementById('apri-assistente').focus(); return; }
+  if (!assistenteAperto) { posto = 'file'; document.getElementById('apri-assistente').focus(); return; }
   mostraSelezione();
-  richiesta.focus();
+  if (fuoco) richiesta.focus();
 }
 async function mostraSelezione() {
-  const s = schedaAssistente();
+  const s = attiva;
   if (!pannello || pannello.hidden || !s || !s.M) return;
-  const l = (await logica()).libro(s.M, s.F.nome);
-  selezione.textContent = 'Selezione: ' + l.attivo + ', ' + l.selezione;
+  const L = await logica();
+  if (s !== attiva || !s.M || !s.F) return;
+  if (s.tipo === 'foglio') {
+    const l = L.libro(s.M, s.F.nome);
+    selezione.textContent = 'Selezione: ' + l.attivo + ', ' + l.selezione;
+    senzaSelezione.hidden = true;
+    return;
+  }
+  const quanti = s.tutto ? 0 : L.conSelezione(s.M);
+  selezione.textContent = quanti ? 'Selezione: ' + conta(quanti, 'paragrafo', 'paragrafi') : 'Tutto il documento';
+  senzaSelezione.hidden = !quanti;
 }
 function piedeAssistente() {
   if (!pannello) return;
   senzaChiave.hidden = !!chiaveClaude();
+  const microfonoQui = Voce && el('button.bi.microfono', { type: 'button', 'aria-label': 'Detta la richiesta', title: 'Microfono (F8)', 'aria-pressed': String(!!ascolto), onclick: () => { if (!ascolto) { posto = 'richiesta'; } microfono(); } }, icona('voce'));
   const bottone = (testo, fai, principale) => el('button.btn' + (principale ? '.principale' : ''), { type: 'button', testo, onclick: fai });
-  piede.replaceChildren(...(inCorso ? [el('span.tenue.cresce', { testo: 'Claude sta leggendo...' }), bottone('Interrompi', () => inCorso.abort())]
-    : [bottone('Vedi cosa parte', vediCosaParte), bottone(chiaveClaude() ? 'Chiedi' : 'Copia per Claude', chiediAssistente, true)]));
+  piede.replaceChildren(...(inCorso ? [el('span.tenue.cresce', { testo: 'Claude sta leggendo...' }), bottone('Interrompi', () => attiva.inCorso.abort())]
+    : [microfonoQui, bottone('Vedi cosa parte', vediCosaParte), bottone(chiaveClaude() ? 'Chiedi' : 'Copia per Claude', chiediAssistente, true)].filter(Boolean)));
 }
-function voce(...contenuto) {
+function voce(s, ...contenuto) {
   const nodo = el('div.voce', {}, contenuto);
-  storico.append(nodo);
+  s.storico.append(nodo);
   nodo.scrollIntoView({ block: 'nearest' });
   return nodo;
 }
 
 // ---------- domanda ----------
-async function testoDaInviare(s, domanda) {
-  const { libro, mappa, testoPerClaude } = await logica();
-  return testoPerClaude(mappa(libro(s.M, s.F.nome), domanda), domanda);
+// { testo } è ciò che parte. Per i documenti anche la vista di quel momento: le proposte parlano dei suoi paragrafi, con i numeri di allora.
+async function daInviare(s, domanda) {
+  const L = await logica();
+  if (s.tipo === 'foglio') return { testo: L.testoPerClaude(L.mappa(L.libro(s.M, s.F.nome), domanda), domanda) };
+  const doc = L.documento(s.M, s.F.nome);
+  if (s.tutto) doc.selezione = null;
+  const visti = L.mappaTesto(doc, domanda);
+  return { testo: L.testoPerDocumento(visti.testo, domanda), doc, visti, domanda };
 }
 async function copia(testo) {
   try { await navigator.clipboard.writeText(testo); return true; } catch (e) { return false; }
 }
 async function vediCosaParte() {
-  const s = schedaAssistente();
+  const s = attiva;
   if (!s || !s.M || s.occupato) return;
-  const testo = await testoDaInviare(s, richiesta.value.trim() || '(qui la tua richiesta)');
+  const { testo, visti } = await daInviare(s, richiesta.value.trim() || '(qui la tua richiesta)');
   const f = finestra('Cosa parte', el('h2', { testo: 'Cosa parte' }),
-    el('p.tenue', { testo: 'Tutto e solo questo testo: istruzioni, mappa del file e richiesta. ' + conta(testo.length, 'carattere', 'caratteri') + '.' }),
+    el('p.tenue', { testo: 'Tutto e solo questo testo: istruzioni, mappa del file e richiesta. ' + conta(testo.length, 'carattere', 'caratteri') + '.' }), visti && visti.fuori && el('p', { testo: visti.fuori }),
     el('pre.cosa-parte', { tabindex: '0', testo }),
     el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Copia', onclick: async () => avviso(await copia(testo) ? 'Copiato' : 'Il browser non lascia copiare: seleziona il testo a mano') }),
       el('button.btn.principale', { type: 'button', testo: 'Chiudi', onclick: () => f.close() })));
   f.classList.add('larga');
 }
 async function chiediAssistente() {
-  const domanda = richiesta.value.trim(), chiave = chiaveClaude(), s = schedaAssistente();
+  const domanda = richiesta.value.trim(), chiave = chiaveClaude(), s = attiva;
   if (!domanda) avviso('Scrivi prima cosa ti serve');
-  if (!domanda || !s || !s.M || s.occupato || inCorso) { richiesta.focus(); return; }
-  const foglio = s.F, testo = await testoDaInviare(s, domanda);
+  if (!domanda || !s || !s.M || s.occupato || s.inCorso) { richiesta.focus(); return; }
+  const foglio = s.F, invio = await daInviare(s, domanda), { testo } = invio, fuori = invio.visti && invio.visti.fuori;
   if (!chiave) {
     if (!await copia(testo)) { vediCosaParte(); return; }
-    voce(el('p.domanda', { testo: domanda }));
+    voce(s, el('p.domanda', { testo: domanda }), fuori && el('p.tenue', { testo: fuori }));
     richiesta.value = '';
-    incolla();
+    incolla(s, invio);
     return;
   }
-  voce(el('p.domanda', { testo: domanda }));
+  voce(s, el('p.domanda', { testo: domanda }), fuori && el('p.tenue', { testo: fuori }));
   richiesta.value = '';
-  const questa = inCorso = new AbortController();
+  const questa = s.inCorso = new AbortController();
   piedeAssistente();
   try {
-    const risposta = await (await logica()).chiediClaude({ chiave, testo, segnale: questa.signal });
-    if (s.F === foglio) await mostraRisposta(risposta, s);
+    const L = await logica(), risposta = await L.chiediClaude({ chiave, testo, segnale: questa.signal, ...(s.tipo === 'testo' && { strumento: L.STRUMENTO_TESTO }) });
+    if (s.F === foglio) await mostraRisposta(risposta, s, invio);
   } catch (e) {
     if (s.F === foglio) {
-      voce(el('p.errore', { testo: e.name === 'AbortError' ? 'Interrotta.' : 'Non riuscito: ' + e.message + '.' }));
+      voce(s, el('p.errore', { testo: e.name === 'AbortError' ? 'Interrotta.' : 'Non riuscito: ' + e.message + '.' }));
       if (!richiesta.value) richiesta.value = domanda;   // per riprovare senza riscrivere
     }
-  } finally { if (inCorso === questa) inCorso = null; piedeAssistente(); }
+  } finally { if (s.inCorso === questa) s.inCorso = null; piedeAssistente(); }
 }
 // Senza chiave: il testo è negli appunti, qui si aspetta la risposta copiata da Claude.
-function incolla() {
+function incolla(s, invio) {
   const casella = el('textarea.casella', { rows: '3', 'aria-label': 'Risposta di Claude', placeholder: 'Incolla qui la risposta' }), errore = el('p.errore', { role: 'alert' });
   const leggi = async () => {
     let risposta;
     try { risposta = (await logica()).leggiRisposta(casella.value); }
     catch (e) { errore.textContent = casella.value.trim() ? 'Non trovo le modifiche nella risposta. Copiala tutta e riprova.' : 'Incolla prima la risposta.'; casella.focus(); return; }
     nodo.remove();
-    await mostraRisposta(risposta);
+    await mostraRisposta(risposta, s, invio);
   };
-  const nodo = voce(el('p', {}, 'Testo copiato. Incollalo in una ', el('a', { href: 'https://claude.ai/new', target: '_blank', rel: 'noopener', testo: 'chat di Claude' }), ', poi riporta qui la sua risposta.'),
+  const nodo = voce(s, el('p', {}, 'Testo copiato. Incollalo in una ', el('a', { href: 'https://claude.ai/new', target: '_blank', rel: 'noopener', testo: 'chat di Claude' }), ', poi riporta qui la sua risposta.'),
     casella, errore, el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Lascia stare', onclick: () => nodo.remove() }),
       el('button.btn.principale', { type: 'button', testo: 'Leggi la risposta', onclick: leggi })));
 }
 
 // ---------- anteprima ----------
-async function mostraRisposta({ messaggio, operazioni }, s = schedaAssistente()) {
-  const nodo = voce(messaggio && el('p', { testo: messaggio }));
-  if (operazioni.length) await anteprima(nodo, operazioni, s);
+async function mostraRisposta({ messaggio, operazioni }, s = attiva, invio) {
+  const nodo = voce(s, messaggio && el('p', {}, s.tipo === 'testo' ? conRimandi(s, messaggio, invio.doc) : messaggio));
+  if (operazioni.length) await (s.tipo === 'testo' ? anteprimaTesto(nodo, operazioni, s, invio) : anteprima(nodo, operazioni, s));
   nodo.scrollIntoView({ block: 'nearest' });
   nodo.tabIndex = -1;
   fuocoPerso(nodo);

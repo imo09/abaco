@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dettato } from '../logica/dettato.mjs';
-import { confronta, conTratti, numeri, numeriCambiati } from '../logica/testo-confronto.mjs';
+import { nomiCambiati, confronta, conTratti, numeri, numeriCambiati } from '../logica/testo-confronto.mjs';
+import { MODELLO_DETTATO, STRUMENTO_TESTO, chiediClaude, correggiFrase } from '../logica/claude.mjs';
+import { ISTRUZIONI_TESTO, PRONTE, testoPerDocumento } from '../logica/testo-risposta.mjs';
 import { mappaTesto } from '../logica/testo-mappa.mjs';
 import { controllaTesto, elencoTesto } from '../logica/testo-operazioni.mjs';
 
@@ -143,4 +145,29 @@ test('dettato: il primo passaggio, senza rete', () => {
     ['elimina il paragrafo 3', 'Elimina il paragrafo 3'], ['prezzo 1.200,50 euro punto', 'Prezzo 1.200,50 euro.'], ["visto l'art. 5 del decreto", "Visto l'art. 5 del decreto"],
     ['seconda frase', ' Seconda frase', 'Prima frase.'], ['seconda frase', 'Seconda frase', 'Prima frase. '], ['e poi basta', ' e poi basta', 'Si va avanti'], ['virgola e poi', ', e poi', 'Si va avanti'], ['rossi', ' rossi', 'Gentile sig.'], ['anche se', 'anche se', 'vedi ('], ['', ''],
   ]) assert.equal(detto(frase, prima), atteso, frase);
+});
+
+test('assistente sui documenti: testo unico per le due vie, strumento, richieste pronte', async () => {
+  const testo = testoPerDocumento('DOCUMENTO x\nPARAGRAFI\n[1|Normale] Ciao', 'Correggi');
+  assert.ok(testo.startsWith(ISTRUZIONI_TESTO) && testo.endsWith('RICHIESTA\nCorreggi'));
+  for (const tipo of STRUMENTO_TESTO.input_schema.properties.operazioni.items.properties.tipo.enum) assert.ok(ISTRUZIONI_TESTO.includes(`"tipo": "${tipo}"`), tipo);
+  assert.equal(PRONTE.length, 8);
+  let corpo;
+  const rete = async (_, o) => { corpo = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ({ stop_reason: 'tool_use', content: [{ type: 'tool_use', input: { messaggio: 'ok', operazioni: [{ tipo: 'elimina', paragrafo: 1 }] } }] }) }; };
+  assert.deepEqual(await chiediClaude({ chiave: 'k', testo, strumento: STRUMENTO_TESTO, rete }), { messaggio: 'ok', operazioni: [{ tipo: 'elimina', paragrafo: 1 }] });
+  assert.deepEqual([corpo.tools, corpo.messages[0].content], [[STRUMENTO_TESTO], testo]);
+});
+test('correzione del dettato: stesse righe, oppure niente', async () => {
+  let corpo;
+  const prova = (frase, risposta, dati = {}) => correggiFrase({ chiave: 'k', frase, contesto: 'prima', livello: 'corretto', rete: async (_, o) => { corpo = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: risposta }], ...dati }) }; } });
+  assert.equal(await prova('ciao', '{"frase": "Ciao."}'), 'Ciao.');
+  assert.deepEqual([corpo.model, corpo.output_config.effort, corpo.messages[0].content, 'temperature' in corpo], [MODELLO_DETTATO, 'low', 'CONTESTO\nprima\n\nFRASE\nciao', false]);
+  assert.equal(await prova('a\nb', '{"frase": "A b"}'), null);
+  assert.equal(await prova('ciao', '{"fra'), null);
+  await assert.rejects(prova('ciao', '', { stop_reason: 'refusal' }), /non rispondere/);
+});
+test('nomi cambiati: conta solo ciò che sparisce o compare, non le maiuscole a inizio frase', () => {
+  assert.deepEqual(nomiCambiati('ho visto rossi a Roma', 'Ho visto Rossi a Roma.'), []);
+  assert.deepEqual(nomiCambiati('parlo con Bianchi', 'Parlo con Bianco.'), ['bianchi', 'bianco']);
+  assert.deepEqual(nomiCambiati('la consegna è oggi', 'Oggi la consegna.'), []);
 });

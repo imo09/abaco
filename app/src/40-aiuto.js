@@ -13,10 +13,27 @@ const PARAGRAFI = [['serve', 'A cosa serve'], ['come', 'Come funziona'], ['opzio
 const AIUTO = {
   apertura: {
     titolo: 'Aprire un file',
-    breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .doc, .rtf e .txt. Restano sul dispositivo: aprirli non li invia a nessuno.',
-    come: 'Tocca Apri un file, oppure trascinalo nella schermata Inizio. Possono stare aperti insieme un foglio e un documento, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima. Foglio nuovo parte da un foglio vuoto.',
+    breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .docm, .doc, .rtf e .txt. Restano sul dispositivo: aprirli non li invia a nessuno.',
+    come: 'Tocca Apri un file, oppure trascinalo nella schermata Inizio. Possono stare aperti insieme un foglio e un documento, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima. Foglio nuovo e Documento nuovo partono da un file vuoto.',
     opzioni: 'Affianca, su schermo largo, mostra foglio e documento insieme. La riga fra i due si trascina; barra e Annulla seguono il file toccato per ultimo.',
     attenzione: 'La prima apertura scarica il motore, qualche decina di MB: poi resta sul dispositivo e funziona anche senza rete. I file protetti da password non si aprono.'
+  },
+  finestre: {
+    titolo: 'Più finestre',
+    breve: 'Dal menu Altro, Sposta in un\'altra finestra porta il file aperto in una finestra nuova, per esempio su un secondo schermo.',
+    come: 'Se hai modifiche da salvare lo si chiede prima. Nella finestra nuova l\'elenco degli Annulla riparte da zero.',
+    attenzione: 'Lo stesso file si modifica in una finestra sola: aprendolo anche altrove si può guardarlo in sola lettura, o farsi mostrare dov\'è. Due copie dello stesso file in cartelle diverse contano come file diversi. Su telefono la voce non c\'è.'
+  },
+  lettura: {
+    titolo: 'Sola lettura',
+    breve: 'Il file si guarda, ma non si modifica e non si salva.',
+    come: 'Succede con i documenti .docm, perché salvandoli si perderebbero le macro, e con un file già aperto in un\'altra finestra.',
+    attenzione: 'L\'assistente risponde alle domande, ma non può applicare modifiche. Per lavorare su un .docm senza macro, salvalo prima come .docx con Word.'
+  },
+  pdf: {
+    titolo: 'Esporta in PDF',
+    breve: 'Dal menu Altro, per i documenti. Il PDF va fra gli scaricati e il documento resta com\'è.',
+    attenzione: 'Se nel testo ci sono proposte da decidere, lo si chiede prima. L\'impaginazione può differire da quella di Word, per i caratteri sostituiti.'
   },
   formati: {
     titolo: 'File .xls e .csv',
@@ -37,30 +54,55 @@ const AIUTO = {
   },
   assistente: {
     titolo: 'Assistente',
-    breve: 'Scrivi cosa ti serve: Claude propone le modifiche, tu le vedi in anteprima e decidi quali applicare. Una parte del file esce dal dispositivo.',
-    come: 'Senza chiave: Copia per Claude mette negli appunti il testo da incollare in una chat, poi riporti qui la risposta. Con una chiave, che si inserisce nelle Impostazioni, Chiedi fa tutto da solo. Ogni richiesta è a sé: Claude vede il foglio com\'è in quel momento, non le richieste di prima.',
-    opzioni: 'Nell\'anteprima ogni modifica ha la sua spunta. Applica scrive solo quelle spuntate, e un solo Annulla le riporta indietro. Rifiuta non tocca nulla.',
+    breve: 'Scrivi o detta cosa ti serve: Claude propone le modifiche, tu le vedi in anteprima e decidi quali applicare. Una parte del file esce dal dispositivo.',
+    come: 'Senza chiave: Copia per Claude mette negli appunti il testo da incollare in una chat, poi riporti qui la risposta. Con una chiave, che si inserisce nelle Impostazioni, Chiedi fa tutto da solo. Ogni richiesta è a sé: Claude vede il file com\'è in quel momento, non le richieste di prima. Il pannello lavora sul file in vista e ne scrive il nome in alto.',
+    opzioni: 'Nell\'anteprima ogni modifica ha la sua spunta. Applica scrive solo quelle spuntate, e un solo Annulla le riporta indietro. Rifiuta non tocca nulla. Nei documenti la richiesta vale per i paragrafi selezionati, o per tutto il documento se togli l\'etichetta Selezione; i pulsanti pronti scrivono nella casella una richiesta che puoi cambiare.',
     esempio: '"Porta l\'IVA al 10%", "Aggiungi la media sotto il totale", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?".',
-    attenzione: 'Claude può sbagliare: leggi l\'anteprima. abaco scarta le proposte non valide e avvisa quando una formula diventerebbe un valore fisso. L\'assistente scrive valori e formule: non cambia righe, formati o grafici.'
+    attenzione: 'Claude può sbagliare: leggi l\'anteprima. Le proposte non valide si scartano, e c\'è un avviso quando una formula diventerebbe un valore fisso o quando cambiano numeri, date e importi. Nei fogli l\'assistente scrive valori e formule: non cambia righe, formati o grafici. Nei documenti non tocca immagini, campi e note.'
+  },
+  nelTesto: {
+    titolo: 'Mostra nel testo',
+    breve: 'Acceso: le proposte compaiono subito nel documento, come revisioni da accettare o rifiutare. Spento: restano solo nel pannello finché non le applichi.',
+    come: 'Il tolto è barrato e il nuovo è segnato, come in Word. Accetta e Rifiuta stanno nel pannello, per ognuna e per tutte insieme. Cambiando l\'interruttore le proposte in sospeso si spostano. Commenti e stili restano nel pannello finché non li accetti.',
+    attenzione: 'Salvando con proposte in sospeso si chiede se accettarle, rifiutarle o lasciarle: in quel caso chi apre il file in Word le vede come revisioni dell\'Assistente.'
+  },
+  firma: {
+    titolo: 'Nome nelle revisioni',
+    breve: 'Il nome che compare accanto alle tue revisioni e ai tuoi commenti. Vuoto vale Autore.',
+    attenzione: 'Finisce dentro i documenti che salvi: chi li apre lo legge. Le proposte dell\'assistente portano sempre il nome Assistente.'
+  },
+  dettatura: {
+    titolo: 'Dettatura',
+    breve: 'Microfono in barra, oppure F8. Nel documento ciò che dici entra dov\'è il cursore; con del testo selezionato, nel pannello o in un foglio diventa un\'istruzione per l\'assistente.',
+    come: 'In basso compare la striscia di ascolto, con le parole in arrivo e i due modi, Testo e Istruzione: quello acceso è quello che vale, e si cambia con un tocco finché non sposti il cursore. Si dicono anche punto, virgola, due punti, a capo, nuovo paragrafo, cancella l\'ultima frase, ferma. Un\'istruzione parte da sola dopo due secondi di silenzio, se c\'è una chiave. Ferma, F8 o Esc spengono il microfono, che si spegne anche dopo un minuto di silenzio.',
+    opzioni: 'Com\'è detto: nessuna correzione. Corretto: con una chiave, Claude sistema punteggiatura, parole capite male e ripensamenti. Curato: scioglie anche lo stile parlato. Ogni correzione si vede nel pannello, con Com\'era detto per tornare indietro.',
+    esempio: '"La consegna è lunedì, anzi no, martedì" diventa "La consegna è martedì".',
+    attenzione: 'Se una correzione cambiasse numeri, date o nomi, prima si chiede. Il microfono compare solo nei browser che sanno trascrivere, come Chrome, Edge e Safari.'
+  },
+  voce: {
+    titolo: 'La tua voce',
+    breve: 'La trascrizione la fa il browser, che può mandare l\'audio al suo fornitore, per esempio Google o Apple. Solo sul dispositivo lo evita, dove il browser lo permette.',
+    come: 'Accendendo Solo sul dispositivo la prima volta si può scaricare il pacchetto italiano del browser. Da qui passa solo il testo: l\'audio non si conserva.',
+    attenzione: 'Con una chiave e i livelli Corretto o Curato, il testo dettato e poche righe prima vanno a Claude per la correzione.'
   },
   dati: {
     titolo: 'Dati che escono dal dispositivo',
     breve: 'Usando l\'assistente una parte del file viene inviata a Claude, di Anthropic. Senza assistente non esce nulla.',
-    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2, fino a 26 colonne. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
+    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2, fino a 26 colonne. Dei documenti partono il nome, gli stili e i paragrafi; se il documento è lungo, solo quelli che riguardano la richiesta e la struttura dei titoli. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
     attenzione: 'Se il file contiene dati personali o aziendali, verifica prima le regole della tua azienda. Quel testo è trattato secondo le condizioni di Anthropic.'
   },
   chiave: {
     titolo: 'Chiave API di Claude',
-    breve: 'Un codice personale a pagamento, che permette ad abaco di parlare con Claude senza copia e incolla. Resta su questo dispositivo. Senza, l\'assistente funziona lo stesso.',
+    breve: 'Un codice personale a pagamento, che permette a {{NOME}} di parlare con Claude senza copia e incolla. Resta su questo dispositivo. Senza, l\'assistente funziona lo stesso.',
     come: 'Si crea nella Console di Anthropic, con un conto separato dall\'abbonamento a Claude. Usa solo ora la tiene finché l\'app è aperta; Salva sul dispositivo la conserva nel browser; Togli la chiave la cancella.',
-    esempio: 'Il costo dipende da quanto testo parte e torna: al 31/12/2026 il listino è di 2,00 dollari per milione di token in entrata e 10,00 in uscita. Un token è un pezzo di parola.',
-    attenzione: 'Crea una chiave dedicata ad abaco, con un limite di spesa. Non salvarla su un dispositivo condiviso: chi lo usa potrebbe leggerla. Se temi che sia stata vista, eliminala dalla Console.'
+    esempio: 'Il costo dipende da quanto testo parte e torna: al 31/12/2026 il listino è di 2,00 dollari per milione di token in entrata e 10,00 in uscita. Un token è un pezzo di parola. La correzione del dettato usa un modello più economico.',
+    attenzione: 'Crea una chiave dedicata a {{NOME}}, con un limite di spesa. Non salvarla su un dispositivo condiviso: chi lo usa potrebbe leggerla. Se temi che sia stata vista, eliminala dalla Console.'
   },
   recenti: {
     titolo: 'Recenti e copia dell\'originale',
-    breve: 'Gli ultimi 12 file aperti. Di ognuno abaco tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare Originale, per scaricarla.',
-    come: 'Toccando un nome il file si riapre. Se il file è stato spostato, abaco propone la propria copia. Per un foglio creato qui, l\'originale è il primo salvataggio. L\'originale resta lo stesso finché riapri ciò che abaco ha salvato, e si rinnova se il file è stato cambiato altrove.',
-    attenzione: 'Le copie stanno solo su questo dispositivo e occupano spazio: togliendo un foglio dai Recenti si elimina la copia, non il tuo file. Cancellando i dati del browser si perdono tutte.'
+    breve: 'Gli ultimi 12 file aperti. Di ognuno {{NOME}} tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare Originale, per scaricarla.',
+    come: 'Toccando un nome il file si riapre. Se il file è stato spostato, {{NOME}} propone la propria copia. Per un file creato qui, l\'originale è il primo salvataggio. L\'originale resta lo stesso finché riapri ciò che {{NOME}} ha salvato, e si rinnova se il file è stato cambiato altrove.',
+    attenzione: 'Le copie stanno solo su questo dispositivo e occupano spazio: togliendo un file dai Recenti si elimina la copia, non il tuo file. Cancellando i dati del browser si perdono tutte.'
   },
 
   tema: {
@@ -72,8 +114,8 @@ const AIUTO = {
   palette: {
     titolo: 'Colori',
     breve: 'Tre palette per barre, pulsanti e pannelli. Ognuna ha il suo tema chiaro e il suo tema scuro.',
-    opzioni: 'Bosco: verde, in accordo con il foglio. Ottone: blu notte e ottone. Vinaccia: rosso vino.',
-    attenzione: 'I colori dei tuoi fogli non cambiano. Il verde della cella selezionata e l\'icona dell\'app restano gli stessi con ogni palette.'
+    opzioni: 'Bosco: verde. Ottone: blu notte e ottone. Vinaccia: rosso vino.',
+    attenzione: 'I colori dei tuoi file non cambiano. Il verde della cella selezionata e l\'icona dell\'app restano gli stessi con ogni palette.'
   },
   avvio: {
     titolo: 'Schermata di avvio',
@@ -91,14 +133,14 @@ const AIUTO = {
   salvataggio: {
     titolo: 'Salvataggio',
     breve: 'Salva scrive sul file che hai aperto, dove il browser lo permette; altrimenti scarica il file aggiornato. L\'esito si legge sotto il nome.',
-    come: 'Con Chrome e Edge su computer abaco chiede una volta il permesso di scrivere sul file. Con gli altri browser, e sul telefono, il file aggiornato va fra gli scaricati. Vale anche Ctrl+S.',
+    come: 'Con Chrome e Edge su computer {{NOME}} chiede una volta il permesso di scrivere sul file. Con gli altri browser, e sul telefono, il file aggiornato va fra gli scaricati. Vale anche Ctrl+S.',
     esempio: 'Se il salvataggio non riesce compare una striscia con il motivo. Riprova tenta di nuovo; Salva un altro file lascia stare quello di partenza.',
-    attenzione: 'Il salvataggio non è automatico: chiudendo la pagina con modifiche da salvare, il browser chiede conferma. Se il file è stato cambiato da un altro programma dopo l\'apertura, abaco te lo dice prima di sovrascriverlo.'
+    attenzione: 'Il salvataggio non è automatico: chiudendo la pagina con modifiche da salvare, il browser chiede conferma. Se il file è stato cambiato da un altro programma dopo l\'apertura, {{NOME}} te lo dice prima di sovrascriverlo.'
   },
   aggiornamento: {
     titolo: 'Versione e aggiornamenti',
     breve: 'Il numero di versione è in fondo alle Impostazioni. Quando esce una versione nuova compare un avviso con il pulsante Aggiorna.',
-    come: 'L\'app controlla all\'apertura e ogni volta che torna in primo piano. L\'avviso resta 10 secondi; dopo, il pulsante per aggiornare si trova in fondo alle Impostazioni. Aggiorna ricarica l\'app e conferma la versione; con un foglio da salvare aspetta che tu lo salvi. Se lo ignori, la versione nuova entra alla prossima apertura.',
-    attenzione: 'Aggiorna chiude il foglio aperto, che resta nei Recenti. L\'app funziona anche senza rete, dopo il primo foglio aperto.'
+    come: 'L\'app controlla all\'apertura e ogni volta che torna in primo piano. L\'avviso resta 10 secondi; dopo, il pulsante per aggiornare si trova in fondo alle Impostazioni. Aggiorna ricarica l\'app e conferma la versione; con un file da salvare aspetta che tu lo salvi. Se lo ignori, la versione nuova entra alla prossima apertura.',
+    attenzione: 'Aggiorna chiude i file aperti, che restano nei Recenti. L\'app funziona anche senza rete, dopo il primo file aperto.'
   }
 };
