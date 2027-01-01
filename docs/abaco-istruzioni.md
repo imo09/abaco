@@ -32,7 +32,7 @@ Questo documento basta da solo per iniziare: riunisce scelte, esiti delle prove 
 10. **Modifica a mano** [deciso]: editor completo per i .xlsx, più l'assistente.
 11. **File con macro**: lettura nel motore, modifica solo con l'assistente [proposto, provato].
 12. **Dispositivi** [deciso]: computer principale; telefono per leggere e chiedere. Prove su telefono rimandate.
-13. **Accantonati** [deciso]: editor leggero per creare fogli da zero, testi, presentazioni.
+13. **Accantonati** [deciso]: editor leggero per creare fogli da zero, presentazioni. I testi non lo sono più: se ne occupa stilo, `docs/stilo-istruzioni.md`.
 14. **Strumento** [proposto]: sviluppo in Claude Code.
 
 ## B. Confini con le altre app

@@ -1,9 +1,10 @@
 # abaco
 
-Web app nautargo per aprire e modificare fogli Excel, con un assistente che propone le modifiche e le mostra prima di applicarle.
+Web app nautargo con due parti: abaco per i fogli Excel e stilo per i documenti Word. Un assistente propone le modifiche e le mostra prima di applicarle.
+Lo strumento che le raccoglie si chiamerà desk: nel codice il nome cambia solo nella sessione S5 di stilo.
 
 ## Prima di ogni sessione
-1. Leggi docs/abaco-istruzioni.md e, se c'è, l'ultimo handoff in docs/.
+1. Leggi docs/abaco-istruzioni.md, docs/stilo-istruzioni.md (dove divergono vale questa) e l'ultimo handoff in docs/.
 2. Regole comuni: github.com/imo09/fabbrica, linee-guida.md (versione 0.5).
 
 ## Come si lavora
@@ -17,6 +18,10 @@ Web app nautargo per aprire e modificare fogli Excel, con un assistente che prop
 ## Vincoli
 - Il motore non si modifica, salvo ammettere i .xlsm con uno script. Versione fissata.
 - Mai salvare un .xlsm con il motore: perderebbe le macro. Solo motore/chirurgo.mjs, sempre a partire dall'originale.
+- Tutto ciò che scrive, annulla o salva nel motore passa dalla coda, logica/coda.mjs: due gruppi attaccati lo bloccano.
+- Lo stato è per scheda (app/src/22-schede.js). F, M e occupato sono scorciatoie verso la scheda attiva: dopo un'attesa si usa la scheda s.
+- I nomi esportati da logica/ finiscono in un oggetto solo: devono essere tutti diversi. Quelli dei documenti stanno in logica/testo-*.mjs.
+- Il nome in archivio resta "abaco", anche quando cambierà quello a schermo.
 - Nessuna modifica dell'assistente senza controllo, anteprima e consenso.
 - La chiave API sta solo sul dispositivo: mai nel codice, nei commit, nei registri.
 - Repo pubblica: niente dati personali o aziendali, nemmeno nei file di prova.
