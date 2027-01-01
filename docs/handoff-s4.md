@@ -4,7 +4,7 @@
 
 ## Stato
 
-1. **Versione 0.1.0** su main, con palette e marchio provvisori: Inizio, Foglio, Assistente, Impostazioni, Guida.
+1. **Versione 0.1.0** su main; la 0.2.0 (tre palette a scelta e marchio rifinito) è sul ramo di lavoro. Schermate: Inizio, Foglio, Assistente, Impostazioni, Guida.
 2. **S2**: si apre, si modifica, si salva sul file di partenza o scaricando, si riprende dai Recenti, si recupera l'originale. Funziona anche senza rete dopo la prima apertura.
 3. **S3**: assistente con copia e incolla o con chiave, "Vedi cosa parte", anteprima con spunte, applica, rifiuta, annulla. Le cinque storie d'uso (istruzioni, punti 64-68) sono superate con risposte vere di Claude, per la via copia e incolla.
 4. **S4**: R1-R11, Guida, icone, revisione di conformità e d'uso con correzioni.
@@ -59,8 +59,8 @@
 
 ## Punti aperti
 
-26. **Palette**: (a) Ottone, (b) Bosco, (c) Vinaccia. Provvisoria la (b). Si cambia in `app/src/10-stile.css` e nelle icone.
-27. **Marchio**: (a) pallottoliere, (b) cella accesa, (c) lettera a con la pallina. Provvisorio il (a).
+26. **Palette**: chiuso. Bosco (predefinita), Ottone e Vinaccia si scelgono in Impostazioni, Aspetto, Colori. Ognuna ha tema chiaro e scuro; la prova dei contrasti le misura tutte e sei.
+27. **Marchio**: chiuso. Pallottoliere con due montanti, aste sottili e sei grani, uno acceso. A schermo segue la palette; l'icona dell'app resta Bosco, perché il sistema ne installa una sola.
 28. **Prove a carico dell'autore**: Excel vero, un file vero non riservato (istruzioni, punto 76), chiave API, telefono.
 29. **Vecchia pagina di prova**: chiuso, `prova/pagina/prova.html` eliminata il 31/12/2026. Le istruzioni la citano ancora ai punti 37, 41 e 71: il suo contenuto è ora in `logica/` e `app/src/65-assistente.js`.
 

@@ -1,13 +1,15 @@
 // IMPOSTAZIONI E GUIDA. Le Impostazioni si aprono solo dall'ingranaggio in barra (Regola R3); la Guida dalle Impostazioni e dalle "i" (R5).
 
 const TEMI = [['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']];
+const PALETTE = [['bosco', 'Bosco'], ['ottone', 'Ottone'], ['vinaccia', 'Vinaccia']];
 const AVVII = [['tempo', 'A tempo'], ['tocco', 'A tocco'], ['no', 'Spenta']];   // le tre scelte della Regola R1
 const nomeDi = (elenco, valore) => elenco.find(([v]) => v === valore)[1];
 
 function vistaImpostazioni() {
   return [
-    sezione('aspetto', 'Aspetto', 'Tema ' + nomeDi(TEMI, P.tema).toLowerCase(),
+    sezione('aspetto', 'Aspetto', nomeDi(PALETTE, P.palette) + ', tema ' + nomeDi(TEMI, P.tema).toLowerCase(),
       campo('Tema', info('tema'), segmenti('tema', 'Tema', TEMI, P.tema, v => imposta('tema', v))),
+      campo('Colori', info('palette'), segmenti('palette', 'Colori', PALETTE, P.palette, v => imposta('palette', v))),
       campo('Schermata di avvio', info('avvio'), segmenti('avvio', 'Schermata di avvio', AVVII, P.avvio, v => imposta('avvio', v)))),
 
     sezione('assistente', 'Assistente', chiaveClaude() ? 'Con chiave' : 'Copia e incolla', ...impostaChiave()),

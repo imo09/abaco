@@ -63,6 +63,12 @@ const AIUTO = {
     opzioni: 'Automatico: cambia da solo quando il dispositivo passa da chiaro a scuro, anche ad app aperta. Chiaro e Scuro: restano fissi.',
     attenzione: 'La scelta vale solo su questo dispositivo.'
   },
+  palette: {
+    titolo: 'Colori',
+    breve: 'Tre palette per barre, pulsanti e pannelli. Ognuna ha il suo tema chiaro e il suo tema scuro.',
+    opzioni: 'Bosco: verde, in accordo con il foglio. Ottone: blu notte e ottone. Vinaccia: rosso vino.',
+    attenzione: 'I colori dei tuoi fogli non cambiano. Il verde della cella selezionata e l\'icona dell\'app restano gli stessi con ogni palette.'
+  },
   avvio: {
     titolo: 'Schermata di avvio',
     breve: 'La schermata con marchio e nome che compare aprendo l\'app. Puoi lasciarla breve, farla restare finché non entri, oppure spegnerla.',

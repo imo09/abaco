@@ -44,6 +44,14 @@ await pagina.click('#tema-auto');
 await pagina.emulateMedia({ colorScheme: 'light' });
 esito(await pagina.waitForFunction(() => document.documentElement.dataset.tema === 'chiaro').then(() => true, () => false), 'automatico segue il sistema');
 
+const fondo = () => pagina.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const fondi = [];
+for (const p of ['ottone', 'vinaccia', 'bosco']) { await pagina.click(`#palette-${p}`); fondi.push(await fondo()); await foto(`palette-${p}`); }
+esito(new Set(fondi).size === 3, `tre palette fra cui scegliere: ${fondi.join(' ')}`);
+await pagina.click('#palette-vinaccia');
+await pagina.reload();
+esito(await fondo() === fondi[1] && await pagina.evaluate(() => document.querySelector('meta[name="theme-color"]').content.toUpperCase() === getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim().toUpperCase()), 'la palette scelta resta dopo la ricarica, barra di sistema compresa');
+
 // ---------- misure: niente scorrimento laterale, bersagli di almeno 44 px ----------
 await pagina.goto(`${sito}/#`);
 await pagina.evaluate((b) => { apriFile(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], 'un-nome-di-file-davvero-molto-lungo-per-uno-schermo-stretto.xlsm')); }, fs.readFileSync('prova/file/macro-pulsante.xlsm').toString('base64'));

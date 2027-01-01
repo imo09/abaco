@@ -13,6 +13,7 @@ const PAGINA = leggi('dist/index.html'), CONF = JSON.parse(leggi('app/versione.j
 const CSS = leggi('app/src/10-stile.css');
 const ruoli = (inizio) => Object.fromEntries([...CSS.slice(CSS.indexOf(`${inizio} {`), CSS.indexOf('}', CSS.indexOf(`${inizio} {`))).matchAll(/--([\w-]+):\s*(#[0-9A-F]{6});/gi)].map((m) => [m[1], m[2]]));
 const TEMI = { chiaro: ruoli(':root'), scuro: ruoli(':root[data-tema="scuro"]') };
+for (const p of ['ottone', 'vinaccia']) { TEMI[`${p} chiaro`] = ruoli(`:root[data-palette="${p}"]`); TEMI[`${p} scuro`] = ruoli(`:root[data-palette="${p}"][data-tema="scuro"]`); }
 const PIANI = ['fondo', 'carta', 'rialzo'];
 const COPPIE = [
   ...['testo', 'testo-2', 'accento-testo', 'ok', 'no'].flatMap((r) => PIANI.map((p) => [r, p, 4.5])),
@@ -26,10 +27,10 @@ for (const [tema, r] of Object.entries(TEMI)) {
     assert.deepEqual(COPPIE.filter(([a, b, soglia]) => !(contrasto(r[a], r[b]) >= soglia)).map(([a, b]) => `${a} su ${b}: ${contrasto(r[a], r[b]).toFixed(2)}`), []);
   });
 }
-test('i colori stanno solo nei due temi', () => {
-  assert.deepEqual(Object.keys(TEMI.chiaro), Object.keys(TEMI.scuro));
+test('i colori stanno solo nelle palette, con gli stessi ruoli', () => {
+  for (const [tema, r] of Object.entries(TEMI)) assert.deepEqual(Object.keys(r), Object.keys(TEMI.chiaro), tema);
   for (const m of CSS.matchAll(/var\(--([\w-]+)/g)) assert.ok(m[1] in TEMI.chiaro || m[1] === 'alto', `ruolo non dichiarato: ${m[1]}`);
-  const fuori = CSS.replace(/:root(\[data-tema="scuro"\])? \{[^}]*\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const fuori = CSS.replace(/:root(\[data-[\w-]+="\w+"\])* \{[^}]*\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.equal(fuori.match(/#[0-9A-F]{3,8}\b/i), null);
   for (const m of fuori.matchAll(/opacity\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^[01]$/);
   for (const f of SORGENTI.filter((x) => /app\/src\/.*\.js$/.test(x))) assert.equal(leggi(f).match(/#[0-9A-F]{6}\b/i), null, f);

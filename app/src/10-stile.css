@@ -45,6 +45,63 @@
   --no: #E88F84;
   color-scheme: dark;
 }
+/* Le altre palette: stessi ruoli, e di nuovo i due temi. Quella qui sopra è Bosco, la predefinita. */
+:root[data-palette="ottone"] {
+  --fondo: #E9EDEC;
+  --carta: #F9FBFA;
+  --rialzo: #FFFFFF;
+  --testo: #0E1D2A;
+  --testo-2: #41576A;
+  --linea: #CAD2D2;
+  --contorno: #6B7F90;
+  --accento: #E8A867;
+  --su-accento: #0E1D2A;
+  --accento-testo: #80541A;
+  --ok: #1D6F63;
+  --no: #A2453C;
+}
+:root[data-palette="ottone"][data-tema="scuro"] {
+  --fondo: #0A1620;
+  --carta: #0E1D2A;
+  --rialzo: #13263A;
+  --testo: #E9EDEC;
+  --testo-2: #B3C2CB;
+  --linea: #29405A;
+  --contorno: #7F93A3;
+  --accento: #E8A867;
+  --su-accento: #0E1D2A;
+  --accento-testo: #E8A867;
+  --ok: #6CC3B6;
+  --no: #E0857A;
+}
+:root[data-palette="vinaccia"] {
+  --fondo: #F0ECEC;
+  --carta: #FCFAF9;
+  --rialzo: #FFFFFF;
+  --testo: #2A161F;
+  --testo-2: #64505A;
+  --linea: #DCD2D4;
+  --contorno: #88737D;
+  --accento: #8A3358;
+  --su-accento: #FFFFFF;
+  --accento-testo: #8A3358;
+  --ok: #1D6F63;
+  --no: #A8402F;
+}
+:root[data-palette="vinaccia"][data-tema="scuro"] {
+  --fondo: #1A1015;
+  --carta: #23161D;
+  --rialzo: #2F1E27;
+  --testo: #F2E9EC;
+  --testo-2: #CBB7C0;
+  --linea: #4A3340;
+  --contorno: #9D8490;
+  --accento: #EBA0BE;
+  --su-accento: #1A1015;
+  --accento-testo: #EBA0BE;
+  --ok: #6CC4B2;
+  --no: #F09A86;
+}
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -234,7 +291,8 @@ textarea.casella { display: block; padding: 10px 12px; resize: none; }
 [data-avvio="tempo"] body > :not(#avvio), [data-avvio="tocco"] body > :not(#avvio) { visibility: hidden; }   /* sotto, l'app non riceve tocchi né tasti */
 [data-avvio="via"] #avvio { opacity: 0; transition: opacity .16s; }
 #avvio .nome-app { font-size: 30px; animation: compare .5s .6s backwards; }
-.asta { fill: none; stroke: var(--testo); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; animation: disegna .5s ease-out; }
+.asta { fill: none; stroke: var(--contorno); stroke-width: 2.5; stroke-dasharray: 100; animation: disegna .5s .1s ease-out backwards; }
+.montante { fill: none; stroke: var(--testo); stroke-width: 5; stroke-linecap: round; }
 .palla { fill: var(--testo); animation: scorre .5s .3s ease-out backwards; }   /* le palline scorrono sulle aste, come in un pallottoliere */
 .palla.accesa { fill: var(--accento-testo); animation-delay: .5s; }
 .avvio-entra { display: none; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--testo-2); }   /* un invito, non un pulsante: tutto lo schermo risponde */
