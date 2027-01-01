@@ -17,7 +17,7 @@ function usaChiave(chiave, salva) {
 const chiaveSalvata = () => { try { return !!localStorage.getItem(CHIAVE_CLAUDE); } catch (e) { return false; } };
 
 // ---------- pannello ----------
-let pannello = null, storico, richiesta, piede, selezione, senzaChiave, inCorso = null;   // inCorso: l'AbortController della domanda in viaggio
+let assistenteAperto = false, pannello = null, storico, richiesta, piede, selezione, senzaChiave, inCorso = null;   // inCorso: l'AbortController della domanda in viaggio
 
 function creaPannello() {
   storico = el('div.storico', { role: 'log', 'aria-label': 'Richieste e risposte', tabindex: '0' });
@@ -32,6 +32,8 @@ function creaPannello() {
       el('button.bi', { type: 'button', 'aria-label': 'Chiudi l\'assistente', onclick: mostraAssistente }, icona('chiudi'))),
     storico, el('div.pannello-piede', {}, selezione, richiesta, piede));
   pannello.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoAperta) mostraAssistente(); });
+  pannello.addEventListener('pointerdown', () => attivaScheda(schedaAssistente()));
+  pannello.addEventListener('focusin', () => attivaScheda(schedaAssistente()));
   document.getElementById('foglio').append(pannello);
   azzeraAssistente();
 }
@@ -44,18 +46,26 @@ function azzeraAssistente() {
   richiesta.value = '';
   piedeAssistente();
 }
+// L'assistente per ora lavora solo sui fogli: affiancato a un documento, il pannello resta quello del foglio.
+function schedaAssistente() { return attiva && attiva.tipo === 'foglio' ? attiva : aperte().find(s => s.tipo === 'foglio'); }
+function disponiPannello(viste) {
+  if (!pannello) return;
+  pannello.hidden = !assistenteAperto || !viste.some(s => s && s.tipo === 'foglio');
+  document.getElementById('foglio').classList.toggle('con-assistente', !pannello.hidden);
+}
 function mostraAssistente() {
   if (!pannello) creaPannello();
-  pannello.hidden = !pannello.hidden;
-  document.getElementById('foglio').classList.toggle('con-assistente', !pannello.hidden);
+  attivaScheda(schedaAssistente());
+  assistenteAperto = !assistenteAperto;
   mostraStato();
-  if (pannello.hidden) { document.getElementById('apri-assistente').focus(); return; }
+  if (!assistenteAperto) { document.getElementById('apri-assistente').focus(); return; }
   mostraSelezione();
   richiesta.focus();
 }
 async function mostraSelezione() {
-  if (!pannello || pannello.hidden || !M) return;
-  const l = (await logica()).libro(M, F.nome);
+  const s = schedaAssistente();
+  if (!pannello || pannello.hidden || !s || !s.M) return;
+  const l = (await logica()).libro(s.M, s.F.nome);
   selezione.textContent = 'Selezione: ' + l.attivo + ', ' + l.selezione;
 }
 function piedeAssistente() {
@@ -73,16 +83,17 @@ function voce(...contenuto) {
 }
 
 // ---------- domanda ----------
-async function testoDaInviare(domanda) {
+async function testoDaInviare(s, domanda) {
   const { libro, mappa, testoPerClaude } = await logica();
-  return testoPerClaude(mappa(libro(M, F.nome), domanda), domanda);
+  return testoPerClaude(mappa(libro(s.M, s.F.nome), domanda), domanda);
 }
 async function copia(testo) {
   try { await navigator.clipboard.writeText(testo); return true; } catch (e) { return false; }
 }
 async function vediCosaParte() {
-  if (!M || occupato) return;
-  const testo = await testoDaInviare(richiesta.value.trim() || '(qui la tua richiesta)');
+  const s = schedaAssistente();
+  if (!s || !s.M || s.occupato) return;
+  const testo = await testoDaInviare(s, richiesta.value.trim() || '(qui la tua richiesta)');
   const f = finestra('Cosa parte', el('h2', { testo: 'Cosa parte' }),
     el('p.tenue', { testo: 'Tutto e solo questo testo: istruzioni, mappa del file e richiesta. ' + conta(testo.length, 'carattere', 'caratteri') + '.' }),
     el('pre.cosa-parte', { tabindex: '0', testo }),
@@ -91,10 +102,10 @@ async function vediCosaParte() {
   f.classList.add('larga');
 }
 async function chiediAssistente() {
-  const domanda = richiesta.value.trim(), chiave = chiaveClaude();
+  const domanda = richiesta.value.trim(), chiave = chiaveClaude(), s = schedaAssistente();
   if (!domanda) avviso('Scrivi prima cosa ti serve');
-  if (!domanda || !M || occupato || inCorso) { richiesta.focus(); return; }
-  const foglio = F, testo = await testoDaInviare(domanda);
+  if (!domanda || !s || !s.M || s.occupato || inCorso) { richiesta.focus(); return; }
+  const foglio = s.F, testo = await testoDaInviare(s, domanda);
   if (!chiave) {
     if (!await copia(testo)) { vediCosaParte(); return; }
     voce(el('p.domanda', { testo: domanda }));
@@ -108,9 +119,9 @@ async function chiediAssistente() {
   piedeAssistente();
   try {
     const risposta = await (await logica()).chiediClaude({ chiave, testo, segnale: questa.signal });
-    if (F === foglio) await mostraRisposta(risposta);
+    if (s.F === foglio) await mostraRisposta(risposta, s);
   } catch (e) {
-    if (F === foglio) {
+    if (s.F === foglio) {
       voce(el('p.errore', { testo: e.name === 'AbortError' ? 'Interrotta.' : 'Non riuscito: ' + e.message + '.' }));
       if (!richiesta.value) richiesta.value = domanda;   // per riprovare senza riscrivere
     }
@@ -132,9 +143,9 @@ function incolla() {
 }
 
 // ---------- anteprima ----------
-async function mostraRisposta({ messaggio, operazioni }) {
+async function mostraRisposta({ messaggio, operazioni }, s = schedaAssistente()) {
   const nodo = voce(messaggio && el('p', { testo: messaggio }));
-  if (operazioni.length) await anteprima(nodo, operazioni);
+  if (operazioni.length) await anteprima(nodo, operazioni, s);
   nodo.scrollIntoView({ block: 'nearest' });
   nodo.tabIndex = -1;
   fuocoPerso(nodo);
@@ -143,9 +154,9 @@ async function mostraRisposta({ messaggio, operazioni }) {
 function fuocoPerso(nodo) { if (document.activeElement === document.body) nodo.focus({ preventScroll: true }); }
 
 // Il controllo guarda il foglio com'è adesso. Prima di scrivere si rifà: se nel frattempo il foglio è cambiato, l'anteprima si aggiorna e si decide di nuovo.
-async function anteprima(nodo, operazioni) {
+async function anteprima(nodo, operazioni, s) {
   const { controlla, libro, elenco } = await logica();
-  const guarda = () => { const l = libro(M, F.nome); return { l, ...controlla(l, operazioni) }; };
+  const guarda = () => { const l = libro(s.M, s.F.nome); return { l, ...controlla(l, operazioni) }; };
   const quadro = el('div.anteprima');
   nodo.append(quadro);
   const chiudi = testo => { quadro.replaceChildren(el('p.tenue', { testo })); fuocoPerso(richiesta); };
@@ -153,18 +164,18 @@ async function anteprima(nodo, operazioni) {
     const scelte = new Set(buone);
     const quanteCelle = () => elenco([...scelte]).length;
     const applicaBtn = el('button.btn.principale', { type: 'button', onclick: async () => {
-      if (occupato) return;
+      if (s.occupato || !s.M) return;
       const ora = guarda();
       if (JSON.stringify(ora.buone) !== JSON.stringify(buone)) { mostra(ora, 'Il foglio è cambiato dopo la proposta: ricontrolla.'); return; }
       const celle = elenco([...scelte]);
-      try { await applicaOperazioni(celle); }
+      try { await applicaOperazioni(celle, s); }
       catch (e) { errore.textContent = 'Non applicato: ' + e.message + '.'; return; }
-      const m = M, punto = m.AscCommon.History.Index;   // questo Annulla riporta indietro solo questo passo: se dopo si è fatto altro, resta quello in barra
+      const m = s.M, punto = m.AscCommon.History.Index;   // questo Annulla riporta indietro solo questo passo: se dopo si è fatto altro, resta quello in barra
       const fogli = [...new Set(celle.map(c => c.foglio))].join(', ');
       const indietro = el('button.btn.annulla-qui', { type: 'button', testo: 'Annulla', onclick: () => {
-        if (occupato) return;
-        if (M !== m || m.AscCommon.History.Index !== punto) { chiudi('Applicato. Dopo hai fatto altro: per tornare indietro usa Annulla in alto.'); return; }
-        annulla();
+        if (s.occupato) return;
+        if (s.M !== m || m.AscCommon.History.Index !== punto) { chiudi('Applicato. Dopo hai fatto altro: per tornare indietro usa Annulla in alto.'); return; }
+        annulla(s);
         chiudi('Annullato.');
       } });
       quadro.replaceChildren(el('p.tenue', { testo: 'Applicato: ' + conta(celle.length, 'cella cambiata', 'celle cambiate') + ' in ' + fogli + '.' }), indietro);

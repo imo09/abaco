@@ -1,5 +1,5 @@
 // AGGIORNAMENTO (Regola R9): il service worker fa partire l'app senza rete; quando è pronta una versione nuova
-// l'app lo dice con un avviso e il pulsante "Aggiorna". Con un foglio da salvare non si ricarica.
+// l'app lo dice con un avviso e il pulsante "Aggiorna". Con un file da salvare non si ricarica.
 // L'avviso dura 10 secondi e poi si toglie da solo: chi vuole rimandare non deve fare nulla. Il pulsante resta
 // in fondo alle Impostazioni, e in ogni caso la versione nuova entra alla prossima apertura.
 
@@ -16,10 +16,10 @@ function servizio() {
   // Quando la versione nuova prende il comando, la pagina si ricarica una volta (anche le altre schede aperte).
   // Alla primissima apertura il comando arriva senza che ci sia nulla da aggiornare: quella volta non si ricarica.
   let giaServita = !!sw.controller, ricaricata = false, chiesta = false;
-  // Una scheda con un foglio aperto non si ricarica perché l'ha chiesto un'altra; con modifiche da salvare, mai.
+  // Una finestra con un file aperto non si ricarica perché l'ha chiesto un'altra; con modifiche da salvare, mai.
   sw.addEventListener('controllerchange', () => {
     if (!giaServita) { giaServita = true; return; }
-    if (ricaricata || F && (F.modificato || !chiesta)) return;
+    if (ricaricata || aperte().some(s => s.F.modificato || !chiesta)) return;
     ricaricata = true;
     ricarica();
   });
@@ -30,7 +30,7 @@ function servizio() {
     const pronta = nuova => {
       if (!nuova || !sw.controller) return;   // prima installazione: non c'è una versione vecchia da sostituire
       aggiorna = () => {
-        if (F && F.modificato) { avviso('Prima salva il foglio, poi aggiorna', { durata: 6 }); return; }
+        if (aperte().some(s => s.F.modificato)) { avviso('Prima salva i file aperti, poi aggiorna', { durata: 6 }); return; }
         chiesta = true;
         try { sessionStorage.setItem('{{NOME}}-aggiornata', '1'); } catch (e) {}
         (registro.waiting || nuova).postMessage('aggiorna');   // la versione che aspetta adesso: se ne sono uscite due, è l'ultima

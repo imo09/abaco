@@ -1,108 +1,131 @@
-// MOTORE: la cornice con OnlyOffice e i messaggi con lei. Il motore non si modifica: qui si parla con lui da fuori.
-
-let M = null;   // la finestra interna del motore con il foglio caricato
+// MOTORE: le cornici con OnlyOffice, una per scheda, e i messaggi con loro. Il motore non si modifica: qui si parla con lui da fuori.
 
 // I moduli di logica/ e la modifica chirurgica si caricano la prima volta che servono.
 let moduli = null;
 function logica() {
-  return moduli ??= Promise.all(['logica/motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
+  return moduli ??= Promise.all(['logica/coda', 'logica/motore', 'logica/testo-motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
     .then(tutti => Object.assign({}, ...tutti)).catch(e => { moduli = null; throw e; });
 }
 
-const attese = new Map();   // messaggi inviati di cui si aspetta la risposta
-let cornice = null, cornicePronta = null, segnalePronta, quanti = 0;
+let quanti = 0;
 
-// chiedi('document:save', { targetExt: 'XLSX' }) -> il contenuto della risposta, oppure un errore con le parole del motore
-function chiedi(type, payload) {
+// chiedi(s, 'document:save', { targetExt: 'XLSX' }) -> il contenuto della risposta, oppure un errore con le parole del motore
+function chiedi(s, type, payload) {
   return new Promise((ok, no) => {
     const id = 'abaco-' + ++quanti;
-    const scadenza = setTimeout(() => { attese.delete(id); no(new Error('il motore non risponde')); }, 180000);
-    attese.set(id, { ok, no, scadenza });
-    cornice.contentWindow.postMessage({ id, type, payload }, location.origin);
+    const scadenza = setTimeout(() => { s.attese.delete(id); no(new Error('il motore non risponde')); }, 180000);
+    s.attese.set(id, { ok, no, scadenza });
+    s.cornice.contentWindow.postMessage({ id, type, payload }, location.origin);
   });
 }
+// Il file com'è adesso, dal motore. Passa dalla coda: mai mentre un gruppo di modifiche è in corso.
+async function salvaMotore(s, formato = PARTI[s.tipo].salva) {
+  const { inCoda } = await logica();
+  return inCoda(s.M, () => chiedi(s, 'document:save', { targetExt: formato.slice(1).toUpperCase() }));
+}
 addEventListener('message', e => {
-  if (!cornice || e.source !== cornice.contentWindow || e.origin !== location.origin) return;
-  const { id, type, payload } = e.data || {}, attesa = attese.get(id);
+  const s = e.origin === location.origin && schede.find(x => x.cornice && x.cornice.contentWindow === e.source);
+  if (!s) return;
+  const { id, type, payload } = e.data || {}, attesa = s.attese.get(id), F = s.F;
   if (attesa) {
-    attese.delete(id);
+    s.attese.delete(id);
     clearTimeout(attesa.scadenza);
     if (type === 'document:error') attesa.no(new Error(payload.message)); else attesa.ok(payload);
   }
-  if (type === 'document:ready') segnalePronta();
-  if (type === 'document:dirty-changed' && F && !F.macro) { F.sporco = payload.dirty; F.modificato = F.sporco || F.nonScritto; mostraStato(); }
+  if (type === 'document:ready') s.segnala();
+  if (type === 'document:dirty-changed' && F && !F.macro) { F.sporco = payload.dirty; F.modificato = F.sporco || F.nonScritto || F.daParte; mostraStato(); }
   if (type === 'document:save-requested') {   // Ctrl+S o il Salva del motore: senza una risposta entro 3 secondi scaricherebbe lui
-    cornice.contentWindow.postMessage({ type: 'document:save-status', payload: { status: 'pending' } }, location.origin);
-    salvaFoglio();
+    s.cornice.contentWindow.postMessage({ type: 'document:save-status', payload: { status: 'pending' } }, location.origin);
+    salvaScheda(s);
   }
 });
 
-function avviaMotore() {
-  if (cornicePronta) return cornicePronta;
+function avviaMotore(s) {
+  if (s.pronta) return s.pronta;
   // Preferenze di partenza del motore: barra compatta, pannelli laterali nascosti. Da lì in poi valgono le scelte fatte nel motore.
-  const partenza = { 'sse-compact-toolbar': '1', 'sse-hidden-leftmenu': '1', 'sse-hidden-rightmenu': '1' };
-  try { for (const [k, v] of Object.entries(partenza)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (e) { /* senza archivio resta l'aspetto del motore */ }
-  cornicePronta = new Promise((ok, no) => {
-    segnalePronta = ok;
+  const sigla = s.tipo === 'foglio' ? 'sse' : 'de';
+  try { for (const k of ['compact-toolbar', 'hidden-leftmenu', 'hidden-rightmenu']) if (localStorage.getItem(sigla + '-' + k) === null) localStorage.setItem(sigla + '-' + k, '1'); } catch (e) { /* senza archivio resta l'aspetto del motore */ }
+  const pronta = s.pronta = new Promise((ok, no) => {
+    s.segnala = ok;
     setTimeout(() => no(new Error('il motore non parte: controlla la rete')), 60000);
   });
-  cornicePronta.catch(() => { cornicePronta = null; cornice.remove(); });
-  cornice = el('iframe', { id: 'cornice', title: 'Foglio di calcolo', src: 'cornice.html?embed=1&embedSave=1&locale=it', allow: 'clipboard-read; clipboard-write' });
-  document.getElementById('foglio').prepend(cornice);
-  return cornicePronta;
+  pronta.catch(() => { if (s.pronta === pronta) spegniCornice(s); });
+  s.cornice = el('iframe.cornice', { title: PARTI[s.tipo].descrizione, src: 'cornice.html?embed=1&embedSave=1&locale=it', allow: 'clipboard-read; clipboard-write' });
+  document.getElementById('divisorio').before(s.cornice);
+  disponi();
+  return pronta;
+}
+function spegniCornice(s) {
+  for (const { no, scadenza } of s.attese.values()) { clearTimeout(scadenza); no(new Error('il motore è stato chiuso')); }
+  s.attese.clear();
+  if (s.cornice) s.cornice.remove();
+  s.cornice = s.pronta = s.M = null;
 }
 
-function ascoltaMotore(editor) {
+function ascoltaMotore(s) {
+  const editor = s.M.Asc.editor;
+  s.M.addEventListener('pointerdown', toccata, true);   // aggiungerle due volte non le raddoppia
+  s.M.addEventListener('keydown', toccata, true);
   if (editor.abacoAscolta) return;
   editor.abacoAscolta = true;
-  editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione);
-  editor.asc_registerCallback('asc_onCanUndoChanged', si => { if (F) { F.annullabile = si; mostraStato(); } });
-  editor.asc_registerCallback('asc_onCanRedoChanged', si => { if (F) { F.ripetibile = si; mostraStato(); } });
+  const foglio = s.tipo === 'foglio', nota = campo => si => { if (s.F) { s.F[campo] = si; mostraStato(); } };
+  if (foglio) editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione);
+  editor.asc_registerCallback(foglio ? 'asc_onCanUndoChanged' : 'asc_onCanUndo', nota('annullabile'));
+  editor.asc_registerCallback(foglio ? 'asc_onCanRedoChanged' : 'asc_onCanRedo', nota('ripetibile'));
 }
 
-// caricaNelMotore(nome, bytes, true): apre il file e aspetta che ci sia davvero, perché "opened" arriva anche quando l'apertura fallisce
-async function caricaNelMotore(nome, bytes, solaLettura) {
-  const [{ trova }] = await Promise.all([logica(), avviaMotore()]);
+// La finestra interna pronta per quel tipo di file, e il modello del file che contiene: cambia a ogni apertura
+async function dentro(s) {
+  const { trova, trovaTesto, modelloTesto } = await logica(), foglio = s.tipo === 'foglio';
+  const m = (foglio ? trova : trovaTesto)(s.cornice.contentWindow);
+  return { m, modello: m && (foglio ? m.Asc.editor.wbModel : modelloTesto(m)) };
+}
+
+// caricaNelMotore(s, nome, bytes, true): apre il file e aspetta che ci sia davvero, perché "opened" arriva anche quando l'apertura fallisce
+async function caricaNelMotore(s, nome, bytes, solaLettura) {
+  await Promise.all([logica(), avviaMotore(s)]);
   if (estensione(nome) === '.csv') { bytes = (await logica()).daCsv(bytes, await foglioVuoto()); nome += '.xlsx'; }
-  const vecchio = trova(cornice.contentWindow)?.Asc.editor.wbModel;
-  M = null;
-  await chiedi('document:open-file', { file: new File([bytes], nome), readonly: solaLettura });
+  const { modello: vecchio } = await dentro(s);
+  s.M = null;
+  await chiedi(s, 'document:open-file', { file: new File([bytes], nome), readonly: solaLettura });
   for (let i = 0; i < 300; i++) {
-    const m = trova(cornice.contentWindow);
-    if (m && m.Asc.editor.wbModel !== vecchio) { M = m; vestiMotore(); ascoltaMotore(m.Asc.editor); return; }
+    const { m, modello } = await dentro(s);
+    if (m && modello !== vecchio) { s.M = m; vestiMotore(s); ascoltaMotore(s); return; }
     await new Promise(ok => setTimeout(ok, 100));
   }
   throw new Error('il motore non riesce a leggerlo');
 }
 
 // Il motore prende tema e colori dell'app. La sua testata sparisce: nome, Salva, Annulla e Ripeti stanno nella nostra barra.
-function vestiMotore() {
-  const tema = document.documentElement.dataset.tema;
-  try { localStorage.setItem('ran-theme', tema === 'scuro' ? 'dark' : 'light'); } catch (e) {}
-  if (!M) return;
-  const ruolo = nome => getComputedStyle(document.documentElement).getPropertyValue('--' + nome).trim();
+function vestiMotori() {
+  try { localStorage.setItem('ran-theme', document.documentElement.dataset.tema === 'scuro' ? 'dark' : 'light'); } catch (e) {}
+  for (const s of schede) if (s.M) vestiMotore(s);
+}
+function vestiMotore({ M, F, tipo }) {
+  const ruolo = nome => getComputedStyle(document.documentElement).getPropertyValue('--' + nome).trim(), parte = tipo === 'foglio' ? 'spreadsheet' : 'document';
   let stile = M.document.getElementById('abaco-stile');
   if (!stile) { stile = M.document.createElement('style'); stile.id = 'abaco-stile'; M.document.head.append(stile); }
   stile.textContent = `#app-title, #toolbar .extra.right${F && F.macro ? ', [data-layout-name="toolbar-file"]' : ''} { display: none !important; }
-    :root, body { --toolbar-header-spreadsheet: ${ruolo('carta')} !important; --text-toolbar-header: ${ruolo('testo')} !important; --icon-toolbar-header: ${ruolo('testo')} !important;
-      --highlight-header-tab-underline-spreadsheet: ${ruolo('accento-testo')} !important; --highlight-toolbar-tab-underline-spreadsheet: ${ruolo('accento-testo')} !important; }`;
-  M.Common.UI.Themes.setTheme(tema === 'scuro' ? 'theme-dark' : 'theme-classic-light');
+    :root, body { --toolbar-header-${parte}: ${ruolo('carta')} !important; --text-toolbar-header: ${ruolo('testo')} !important; --icon-toolbar-header: ${ruolo('testo')} !important;
+      --highlight-header-tab-underline-${parte}: ${ruolo('accento-testo')} !important; --highlight-toolbar-tab-underline-${parte}: ${ruolo('accento-testo')} !important; }`;
+  M.Common.UI.Themes.setTheme(document.documentElement.dataset.tema === 'scuro' ? 'theme-dark' : 'theme-classic-light');
   M.dispatchEvent(new M.Event('resize'));
   M.addEventListener('keydown', tastoSalva, true);   // aggiungerla due volte non la raddoppia
 }
 // Ctrl+S, nel motore e nel resto della pagina. Al motore non arriva: mentre si scrive in una cella non lo ascolta,
 // e un file con macro non si salva mai con lui, neppure con "Salva con nome" (Ctrl+Maiusc+S).
 function tastoSalva(e) {
-  if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyS' || !F || percorso()[0] !== 'foglio' || e.shiftKey && !F.macro) return;
+  const s = schede.find(x => x.M && x.M === e.view) || attiva;
+  if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyS' || !s || !s.F || percorso()[0] !== 'foglio' || e.shiftKey && !s.F.macro) return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  if (!e.shiftKey && !document.querySelector('dialog[open]')) salvaFoglio();
+  if (!e.shiftKey && !document.querySelector('dialog[open]')) salvaScheda(s);
 }
 addEventListener('keydown', tastoSalva, true);
 
 // Una cella ancora in scrittura si conferma, come premendo Invio: altrimenti il suo contenuto resterebbe fuori dal salvataggio.
-async function confermaCella() {
-  if (!M || !F || F.macro) return;
-  M.Asc.editor.asc_closeCellEditor();
+async function confermaCella(s) {
+  if (!s.M || !s.F || s.F.macro || s.tipo !== 'foglio') return;
+  s.M.Asc.editor.asc_closeCellEditor();
   await new Promise(ok => setTimeout(ok, 50));   // "modificato" arriva come messaggio
 }

@@ -12,16 +12,22 @@ const PARAGRAFI = [['serve', 'A cosa serve'], ['come', 'Come funziona'], ['opzio
 
 const AIUTO = {
   apertura: {
-    titolo: 'Aprire un foglio',
-    breve: 'abaco apre file .xlsx, .xlsm, .xls e .csv. Restano sul dispositivo: aprirli non li invia a nessuno.',
-    come: 'Tocca Apri un foglio, oppure trascina il file nella schermata Inizio. Un foglio alla volta: se quello aperto ha modifiche da salvare, abaco lo chiede prima di chiuderlo. Foglio nuovo parte da un foglio vuoto.',
-    attenzione: 'La prima apertura scarica il foglio di calcolo, qualche decina di MB: poi resta sul dispositivo e funziona anche senza rete. I file protetti da password non si aprono.'
+    titolo: 'Aprire un file',
+    breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .doc, .rtf e .txt. Restano sul dispositivo: aprirli non li invia a nessuno.',
+    come: 'Tocca Apri un file, oppure trascinalo nella schermata Inizio. Possono stare aperti insieme un foglio e un documento, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima. Foglio nuovo parte da un foglio vuoto.',
+    opzioni: 'Affianca, su schermo largo, mostra foglio e documento insieme. La riga fra i due si trascina; barra e Annulla seguono il file toccato per ultimo.',
+    attenzione: 'La prima apertura scarica il motore, qualche decina di MB: poi resta sul dispositivo e funziona anche senza rete. I file protetti da password non si aprono.'
   },
   formati: {
     titolo: 'File .xls e .csv',
     breve: 'Si aprono e si modificano, ma si salvano come .xlsx. Il file di partenza non viene toccato.',
     come: 'Nei .csv i numeri si leggono all\'italiana: 2,50 e 1.234,50. Se i campi sono separati da virgole, il decimale è il punto. Date, codici con zeri davanti e formule restano testo.',
     attenzione: 'Se il .xls contiene macro, nel nuovo .xlsx non ci sono: per conservarle, salvalo prima come .xlsm con Excel.'
+  },
+  formatiTesto: {
+    titolo: 'File .doc, .rtf e .txt',
+    breve: 'Si aprono e si modificano, ma si salvano come .docx. Il file di partenza non viene toccato.',
+    attenzione: 'I salti di pagina possono differire da Word: alcuni caratteri, come Calibri e Cambria, sono sostituiti da altri di uguale larghezza.'
   },
   macro: {
     titolo: 'File con macro',
@@ -52,8 +58,8 @@ const AIUTO = {
   },
   recenti: {
     titolo: 'Recenti e copia dell\'originale',
-    breve: 'Gli ultimi 12 fogli aperti. Di ognuno abaco tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare Originale, per scaricarla.',
-    come: 'Toccando un nome il foglio si riapre. Se il file è stato spostato, abaco propone la propria copia. Per un foglio creato qui, l\'originale è il primo salvataggio. L\'originale resta lo stesso finché riapri ciò che abaco ha salvato, e si rinnova se il file è stato cambiato altrove.',
+    breve: 'Gli ultimi 12 file aperti. Di ognuno abaco tiene una copia, com\'era prima che lo toccasse: dopo un salvataggio compare Originale, per scaricarla.',
+    come: 'Toccando un nome il file si riapre. Se il file è stato spostato, abaco propone la propria copia. Per un foglio creato qui, l\'originale è il primo salvataggio. L\'originale resta lo stesso finché riapri ciò che abaco ha salvato, e si rinnova se il file è stato cambiato altrove.',
     attenzione: 'Le copie stanno solo su questo dispositivo e occupano spazio: togliendo un foglio dai Recenti si elimina la copia, non il tuo file. Cancellando i dati del browser si perdono tutte.'
   },
 

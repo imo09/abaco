@@ -22,7 +22,7 @@ function applicaPreferenze() {
   document.documentElement.dataset.aiuti = P.aiuti ? 'si' : 'no';
 }
 // Il motore segue tema e palette, anche quando cambia quello del sistema.
-new MutationObserver(vestiMotore).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema', 'data-palette'] });
+new MutationObserver(vestiMotori).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema', 'data-palette'] });
 
 // Due schede aperte (errore E12): le preferenze cambiate nell'altra valgono anche qui.
 addEventListener('storage', evento => {

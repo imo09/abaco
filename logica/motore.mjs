@@ -86,7 +86,8 @@ export function libro(m, file) {
 // I valori non passano dall'interprete del motore, che trasformerebbe "007" in 7 e "10%" in 0,1,
 // e che calcola ogni formula appena scritta: su migliaia di celle bloccherebbe la pagina.
 // onEndBuilderScript non va chiamata: in sola lettura annulla tutto ciò che si è scritto.
-export function applica(m, celle) {
+// "fine" si chiama quando il motore ha chiuso il gruppo: l'app passa di qui attraverso logica/coda.mjs.
+export function applica(m, celle, fine) {
   const api = m.AscBuilder.Cell.Api, e = m.Asc.editor, storia = m.AscCommon.History, E = m.AscCommonExcel, TIPO = m.AscCommon.CellValueType;
   const calcolo = e.wbModel.dependencyFormulas;
   const contenuto = (v) => {
@@ -105,6 +106,6 @@ export function applica(m, celle) {
   } finally {
     calcolo.unlockRecal();
     storia.endGroupPoints();
-    if (storia.Is_LastPointEmpty()) e.evalCommand = false; else e._afterEvalCommand();
+    if (storia.Is_LastPointEmpty()) { e.evalCommand = false; fine?.(); } else e._afterEvalCommand(fine);
   }
 }

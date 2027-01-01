@@ -5,7 +5,7 @@
 // Così il tasto Indietro del telefono torna alla schermata precedente senza uscire dall'app (errore E2).
 const VISTE = {
   '': { titolo: () => '{{NOME}}', vista: () => vistaInizio() },
-  foglio: { titolo: () => F.nome, vista: () => [] },   // il foglio sta nella sua cornice, fuori da #vista
+  foglio: { titolo: () => F.nome, vista: () => [] },   // fogli e documenti stanno nelle loro cornici, fuori da #vista
   impostazioni: { titolo: () => 'Impostazioni', vista: () => vistaImpostazioni() },
   guida: { titolo: () => 'Guida', vista: chiave => vistaGuida(chiave) }
 };
@@ -71,6 +71,7 @@ function parti() {
   document.getElementById('indietro').addEventListener('click', indietro);
   // il foglio comincia dove finisce la testata, che cambia altezza con la striscia
   new ResizeObserver(([t]) => document.documentElement.style.setProperty('--alto', t.borderBoxSize[0].blockSize + 'px')).observe(document.querySelector('.testata'));
+  preparaDivisorio();
   rotta();
   chiediProtezione();
 }

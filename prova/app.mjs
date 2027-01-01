@@ -140,7 +140,7 @@ esito((await stato()).startsWith('Salvato') && (await pagina.textContent('#stris
 
 // 7. File che non vanno: rifiutati con il motivo, senza toccare nulla
 await inizio();
-for (const [nome, inizioFile, motivo] of [['password.xlsx', [0xD0, 0xCF, 1, 2], 'password'], ['rotto.xlsx', [1, 2, 3], 'rovinato'], ['tronco.xlsx', [...leggi('prova-1-ricco.xlsx').subarray(0, 5000)], 'rovinato'], ['testo.docx', [0x50, 0x4B], 'abaco apre solo']]) {
+for (const [nome, inizioFile, motivo] of [['password.xlsx', [0xD0, 0xCF, 1, 2], 'password'], ['rotto.xlsx', [1, 2, 3], 'rovinato'], ['tronco.xlsx', [...leggi('prova-1-ricco.xlsx').subarray(0, 5000)], 'rovinato'], ['testo.odt', [0x50, 0x4B], 'abaco apre solo']]) {
   await scegli(nome, Buffer.from(inizioFile));
   esito((await pagina.textContent('dialog')).includes(motivo), `${nome}: rifiutato con il motivo`);
   await pagina.click('text=Ho capito');

@@ -233,13 +233,28 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 .btn:disabled { background: none; border-color: var(--linea); color: var(--testo-2); font-weight: 400; }
 .con-nome { display: flex; gap: 6px; align-items: center; justify-content: center; width: auto; min-width: 44px; padding: 0 8px; font-weight: 600; }
 #foglio { position: fixed; inset: var(--alto, 57px) 0 0; display: flex; visibility: hidden; background: var(--fondo); }   /* nascosta, non tolta: il motore tiene le sue misure */
-#foglio iframe { flex: 1; min-width: 0; border: 0; }
+#tavolo { position: relative; flex: 1; min-width: 0; }
+.cornice { position: absolute; top: 0; width: 100%; height: 100%; border: 0; }   /* posto e larghezza li decide disponi() */
+.cornice.dietro, .cornice.apre { visibility: hidden; }
+.cornice.scelta { z-index: 1; }
+.trascina .cornice { pointer-events: none; }   /* mentre si trascina il divisorio i file non si prendono il puntatore */
+#divisorio { position: absolute; z-index: 2; top: 0; bottom: 0; width: 12px; margin-left: -6px; cursor: col-resize; touch-action: none; }
+#divisorio::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: var(--contorno); }
 [data-vista="foglio"] #foglio { visibility: visible; }
-#foglio.apre #cornice { visibility: hidden; }
-#foglio.apre::before { content: "Apro il foglio..."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--testo-2); }
+#foglio.apre::before { content: "Apro il file..."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--testo-2); }
 [data-vista="foglio"] #vista { display: none; }
 [data-vista="foglio"] .barra, [data-vista="foglio"] #striscia { max-width: none; }
 @media (max-width: 599px) { .largo { display: none; } }   /* su schermo stretto Annulla e Ripeti restano nel motore */
+
+/* le schede, solo con più di un file aperto */
+#schede { display: flex; gap: 4px; padding: 0 8px; }
+#schede:empty { display: none; }
+.linguetta { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; }
+.linguetta span:not(.da-salvare) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linguetta b { flex: none; }
+.linguetta[aria-current] { border-bottom-color: var(--accento-testo); }
+.da-salvare { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--accento-testo); }
+.affianca[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); border-color: var(--accento-testo); }
 
 /* ---------- Assistente: pannello a destra, foglio dal basso su schermo stretto ---------- */
 textarea { font: inherit; color: inherit; }

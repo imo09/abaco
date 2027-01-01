@@ -82,11 +82,12 @@ function applicaTema(nuovo) {
     <div id="comandi"></div>
     <a class="bi" id="ingranaggio" href="#impostazioni" aria-label="Impostazioni"></a>
   </div>
+  <nav id="schede" aria-label="File aperti"></nav>
   <div id="striscia" role="alert"></div>
 </header>
 <main id="vista"></main>
-<!-- La cornice del motore vive qui e non si ridisegna mai: passando alle Impostazioni il foglio resta aperto. -->
-<section id="foglio" aria-label="Foglio di calcolo"></section>
+<!-- Le cornici del motore vivono qui e non si ridisegnano mai: passando alle Impostazioni i file restano aperti. -->
+<section id="foglio" aria-label="File aperti"><div id="tavolo"><div id="divisorio" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Spazio fra i due file" aria-valuemin="25" aria-valuemax="75" hidden></div></div></section>
 <div id="avvisi" role="status" aria-live="polite"></div>
 <noscript><p class="senza-codice">Questa app ha bisogno di JavaScript per funzionare.</p></noscript>
 
