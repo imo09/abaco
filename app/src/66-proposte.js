@@ -110,11 +110,11 @@ async function decidiPrimaDiSalvare(s, perche) {
 // ---------- disegno ----------
 function disegnaProposte(r) {
   const { proposte } = r, aperte_ = proposte.filter(daDecidere), nel = aperte_.some(p => p.stato === 'testo') || P.nelTesto;
-  const scelte = () => aperte_.filter(p => p.scelta), bottone = (testo, fai, tipo = '') => el('button.btn' + tipo, { type: 'button', testo, onclick: fai });
-  const applicaBtn = bottone('', () => { const si = scelte(), no = aperte_.filter(p => !p.scelta); for (const p of no) p.stato = 'no'; decidi(r, si, true).then(() => r.indietro && r.indietro.fatte.push(...no)); }, '.principale');
-  const aggiorna = () => { applicaBtn.disabled = !scelte().length; applicaBtn.textContent = 'Applica ' + conta(scelte().length, 'proposta', 'proposte'); };
+  const scelte = () => aperte_.filter(p => p.scelta), bottone = (testo, segno, fai, tipo = '') => el('button.btn' + tipo, { type: 'button', testo, icona: segno, onclick: fai });
+  const applicaBtn = bottone('', 'spunta', () => { const si = scelte(), no = aperte_.filter(p => !p.scelta); for (const p of no) p.stato = 'no'; decidi(r, si, true).then(() => r.indietro && r.indietro.fatte.push(...no)); }, '.principale');
+  const aggiorna = () => { applicaBtn.disabled = !scelte().length; applicaBtn.replaceChildren(icona('spunta'), 'Applica ' + conta(scelte().length, 'proposta', 'proposte')); };
   const ESITI = { si: 'Accettata', no: 'Rifiutata', rivedere: 'Da rivedere: il testo è cambiato dopo la proposta. Chiedi di nuovo.' };
-  const indietro = r.indietro && bottone('Annulla', () => annullaProposte(r), '.annulla-qui');
+  const indietro = r.indietro && bottone('Annulla', 'annulla', () => annullaProposte(r), '.annulla-qui');
   r.quadro.replaceChildren(...[
     ...proposte.map(p => el('div.proposta' + (daDecidere(p) ? '' : '.decisa'), {},
       el('div.riga', {}, nel || !daDecidere(p) ? el('b.cresce', { testo: titoloProposta(p) })
@@ -123,11 +123,11 @@ function disegnaProposte(r) {
       fraseProposta(p),
       daDecidere(p) && p.avvisi.map(testo => el('p.attento', { testo: 'Attenzione: ' + testo })),
       ESITI[p.stato] && el('p.tenue', { testo: ESITI[p.stato] }),
-      nel && daDecidere(p) && el('div.azioni', {}, bottone('Rifiuta', () => decidi(r, [p], false)), bottone('Accetta', () => decidi(r, [p], true))))),
+      nel && daDecidere(p) && el('div.azioni', {}, bottone('Rifiuta', 'chiudi', () => decidi(r, [p], false)), bottone('Accetta', 'spunta', () => decidi(r, [p], true))))),
     r.nota && el('p.errore', { role: 'alert', testo: r.nota }),
     indietro,
-    aperte_.length > 0 && !nel && el('div.azioni', {}, bottone('Rifiuta', () => decidi(r, aperte_, false)), applicaBtn),
-    aperte_.length > 1 && nel && el('div.azioni', {}, bottone('Rifiuta tutte', () => decidi(r, aperte_, false)), bottone('Accetta tutte', () => decidi(r, aperte_, true), '.principale'))].filter(Boolean));
+    aperte_.length > 0 && !nel && el('div.azioni', {}, bottone('Rifiuta', 'chiudi', () => decidi(r, aperte_, false)), applicaBtn),
+    aperte_.length > 1 && nel && el('div.azioni', {}, bottone('Rifiuta tutte', 'chiudi', () => decidi(r, aperte_, false)), bottone('Accetta tutte', 'spunta', () => decidi(r, aperte_, true), '.principale'))].filter(Boolean));
   aggiorna();
   fuocoPerso(indietro || richiesta);
 }
@@ -147,7 +147,7 @@ function fraseProposta(p) {
   if (p.tipo === 'formato') return el('p.frase', { testo: citazione(p.prima) });
   return fraseCambiata(p.passi[0].prima, p.passi[0].tratti);
 }
-// Il paragrafo con il tolto barrato e il nuovo sottolineato. Le parti lunghe che non cambiano si accorciano nel mezzo.
+// Il paragrafo con il tolto barrato e il nuovo evidenziato. Le parti lunghe che non cambiano si accorciano nel mezzo.
 function fraseCambiata(prima, tratti) {
   const pezzi = [];
   const uguale = (t, inizio, fine) => (t.length < 130 ? t : (inizio ? '' : t.slice(0, 50)) + '...' + (fine ? '' : t.slice(-50)));

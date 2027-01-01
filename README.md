@@ -1,6 +1,6 @@
 # desk
 
-App **nautargo** per aprire e modificare nel browser fogli Excel, con abaco, e documenti Word, con stilo. Un assistente propone le modifiche e le mostra prima di applicarle, e si può dettare. I file restano sul dispositivo.
+App **nautargo**, su https://desk.nautargo.com, per aprire e modificare nel browser fogli Excel, con abaco, e documenti Word, con stilo; palco, per le presentazioni, è in arrivo. Un assistente propone le modifiche e le mostra prima di applicarle, e si può dettare. I file restano sul dispositivo.
 
 ```bash
 npm ci

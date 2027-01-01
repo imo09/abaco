@@ -25,10 +25,10 @@ const server = http.createServer((q, r) => {
 await new Promise((ok) => server.listen(0, ok));
 
 // Un nome diverso da localhost e nessun segno di automazione: solo così le statistiche del motore partirebbero.
-export const sito = `http://abaco.test:${server.address().port}`;
+export const sito = `http://desk.test:${server.address().port}`;
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: 'chrome' }),
-  args: ['--host-resolver-rules=MAP abaco.test 127.0.0.1', `--unsafely-treat-insecure-origin-as-secure=${sito}`, '--disable-blink-features=AutomationControlled'],
+  args: ['--host-resolver-rules=MAP desk.test 127.0.0.1', `--unsafely-treat-insecure-origin-as-secure=${sito}`, '--disable-blink-features=AutomationControlled'],
 });
 export const contesto = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 export const esterne = new Set();

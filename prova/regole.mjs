@@ -11,13 +11,18 @@ const PAGINA = leggi('dist/index.html'), CONF = JSON.parse(leggi('app/versione.j
 
 // ---------- contrasti ----------
 const CSS = leggi('app/src/10-stile.css');
-const ruoli = (inizio) => Object.fromEntries([...CSS.slice(CSS.indexOf(`${inizio} {`), CSS.indexOf('}', CSS.indexOf(`${inizio} {`))).matchAll(/--([\w-]+):\s*(#[0-9A-F]{6});/gi)].map((m) => [m[1], m[2]]));
-const TEMI = { chiaro: ruoli(':root'), scuro: ruoli(':root[data-tema="scuro"]') };
-for (const p of ['ottone', 'vinaccia']) { TEMI[`${p} chiaro`] = ruoli(`:root[data-palette="${p}"]`); TEMI[`${p} scuro`] = ruoli(`:root[data-palette="${p}"][data-tema="scuro"]`); }
-const PIANI = ['fondo', 'carta', 'rialzo'];
+const blocco = (selettore, da = 0) => { const i = CSS.indexOf(`\n${selettore} {`, da); assert.ok(i >= 0, selettore); return { i, ruoli: Object.fromEntries([...CSS.slice(i, CSS.indexOf('}', i)).matchAll(/--([\w-]+):\s*(#[0-9A-F]{6});/gi)].map((m) => [m[1], m[2]])) }; };
+const APP = ['desk', 'abaco', 'stilo', 'palco'], TEMI = {}, MARCHI = {};
+for (const a of APP) {
+  const chiaro = blocco(a === 'desk' ? ':root, [data-app="desk"]' : `[data-app="${a}"]`);
+  TEMI[`${a} chiaro`] = chiaro.ruoli;
+  TEMI[`${a} scuro`] = blocco(a === 'desk' ? '[data-tema="scuro"], [data-tema="scuro"] [data-app="desk"]' : `[data-tema="scuro"][data-app="${a}"], [data-tema="scuro"] [data-app="${a}"]`).ruoli;
+  MARCHI[a] = blocco(`[data-app="${a}"]`, a === 'desk' ? 0 : chiaro.i + 1).ruoli;
+}
+const BASE = TEMI['desk chiaro'], PIANI = ['fondo', 'carta', 'rialzo', 'tinta'];
 const COPPIE = [
   ...['testo', 'testo-2', 'accento-testo', 'ok', 'no'].flatMap((r) => PIANI.map((p) => [r, p, 4.5])),
-  ['su-accento', 'accento', 4.5],
+  ['su-accento', 'accento', 4.5], ['su-acceso', 'acceso', 4.5], ['testo', 'dopo', 4.5],
   ...PIANI.map((p) => ['contorno', p, 3]),
 ];
 const luce = (esa) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(esa.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -27,16 +32,25 @@ for (const [tema, r] of Object.entries(TEMI)) {
     assert.deepEqual(COPPIE.filter(([a, b, soglia]) => !(contrasto(r[a], r[b]) >= soglia)).map(([a, b]) => `${a} su ${b}: ${contrasto(r[a], r[b]).toFixed(2)}`), []);
   });
 }
-test('i colori stanno solo nelle palette, con gli stessi ruoli', () => {
-  for (const [tema, r] of Object.entries(TEMI)) assert.deepEqual(Object.keys(r), Object.keys(TEMI.chiaro), tema);
-  for (const m of CSS.matchAll(/var\(--([\w-]+)/g)) assert.ok(m[1] in TEMI.chiaro || m[1] === 'alto', `ruolo non dichiarato: ${m[1]}`);
-  const fuori = CSS.replace(/:root(\[data-[\w-]+="\w+"\])* \{[^}]*\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+test('i marchi si leggono: lettera, seconda lettera e le tre dietro la d', () => {
+  for (const a of APP) {
+    const { tessera, lettera, vivo } = MARCHI[a];
+    assert.ok(contrasto(lettera, tessera) >= 3, `${a}, lettera`);
+    if (a !== 'desk') assert.ok(contrasto(TEMI[`${a} chiaro`].acceso, tessera) >= 3 && contrasto(vivo, MARCHI.desk.tessera) >= 3, `${a}, dietro`);
+  }
+  const icona = leggi('app/icone/icona.svg');
+  for (const c of [MARCHI.desk.tessera, MARCHI.desk.lettera, MARCHI.abaco.vivo, MARCHI.stilo.vivo, MARCHI.palco.vivo]) assert.ok(icona.includes(c), c);
+});
+test('i colori stanno solo nei temi, con gli stessi ruoli', () => {
+  for (const [tema, r] of Object.entries(TEMI)) assert.deepEqual(Object.keys(r), Object.keys(BASE), tema);
+  for (const m of CSS.matchAll(/var\(--([\w-]+)/g)) assert.ok(m[1] in BASE || m[1] in MARCHI.desk || m[1] === 'alto', `ruolo non dichiarato: ${m[1]}`);
+  const fuori = CSS.replace(/^(:root|\[data-)[^{}]*\{\s*--[^}]*\}/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.equal(fuori.match(/#[0-9A-F]{3,8}\b/i), null);
   for (const m of fuori.matchAll(/opacity\s*:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^[01]$/);
   for (const f of SORGENTI.filter((x) => /app\/src\/.*\.js$/.test(x))) assert.equal(leggi(f).match(/#[0-9A-F]{6}\b/i), null, f);
-  assert.deepEqual(leggi('app/src/00-pagina.html').match(/#[0-9A-F]{6}\b/gi), [TEMI.chiaro.fondo]);
+  assert.deepEqual(leggi('app/src/00-pagina.html').match(/#[0-9A-F]{6}\b/gi), [BASE.tinta]);
   const m = JSON.parse(leggi('dist/manifest.webmanifest'));
-  assert.deepEqual([m.background_color, m.theme_color], [TEMI.chiaro.fondo, TEMI.chiaro.fondo]);
+  assert.deepEqual([m.background_color, m.theme_color], [BASE.fondo, BASE.tinta]);
 });
 
 // ---------- testi ----------
@@ -55,7 +69,7 @@ test('la versione viene solo da versione.json e arriva in pagina, manifest e ser
 
 // ---------- sicurezza e pubblicazione ----------
 test('niente dalla rete, salvo gli indirizzi dichiarati', () => {
-  const AMMESSI = /https:\/\/github\.com\/(imo09\/abaco|ranuts\/document|ONLYOFFICE\/sdkjs)'|'https:\/\/(claude\.ai\/new|platform\.claude\.com\/settings\/keys|api\.anthropic\.com\/v1\/messages)'|http:\/\/www\.w3\.org\//g;
+  const AMMESSI = /https:\/\/github\.com\/(imo09\/desk|ranuts\/document|ONLYOFFICE\/sdkjs)'|'https:\/\/(claude\.ai\/new|platform\.claude\.com\/settings\/keys|api\.anthropic\.com\/v1\/messages)'|http:\/\/www\.w3\.org\//g;
   assert.deepEqual(righe(SORGENTI.filter((f) => /^(app\/src|logica)/.test(f)), (r) => /https?:\/\//.test(r.replace(AMMESSI, '').replace("connect-src 'self' https://api.anthropic.com;", ''))), []);
   const csp = PAGINA.match(/Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(csp, /default-src 'none'/);

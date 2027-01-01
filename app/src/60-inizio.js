@@ -8,22 +8,29 @@ let recenti = null;   // l'elenco letto dall'archivio; null finché non è arriv
 function vistaInizio() {
   if (!recenti) aggiornaRecenti();
   return [
-    ...aperte().map(s => el('section.scheda.blocco.riga-aperto', {},
+    ...aperte().map(s => el('section.scheda.blocco.riga-aperto', { 'data-app': PARTI[s.tipo].app }, marchio(PARTI[s.tipo].app),
       el('p', {}, el('b', { testo: s.F.nome }), el('span.tenue', { testo: testoStato(s) })),
       el('a.btn' + (s === attiva ? '.principale' : ''), { href: '#foglio', id: 'torna-' + s.tipo, testo: 'Torna al ' + PARTI[s.tipo].uno, onclick: () => attivaScheda(s) }))),
-    el('section.scheda.blocco.apri', {},
-      el('div.riga', {}, el('button.btn' + (F ? '' : '.principale'), { type: 'button', id: 'apri', testo: 'Apri un file', onclick: scegliFile }),
-        el('button.btn', { type: 'button', id: 'nuovo', testo: 'Foglio nuovo', onclick: () => fileNuovo('foglio') }),
-        el('button.btn', { type: 'button', id: 'nuovo-documento', testo: 'Documento nuovo', onclick: () => fileNuovo('testo') }), info('apertura'))),
-    recenti && sezione('recenti', 'Recenti', recenti.length ? conta(recenti.length, 'file', 'file') : 'nessuno',
+    el('div.app-elenco', {}, Object.entries(PARTI).map(([tipo, { app, uno, apre }]) => schedaApp(app, apre,
+      el('button.btn.principale', { type: 'button', id: 'apri-' + tipo, icona: 'apri', title: 'Apri un ' + uno, 'aria-label': 'Apri un ' + uno, onclick: () => scegliFile(tipo) }, el('span', { testo: 'Apri' })),
+      el('button.btn', { type: 'button', id: 'nuovo-' + tipo, icona: 'nuovo', title: 'Nuovo ' + uno, 'aria-label': 'Nuovo ' + uno, onclick: () => fileNuovo(tipo) }, el('span', { testo: 'Nuovo' })))),
+      schedaApp(ARRIVO.app, ARRIVO.apre)),
+    recenti && sezione('recenti', 'recenti', 'Recenti', recenti.length ? conta(recenti.length, 'file', 'file') : 'nessuno',
       recenti.length > 0 && el('ul.elenco', {}, recenti.slice(0, tuttiRecenti ? recenti.length : PRIMI_RECENTI).map(v => el('li', {},
-        el('button.recente', { type: 'button', onclick: () => apriRecente(v) }, marchio(tipoDi(v.nome)), el('span.recente-testo', {}, el('b', { testo: v.nome }), el('span.tenue', { testo: v.intervento + ' ' + momento(v.quando) }))),
-        v.cambiato && el('button.btn.piatto', { type: 'button', 'aria-label': 'Scarica l\'originale di ' + v.nome, testo: 'Originale', onclick: () => scaricaOriginale(v) }),
-        el('button.bi', { type: 'button', 'aria-label': 'Togli ' + v.nome + ' dai Recenti', onclick: () => togliRecente(v) }, icona('cestino'))))),
+        el('button.recente', { type: 'button', onclick: () => apriRecente(v) }, marchio(PARTI[tipoDi(v.nome)].app), el('span.recente-testo', {}, el('b', { testo: v.nome }), el('span.tenue', { testo: v.intervento + ' ' + momento(v.quando) }))),
+        v.cambiato && el('button.bi', { type: 'button', title: 'Scarica l\'originale', 'aria-label': 'Scarica l\'originale di ' + v.nome, icona: 'scarica', onclick: () => scaricaOriginale(v) }),
+        el('button.bi', { type: 'button', title: 'Togli dai Recenti', 'aria-label': 'Togli ' + v.nome + ' dai Recenti', icona: 'cestino', onclick: () => togliRecente(v) })))),
       el('div.riga', {}, !recenti.length && el('span.tenue', { testo: 'Qui compaiono i file che apri.' }),
         !tuttiRecenti && recenti.length > PRIMI_RECENTI && el('button.btn.piatto', { type: 'button', testo: 'Altri ' + (recenti.length - PRIMI_RECENTI), onclick: () => { tuttiRecenti = true; disegna(); } }),
-        el('span.cresce'), info('recenti')))
+        el('span.cresce'), info('recenti'))),
+    el('div.riga.tenue', {}, 'I file restano su questo dispositivo. Puoi anche trascinarli qui.', info('apertura'))
   ];
+}
+// La scheda di un'app: marchio, nome, che cosa apre e i suoi comandi. Senza comandi è in arrivo.
+function schedaApp(app, apre, ...comandi) {
+  return el('section.app' + (comandi.length ? '' : '.in-arrivo'), { 'data-app': app }, marchio(app),
+    el('div.app-nome', {}, el('h2', { testo: app }), el('p.tenue', { testo: apre })),
+    el('div.azioni', {}, comandi.length ? comandi : el('span.tenue', { testo: 'In arrivo', icona: 'recenti' })));
 }
 
 async function aggiornaRecenti() {
@@ -34,16 +41,17 @@ async function aggiornaRecenti() {
 
 // ---------- aprire ----------
 
-// scegliFile(): dove il browser lo permette si tiene l'aggancio al file, così Salva scrive su quello; altrove si legge soltanto
-async function scegliFile() {
+// scegliFile('testo'): propone i file di quell'app; se ne arriva uno dell'altra si apre lo stesso, al suo posto. Dove il browser lo permette si tiene l'aggancio al file, così Salva scrive su quello; altrove si legge soltanto
+async function scegliFile(tipo) {
+  const { apre, formati } = PARTI[tipo];
   if (window.showOpenFilePicker) {
     let handle;
-    try { [handle] = await showOpenFilePicker({ types: [{ description: 'Fogli e documenti', accept: { 'application/octet-stream': FORMATI } }] }); }
+    try { [handle] = await showOpenFilePicker({ types: [{ description: apre, accept: { 'application/octet-stream': formati } }] }); }
     catch (e) { if (e.name !== 'AbortError') avviso('Il browser non apre il file: ' + e.message, { durata: 6 }); return; }
     apriHandle(handle).catch(illeggibile);
     return;
   }
-  const scelta = el('input', { type: 'file', id: 'scelta-file', hidden: true, accept: FORMATI.join(','), onchange: () => { scelta.remove(); if (scelta.files[0]) apriFile(scelta.files[0]); } });
+  const scelta = el('input', { type: 'file', id: 'scelta-file', hidden: true, accept: formati.join(','), onchange: () => { scelta.remove(); if (scelta.files[0]) apriFile(scelta.files[0]); } });
   document.body.append(scelta);
   scelta.click();
 }

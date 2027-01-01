@@ -2,10 +2,10 @@
 
 const MASSIMO = { foglio: 1, testo: 1 };
 const PARTI = {
-  foglio: { app: 'abaco', uno: 'foglio', formati: ['.xlsx', '.xlsm', '.xls', '.csv'], salva: '.xlsx', programma: 'Excel', descrizione: 'Foglio di calcolo' },
-  testo: { app: 'stilo', uno: 'documento', formati: ['.docx', '.docm', '.doc', '.rtf', '.txt'], salva: '.docx', programma: 'Word', descrizione: 'Documento' }
+  foglio: { app: 'abaco', uno: 'foglio', formati: ['.xlsx', '.xlsm', '.xls', '.csv'], salva: '.xlsx', programma: 'Excel', descrizione: 'Foglio di calcolo', apre: 'Fogli di calcolo' },
+  testo: { app: 'stilo', uno: 'documento', formati: ['.docx', '.docm', '.doc', '.rtf', '.txt'], salva: '.docx', programma: 'Word', descrizione: 'Documento', apre: 'Documenti di testo' }
 };
-const FORMATI = Object.values(PARTI).flatMap(p => p.formati);
+const ARRIVO = { app: 'palco', apre: 'Presentazioni' };   // non apre ancora nulla: ha la sua scheda in Inizio
 const estensione = nome => (/\.[^.]+$/.exec(nome) || [''])[0].toLowerCase();
 const tipoDi = nome => Object.keys(PARTI).find(t => PARTI[t].formati.includes(estensione(nome)));
 
@@ -134,10 +134,10 @@ function preparaDivisorio() {
 }
 addEventListener('resize', () => mostraStato());
 
-// La riga delle schede compare solo con più di un file aperto: con uno solo abaco resta com'era.
+// La riga delle schede compare solo con più di un file aperto: con uno solo basta la barra.
 function mostraSchede() {
   const tante = percorso()[0] === 'foglio' && aperte().length > 1;
   document.getElementById('schede').replaceChildren(...(tante ? aperte().map(s =>
     el('button.linguetta', { type: 'button', 'aria-current': s === attiva ? 'true' : false, onclick: () => attivaScheda(s) },
-      marchio(s.tipo), el('b', { testo: PARTI[s.tipo].app }), el('span', { testo: s.F.nome }), s.F.modificato && el('span.da-salvare', { role: 'img', 'aria-label': 'da salvare' }))) : []));
+      marchio(PARTI[s.tipo].app), el('b', { testo: PARTI[s.tipo].app }), el('span', { testo: s.F.nome }), s.F.modificato && el('span.da-salvare', { role: 'img', 'aria-label': 'da salvare' }))) : []));
 }

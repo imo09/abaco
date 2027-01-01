@@ -19,7 +19,7 @@ esito(await avvio() === 'niente', 'alla ricarica non torna');
 await pagina.click('#ingranaggio');
 await pagina.click('#avvio-tocco');
 await daCapo();
-await pagina.waitForTimeout(2200);
+await pagina.waitForTimeout(3000);
 esito(await avvio() === 'tocco', 'a tocco: resta finché non si tocca');
 await pagina.keyboard.press('Enter');
 await pagina.waitForFunction(() => !document.documentElement.dataset.avvio);
@@ -33,7 +33,7 @@ await pagina.click('[data-i=apertura]');
 await pagina.click('text=Approfondisci');
 esito(await pagina.waitForSelector('#guida-apertura[open]').then(() => true, () => false), 'dalla "i" si arriva alla voce giusta della Guida');
 await pagina.goBack();
-esito(await pagina.waitForSelector('#apri').then(() => true, () => false), 'Indietro torna alla schermata di prima');
+esito(await pagina.waitForSelector('#apri-foglio').then(() => true, () => false), 'Indietro torna alla schermata di prima');
 
 // ---------- temi ----------
 await pagina.click('#ingranaggio');
@@ -44,13 +44,21 @@ await pagina.click('#tema-auto');
 await pagina.emulateMedia({ colorScheme: 'light' });
 esito(await pagina.waitForFunction(() => document.documentElement.dataset.tema === 'chiaro').then(() => true, () => false), 'automatico segue il sistema');
 
-const fondo = () => pagina.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const fondi = [];
-for (const p of ['ottone', 'vinaccia', 'bosco']) { await pagina.click(`#palette-${p}`); fondi.push(await fondo()); await foto(`palette-${p}`); }
-esito(new Set(fondi).size === 3, `tre palette fra cui scegliere: ${fondi.join(' ')}`);
-await pagina.click('#palette-vinaccia');
-await pagina.reload();
-esito(await fondo() === fondi[1] && await pagina.evaluate(() => document.querySelector('meta[name="theme-color"]').content.toUpperCase() === getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim().toUpperCase()), 'la palette scelta resta dopo la ricarica, barra di sistema compresa');
+// ---------- app: tre schede in Inizio, e i colori dell'app in vista ----------
+await pagina.goto(`${sito}/#`);
+await pagina.waitForSelector('.app');
+const tessere = await pagina.locator('.app').evaluateAll((t) => t.map((x) => [x.dataset.app, getComputedStyle(x).backgroundColor, x.querySelectorAll('button').length]));
+esito(tessere.map(([a, , n]) => a + n).join(' ') === 'abaco2 stilo2 palco0' && new Set(tessere.map((x) => x[1])).size === 3, 'Inizio: abaco e stilo con i loro comandi, palco in arrivo, ognuno con il suo colore');
+await foto('inizio');
+await pagina.click('#nuovo-foglio');
+await pagina.waitForFunction(() => M && F && !occupato, null, { timeout: 60000 });
+const veste = () => pagina.evaluate(() => { const ruolo = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return [document.documentElement.dataset.app, document.querySelector('#marca svg').dataset.app, ruolo('--accento'), document.querySelector('meta[name="theme-color"]').content === ruolo('--tinta')]; });
+const dentro = await veste();
+await foto('foglio');
+await pagina.click('#chiudi-file');
+await pagina.waitForSelector('#apri-foglio');
+const fuori = await veste();
+esito(dentro[0] === 'abaco' && dentro[1] === 'abaco' && fuori[0] === 'desk' && fuori[1] === 'desk' && dentro[2] !== fuori[2] && dentro[3] && fuori[3], `barra, marchio e barra di sistema seguono l'app del file: ${dentro[2]}, poi ${fuori[2]}`);
 
 // ---------- misure: niente scorrimento laterale, bersagli di almeno 44 px ----------
 await pagina.goto(`${sito}/#`);
@@ -87,7 +95,7 @@ for (const [larga, alta] of [[320, 568], [360, 740], [390, 844], [1280, 720]]) {
 // ---------- versione nuova ----------
 await pagina.evaluate(() => { F.modificato = false; F = null; location.hash = ''; });
 for (const f of ['index.html', 'sw.js']) cambiati[f === 'index.html' ? '/' : `/${f}`] = fs.readFileSync(`dist/${f}`, 'utf8').replaceAll(VERSIONE, '9.9.9');
-cambiati['/sw.js'] = cambiati['/sw.js'].replace(/(abaco-9\.9\.9-)\w+/, '$1nuova');
+cambiati['/sw.js'] = cambiati['/sw.js'].replace(/(desk-9\.9\.9-)\w+/, '$1nuova');
 await pagina.waitForFunction(() => navigator.serviceWorker.controller);
 await pagina.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
 esito(await pagina.waitForSelector('.avviso >> text=Aggiorna').then(() => true, () => false), 'una versione nuova si annuncia, con il pulsante');

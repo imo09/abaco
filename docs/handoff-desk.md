@@ -1,6 +1,6 @@
 # desk - handoff identità della suite e prova del motore
 
-01/01/2027. Linee guida seguite: fabbrica 0.5. Sessione di sola proposta: nessuna modifica al codice.
+01/01/2027. Linee guida seguite: fabbrica 0.5. Sessione di sola proposta: nessuna modifica al codice. Le scelte sono arrivate dopo: `handoff-identita.md`.
 
 ## Stato
 

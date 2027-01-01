@@ -127,17 +127,17 @@ async function correggi(s, d) {
   const { tolti, messi } = L.numeriCambiati(frase, nuova, ''), strani = [...new Set([...tolti, ...messi, ...L.nomiCambiati(frase, nuova)])];
   const nodo = el('div.voce'), chi = P.nelTesto ? 'dettato-' + ++quantiDettati : '';
   const mostra = (testo, ...azioni) => { nodo.replaceChildren(...[el('p.tenue', { testo }), d.detto.map((t, i) => fraseCambiata(t.trim(), L.confronta(t.trim(), nuovi[i].trim()))), el('div.azioni', {}, azioni)].flat()); if (s === attiva) nodo.scrollIntoView({ block: 'nearest' }); };
-  const bottone = (testo, fai) => el('button.btn', { type: 'button', testo, onclick: fai });
+  const bottone = (testo, segno, fai) => el('button.btn', { type: 'button', testo, icona: segno, onclick: fai });
   const entra = async () => {
     if (!viva(s, d) || !await cambiaFrase(s, d, nuovi, chi)) { mostra('Dettato: la frase è cambiata nel frattempo, la correzione non si applica.'); return; }
-    if (!chi) { mostra('Dettato, corretto:', bottone('Com\'era detto', async () => mostra(viva(s, d) && await cambiaFrase(s, d, d.detto) ? 'Dettato: riportato com\'era.' : 'Dettato: la frase è cambiata, non posso riportarla.'))); return; }
+    if (!chi) { mostra('Dettato, corretto:', bottone('Com\'era detto', 'annulla', async () => mostra(viva(s, d) && await cambiaFrase(s, d, d.detto) ? 'Dettato: riportato com\'era.' : 'Dettato: la frase è cambiata, non posso riportarla.'))); return; }
     const decidiFrase = async si => { await decidiNelTesto(s, si, [chi]); if (!si) d.pezzi = d.pezzi.map((x, i) => ({ ...x, testo: d.detto[i] })); mostra(si ? 'Dettato: correzione accettata.' : 'Dettato: riportato com\'era.'); };
-    mostra('Dettato, corretto nel testo:', bottone('Com\'era detto', () => decidiFrase(false)), bottone('Accetta', () => decidiFrase(true)));
+    mostra('Dettato, corretto nel testo:', bottone('Com\'era detto', 'annulla', () => decidiFrase(false)), bottone('Accetta', 'spunta', () => decidiFrase(true)));
   };
   s.storico.append(nodo);
   if (!strani.length) { await entra(); return; }
   const fatto = fai => () => { if (ascolto) { ascolto.domande = Math.max(0, ascolto.domande - 1); disegnaAscolto(); } return fai(); };
-  mostra('Dettato: la correzione cambierebbe numeri o nomi (' + strani.join(', ') + '). La applico?', bottone('Lascia com\'è', fatto(() => mostra('Dettato: lasciato com\'era.'))), bottone('Applica', fatto(entra)));
+  mostra('Dettato: la correzione cambierebbe numeri o nomi (' + strani.join(', ') + '). La applico?', bottone('Lascia com\'è', 'chiudi', fatto(() => mostra('Dettato: lasciato com\'era.'))), bottone('Applica', 'spunta', fatto(entra)));
   if (ascolto) { ascolto.domande++; disegnaAscolto(); }
 }
 
@@ -152,7 +152,7 @@ function disegnaAscolto() {
     segmenti('modo', 'Che cosa diventa la voce', [['testo', 'Testo'], ['istruzione', 'Istruzione']].filter(([v]) => libero || v === 'istruzione'), modo, v => { a.forzato = v; disegnaAscolto(); }),
     el('p.parole' + (a.parole ? '' : '.tenue'), { testo: a.parole || (a.finendo ? 'Chiudo...' : modo === 'testo' ? 'Parla: il testo entra dov\'è il cursore.' : 'Parla: dimmi che cosa fare.') }),
     a.domande > 0 && !assistenteAperto && el('button.btn', { type: 'button', testo: a.domande + ' da decidere', onclick: () => mostraAssistente(false) }),
-    el('button.btn', { type: 'button', id: 'ferma-voce', testo: 'Ferma', onclick: fermaVoce })].filter(Boolean));
+    el('button.btn', { type: 'button', id: 'ferma-voce', testo: 'Ferma', icona: 'ferma', onclick: fermaVoce })].filter(Boolean));
   if (fuoco && document.getElementById(fuoco)) document.getElementById(fuoco).focus();
 }
 

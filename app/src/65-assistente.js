@@ -31,9 +31,9 @@ function creaPannello() {
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chiediAssistente(); } } });
   piede = el('div.azioni');
   senzaChiave = el('div.riga', {}, el('span.cresce', { testo: 'Con una chiave API risponde direttamente qui.' }),
-    el('button.btn', { type: 'button', id: 'metti-chiave', testo: 'Inserisci la chiave', onclick: vaiAllaChiave }));
+    el('button.btn', { type: 'button', id: 'metti-chiave', testo: 'Inserisci la chiave', icona: 'chiave', onclick: vaiAllaChiave }));
   pannello = el('aside', { id: 'pannello', 'aria-label': 'Assistente', hidden: true },
-    el('div.pannello-testa', {}, el('h2', { testo: 'Assistente IA' }), info('assistente'), suFile,
+    el('div.pannello-testa', {}, icona('assistente'), el('h2', { testo: 'Assistente IA' }), info('assistente'), suFile,
       el('button.bi', { type: 'button', 'aria-label': 'Chiudi l\'assistente', onclick: mostraAssistente }, icona('chiudi'))),
     rigaNelTesto, storico, el('div.pannello-piede', {}, el('div.ambito', {}, selezione, senzaSelezione), richiesta, piede));
   pannello.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoAperta) mostraAssistente(); });
@@ -97,9 +97,9 @@ function piedeAssistente() {
   if (!pannello) return;
   senzaChiave.hidden = !!chiaveClaude();
   const microfonoQui = Voce && el('button.bi.microfono', { type: 'button', 'aria-label': 'Detta la richiesta', title: 'Microfono (F8)', 'aria-pressed': String(!!ascolto), onclick: () => { if (!ascolto) { posto = 'richiesta'; } microfono(); } }, icona('voce'));
-  const bottone = (testo, fai, principale) => el('button.btn' + (principale ? '.principale' : ''), { type: 'button', testo, onclick: fai });
-  piede.replaceChildren(...(inCorso ? [el('span.tenue.cresce', { testo: 'Claude sta leggendo...' }), bottone('Interrompi', () => attiva.inCorso.abort())]
-    : [microfonoQui, bottone('Vedi cosa parte', vediCosaParte), bottone(chiaveClaude() ? 'Chiedi' : 'Copia per Claude', chiediAssistente, true)].filter(Boolean)));
+  const bottone = (testo, segno, fai, tipo = '') => el('button.btn' + tipo, { type: 'button', testo, icona: segno, onclick: fai });
+  piede.replaceChildren(...(inCorso ? [el('span.tenue.cresce', { testo: 'Claude sta leggendo...' }), bottone('Interrompi', 'ferma', () => attiva.inCorso.abort())]
+    : [microfonoQui, bottone('Cosa parte', 'occhio', vediCosaParte), bottone(chiaveClaude() ? 'Chiedi' : 'Copia per Claude', chiaveClaude() ? 'invia' : 'copia', chiediAssistente, '.acceso')].filter(Boolean)));
 }
 function voce(s, ...contenuto) {
   const nodo = el('div.voce', {}, contenuto);
@@ -128,7 +128,7 @@ async function vediCosaParte() {
   const f = finestra('Cosa parte', el('h2', { testo: 'Cosa parte' }),
     el('p.tenue', { testo: 'Tutto e solo questo testo: istruzioni, mappa del file e richiesta. ' + conta(testo.length, 'carattere', 'caratteri') + '.' }), visti && visti.fuori && el('p', { testo: visti.fuori }),
     el('pre.cosa-parte', { tabindex: '0', testo }),
-    el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Copia', onclick: async () => avviso(await copia(testo) ? 'Copiato' : 'Il browser non lascia copiare: seleziona il testo a mano') }),
+    el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Copia', icona: 'copia', onclick: async () => avviso(await copia(testo) ? 'Copiato' : 'Il browser non lascia copiare: seleziona il testo a mano') }),
       el('button.btn.principale', { type: 'button', testo: 'Chiudi', onclick: () => f.close() })));
   f.classList.add('larga');
 }
@@ -170,7 +170,7 @@ function incolla(s, invio) {
   };
   const nodo = voce(s, el('p', {}, 'Testo copiato. Incollalo in una ', el('a', { href: 'https://claude.ai/new', target: '_blank', rel: 'noopener', testo: 'chat di Claude' }), ', poi riporta qui la sua risposta.'),
     casella, errore, el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Lascia stare', onclick: () => nodo.remove() }),
-      el('button.btn.principale', { type: 'button', testo: 'Leggi la risposta', onclick: leggi })));
+      el('button.btn.principale', { type: 'button', testo: 'Leggi la risposta', icona: 'spunta', onclick: leggi })));
 }
 
 // ---------- anteprima ----------
@@ -203,7 +203,7 @@ async function anteprima(nodo, operazioni, s) {
       catch (e) { errore.textContent = 'Non applicato: ' + e.message + '.'; return; }
       const m = s.M, punto = m.AscCommon.History.Index;   // questo Annulla riporta indietro solo questo passo: se dopo si è fatto altro, resta quello in barra
       const fogli = [...new Set(celle.map(c => c.foglio))].join(', ');
-      const indietro = el('button.btn.annulla-qui', { type: 'button', testo: 'Annulla', onclick: () => {
+      const indietro = el('button.btn.annulla-qui', { type: 'button', testo: 'Annulla', icona: 'annulla', onclick: () => {
         if (s.occupato) return;
         if (s.M !== m || m.AscCommon.History.Index !== punto) { chiudi('Applicato. Dopo hai fatto altro: per tornare indietro usa Annulla in alto.'); return; }
         annulla(s);
@@ -212,14 +212,14 @@ async function anteprima(nodo, operazioni, s) {
       quadro.replaceChildren(el('p.tenue', { testo: 'Applicato: ' + conta(celle.length, 'cella cambiata', 'celle cambiate') + ' in ' + fogli + '.' }), indietro);
       fuocoPerso(indietro);
     } });
-    const aggiorna = () => { const n = quanteCelle(); applicaBtn.disabled = !n; applicaBtn.textContent = 'Applica ' + conta(n, 'cella', 'celle'); };
+    const aggiorna = () => { const n = quanteCelle(); applicaBtn.disabled = !n; applicaBtn.replaceChildren(icona('spunta'), 'Applica ' + conta(n, 'cella', 'celle')); };
     const errore = el('p.errore', { role: 'alert' });
     quadro.replaceChildren(...[nota && el('p.attento', { testo: nota }),
       buone.length > 0 && el('table', {}, el('thead', {}, el('tr', {}, ['Cella', 'Prima', 'Dopo'].map(testo => el('th', { scope: 'col', testo })))),
         buone.map(b => gruppo(l, b, acceso => { acceso ? scelte.add(b) : scelte.delete(b); aggiorna(); }))),
       scartate.length > 0 && el('div', {}, el('p.attento', { testo: scartate.length === 1 ? 'Una proposta scartata:' : scartate.length + ' proposte scartate:' }), el('ul.scartate', {}, scartate.map(testo => el('li', { testo })))),
       buone.length > 0 && errore,
-      buone.length > 0 && el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Rifiuta', onclick: () => chiudi('Rifiutato: il foglio non è cambiato.') }), applicaBtn)].filter(Boolean));
+      buone.length > 0 && el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Rifiuta', icona: 'chiudi', onclick: () => chiudi('Rifiutato: il foglio non è cambiato.') }), applicaBtn)].filter(Boolean));
     aggiorna();
   };
   mostra(guarda());

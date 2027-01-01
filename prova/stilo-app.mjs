@@ -7,7 +7,7 @@ const CHIAVE = 'sk-ant-prova-0123456789', guasti = [];
 const prepara = async (p) => {
   p.setDefaultTimeout(Number(process.env.ATTESA) || 20000);
   p.on('pageerror', (e) => guasti.push(e.stack));
-  await p.addInitScript(() => { try { sessionStorage.setItem('abaco-visto', '1'); } catch { /* cornice */ } });
+  await p.addInitScript(() => { try { sessionStorage.setItem('desk-visto', '1'); } catch { /* cornice */ } });
 };
 process.on('exit', () => guasti.length && console.log('guasti:', guasti.join(' | ')));
 const aperto = (p, nome) => p.waitForFunction((n) => F && F.nome === n && M && !occupato, nome);
@@ -51,20 +51,20 @@ const chiedi = async (domanda, messaggio, operazioni) => {
 
 await prepara(pagina);
 await pagina.goto(sito);
-await pagina.evaluate((k) => localStorage.setItem('abaco-chiave', k), CHIAVE);
+await pagina.evaluate((k) => localStorage.setItem('desk-chiave', k), CHIAVE);
 await pagina.reload();
 esito(await pagina.title() === 'desk' && await pagina.evaluate(() => chiaveClaude()) === CHIAVE, 'a schermo il nome è desk, e la chiave salvata con il nome di prima c\'è ancora');
 
 // ---------- documento nuovo, menu, PDF ----------
-await pagina.click('#nuovo-documento');
+await pagina.click('#nuovo-testo');
 await aperto(pagina, 'Documento nuovo.docx');
 esito(await pagina.evaluate(async () => (await logica()).documento(M, 'x').stili.length) >= 6, 'Documento nuovo si apre, con i suoi stili');
-await altro('chiudi');
+await pagina.click('#chiudi-file');
 await pagina.waitForFunction(() => !F && location.hash === '');
 esito(await pagina.locator('.cornice').count() === 0, 'Chiudi il documento torna all\'Inizio e spegne la cornice');
 await apri(pagina, 'documento-ricco.docx');
 await pagina.click('#altro');
-esito(JSON.stringify(await pagina.locator('.menu button').allTextContents()) === JSON.stringify(['Esporta in PDF', 'Sposta in un\'altra finestra', 'Chiudi il documento']), 'menu Altro su schermo largo');
+esito(JSON.stringify(await pagina.locator('.menu button').allTextContents()) === JSON.stringify(['Esporta in PDF', 'Sposta in un\'altra finestra']), 'menu Altro su schermo largo: Chiudi sta in barra');
 await foto('menu');
 const [pdf] = await Promise.all([pagina.waitForEvent('download'), pagina.click('#menu-pdf')]);
 esito(pdf.suggestedFilename() === 'documento-ricco.pdf' && fs.readFileSync(await pdf.path()).subarray(0, 5).toString() === '%PDF-', 'Esporta in PDF scarica un PDF');
@@ -150,7 +150,7 @@ await pagina.click('#documenti > summary');
 await pagina.fill('input[name=firma]', 'Ufficio tecnico');
 await pagina.press('input[name=firma]', 'Tab');
 await pagina.waitForFunction(() => M.Asc.editor.DocInfo.get_UserInfo().get_FullName() === 'Ufficio tecnico');
-esito(await pagina.evaluate(() => JSON.parse(localStorage.getItem('abaco-preferenze')).firma) === 'Ufficio tecnico', 'il nome si cambia nelle Impostazioni, vale subito e si ricorda');
+esito(await pagina.evaluate(() => JSON.parse(localStorage.getItem('desk-preferenze')).firma) === 'Ufficio tecnico', 'il nome si cambia nelle Impostazioni, vale subito e si ricorda');
 
 // ---------- due finestre ----------
 await pagina.evaluate(() => { location.hash = '#foglio'; });

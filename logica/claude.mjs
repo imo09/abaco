@@ -78,7 +78,7 @@ async function chiama(chiave, corpo, segnale, rete) {
 }
 const soloTesto = (dati) => (dati.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
 
-// chiediClaude({ chiave, testo, segnale, strumento }) -> { messaggio, operazioni }. "testo" è quello di testoPerClaude o di testoPerDocumento: lo stesso che si vede con "Vedi cosa parte".
+// chiediClaude({ chiave, testo, segnale, strumento }) -> { messaggio, operazioni }. "testo" è quello di testoPerClaude o di testoPerDocumento: lo stesso che si vede con "Cosa parte".
 export async function chiediClaude({ chiave, testo, segnale, strumento = STRUMENTO, rete = fetch }) {
   // Il modello non ammette di imporre lo strumento: con "auto" può anche rispondere a testo, che si legge come nella via senza chiave.
   const dati = await chiama(chiave, { model: MODELLO, max_tokens: 16000, output_config: { effort: 'medium' }, tools: [strumento], tool_choice: { type: 'auto' }, messages: [{ role: 'user', content: testo }] }, segnale, rete);

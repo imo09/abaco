@@ -1,4 +1,4 @@
-// Funzioni interne del motore usate da abaco: non sono garantite fra una versione e l'altra. In più: nessuna chiamata verso l'esterno.
+// Funzioni interne del motore usate da desk: non sono garantite fra una versione e l'altra. In più: nessuna chiamata verso l'esterno.
 import { chiudi, esito, esterne, pagina, sito } from './sito.mjs';
 
 await pagina.goto(sito);
