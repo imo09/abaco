@@ -1,9 +1,8 @@
-// Prove dell'editor di testi nel motore di abaco. Da copiare in prova/ di abaco, dopo "npm run motore".
-// Uso: python3 prova/genera-documento.py /tmp/doc && DOC=/tmp/doc node prova/stilo-motore.mjs   (CHROMIUM=... per un browser diverso da Chrome)
+// Prove dell'editor di testi nel motore di abaco, senza passare dall'app. I documenti vengono da prova/genera-documento.py.
 import fs from 'node:fs';
 import { chiudi, esito, esterne, pagina, sito } from './sito.mjs';
 
-const byte = (f) => [...fs.readFileSync(f)], FOGLIO = byte('prova/file/prova-1-ricco.xlsx'), TESTO = byte(`${process.env.DOC}/ricco.docx`), LUNGO = byte(`${process.env.DOC}/lungo.docx`);
+const byte = (f) => [...fs.readFileSync(f)], FOGLIO = byte('prova/file/prova-1-ricco.xlsx'), TESTO = byte('prova/file/documento-ricco.docx'), LUNGO = byte('prova/file/documento-lungo.docx');
 await pagina.goto(`${sito}/vuota`);
 await pagina.waitForFunction(() => document.getElementById('stato').textContent === 'Motore pronto', null, { timeout: 60000 });
 

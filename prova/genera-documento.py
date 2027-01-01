@@ -3,6 +3,8 @@ import docx, io, sys, struct, zlib
 from docx.shared import Pt, Cm, RGBColor
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn, nsdecls
+from docx.opc.part import Part
+from docx.opc.packuri import PackURI
 def png():
     w=h=60; raw=b''.join(b'\0'+bytes([40,110,90])*w for _ in range(h))
     c=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
@@ -40,6 +42,26 @@ def crea(nome, sezioni):
     p._p.append(parse_xml(f'<w:del {nsdecls("w")} w:id="902" w:author="Mario Rossi" w:date="2026-12-01T10:00:00Z"><w:r><w:delText xml:space="preserve"> entro aprile</w:delText></w:r></w:del>'))
     d.element.body.insert(len(d.element.body)-1, parse_xml(f'<w:sdt {nsdecls("w")}><w:sdtPr><w:alias w:val="Cliente"/><w:tag w:val="cliente"/><w:text/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Cliente Esempio Srl</w:t></w:r></w:p></w:sdtContent></w:sdt>'))
     d.save(nome)
+# Nota, collegamento, a capo, tabulazione, revisioni di altri, campo modulo in riga, formula, emoji
+def difficile(nome):
+    d=docx.Document()
+    d.add_heading('Casi difficili',1)
+    p=d.add_paragraph('Con nota a piè'); p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:footnoteReference w:id="2"/></w:r>')); p.add_run(' e testo dopo.')
+    fn=f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes {nsdecls("w")}><w:footnote w:type="separator" w:id="0"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="1"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> Testo della nota 30 giorni.</w:t></w:r></w:p></w:footnote></w:footnotes>'''
+    part=Part(PackURI('/word/footnotes.xml'),'application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml',fn.encode(),d.part.package)
+    d.part.relate_to(part,'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes')
+    p=d.add_paragraph('Vedi il '); rid=d.part.relate_to('https://example.com','http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink',is_external=True)
+    p._p.append(parse_xml(f'<w:hyperlink {nsdecls("w","r")} r:id="{rid}"><w:r><w:t>sito della ditta</w:t></w:r></w:hyperlink>')); p.add_run(' per i dettagli.')
+    p=d.add_paragraph('Prima riga'); p.add_run().add_break(); p.add_run('seconda riga\tcon tabulazione')
+    p=d.add_paragraph('Importo '); p._p.append(parse_xml(f'<w:ins {nsdecls("w")} w:id="5" w:author="Mario Rossi" w:date="2026-12-01T10:00:00Z"><w:r><w:t xml:space="preserve">di 500 euro </w:t></w:r></w:ins>')); p._p.append(parse_xml(f'<w:del {nsdecls("w")} w:id="6" w:author="Mario Rossi" w:date="2026-12-01T10:00:00Z"><w:r><w:delText xml:space="preserve">di 400 euro </w:delText></w:r></w:del>')); p.add_run('netti.')
+    p=d.add_paragraph(); p._p.append(parse_xml(f'<w:sdt {nsdecls("w")}><w:sdtPr><w:alias w:val="Nome"/><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>Cliente in linea</w:t></w:r></w:sdtContent></w:sdt>')); p.add_run(' dopo il campo modulo')
+    p=d.add_paragraph('Formula: '); p._p.append(parse_xml('<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>a+b</m:t></m:r></m:oMath>'))
+    d.add_paragraph('Emoji 😀 e trattino unificatore\u00a0fisso e\u2011ok')
+    d.add_paragraph('')
+    t=d.add_table(rows=1,cols=2); t.rows[0].cells[0].text='A'; t.rows[0].cells[1].text='B'
+    d.add_paragraph('Ultimo paragrafo.')
+    d.save(nome)
 cartella = sys.argv[1] if len(sys.argv) > 1 else '.'
-crea(f'{cartella}/ricco.docx', 3)
-crea(f'{cartella}/lungo.docx', 300)
+crea(f'{cartella}/documento-ricco.docx', 3)
+crea(f'{cartella}/documento-lungo.docx', 300)
+difficile(f'{cartella}/documento-difficile.docx')
