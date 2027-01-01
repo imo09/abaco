@@ -266,7 +266,6 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 .lettera { fill: var(--lettera); }
 .dietro { fill: var(--acceso); }
 .vivo { fill: var(--vivo); }
-[data-tema="scuro"] .marchio[data-app="desk"] { box-shadow: inset 0 0 0 1.5px var(--contorno); }   /* sul fondo scuro la tessera nera si perderebbe */
 
 /* il menu Altro: sotto la barra, a destra */
 .menu { margin: calc(68px + env(safe-area-inset-top, 0px)) 8px auto auto; width: 290px; }

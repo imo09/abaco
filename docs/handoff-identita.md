@@ -1,6 +1,6 @@
 # desk - handoff identità Sovrastampa e passaggio a desk.nautargo.com
 
-01/01/2027, versione 0.4.0. Fabbrica 0.5. Nessuna funzione nuova: cambiano marchi, colori, icone, avvio e indirizzo.
+01/01/2027, versione 0.4.1. Fabbrica 0.5. Nessuna funzione nuova: cambiano marchi, colori, icone, avvio e indirizzo.
 
 ## Stato
 
@@ -42,7 +42,7 @@
 10. **Inizio**: una scheda per app, con Apri e Nuovo. Apri propone solo i file di quell'app.
 11. **Barra**: Salva e Assistente con icona e nome, gli altri con la sola icona e il nome al passaggio del mouse. Chiudi è in barra; su schermo stretto resta nel menu Altro.
 12. **Prima e dopo**: il prima sta sul colore dell'app, il dopo su quello dell'assistente. Nelle frasi il tolto resta barrato e il nuovo è evidenziato oltre che sottolineato.
-13. **Avvio**: 2,20 secondi. abaco, stilo e palco si uniscono, la p gira di 180 gradi e diventa la d. Con "riduci movimento" la schermata a tempo non compare e quella a tocco mostra la sola d.
+13. **Avvio**: 2,20 secondi. abaco, stilo e palco si uniscono, la p gira di 180 gradi e diventa la d. Con "riduci movimento" la schermata a tempo non compare e quella a tocco mostra la sola d. I marchi non hanno contorno, nemmeno sul fondo scuro (0.4.1).
 
 ## Deroghe
 
