@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>desk, varianti di aspetto</title>
+<meta name="claude:search" content="Tre varianti di aspetto per desk, lo strumento che raccoglie abaco (fogli) e stilo (documenti). Si confrontano marchi, schede, Affianca, pannello delle proposte e striscia di ascolto, in chiaro e scuro, su computer e telefono.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/*CARATTERI*/
+/* Colori dell'app (palette Bosco), più un colore per parte. I contrasti si misurano con docs/aspetto/costruisci.mjs. */
+.chiaro { --fondo: #ECEFEA; --carta: #FAFBF8; --rialzo: #FFFFFF; --testo: #17241D; --testo-2: #485A50; --linea: #CFD7CF; --contorno: #6C8074; --accento: #1E7350; --su-accento: #FFFFFF; --accento-testo: #1B6A49; --no: #A2453C; --abaco: #1B6A49; --su-parte: #FFFFFF; --banco: #DDE2DC; color-scheme: light; }
+.scuro { --fondo: #0E1713; --carta: #14201A; --rialzo: #1B2A23; --testo: #E8EEE9; --testo-2: #B2C1B8; --linea: #2C4237; --contorno: #7A9184; --accento: #74CFA2; --su-accento: #0E1713; --accento-testo: #74CFA2; --no: #E88F84; --abaco: #74CFA2; --su-parte: #0E1713; --banco: #4A4F4C; color-scheme: dark; }
+.chiaro.A, .A .chiaro { --stilo: #245C96; } .scuro.A, .A .scuro { --stilo: #8FBEF2; }
+.chiaro.B, .B .chiaro { --stilo: #96481F; } .scuro.B, .B .scuro { --stilo: #F0AD86; }
+.chiaro.C, .C .chiaro { --stilo: #654594; } .scuro.C, .C .scuro { --stilo: #C7ADF2; }
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--fondo); color: var(--testo); font: 16px/1.45 "Space Grotesk", system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
+.nome { font-family: "Poppins", "Space Grotesk", sans-serif; font-weight: 600; letter-spacing: -.01em; }
+.tenue { color: var(--testo-2); }
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- pagina ---------- */
+.largo { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+.apertura { padding-top: 44px; padding-bottom: 28px; display: grid; gap: 14px; }
+.apertura h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.08; }
+.apertura p { max-width: 66ch; }
+.tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.tre a { display: grid; gap: 12px; padding: 18px; border-radius: 14px; background: var(--carta); border: 1px solid var(--linea); color: inherit; text-decoration: none; }
+.tre a:hover { border-color: var(--contorno); }
+.tre .marchi { display: flex; gap: 14px; align-items: center; }
+.tre .marchi svg { width: 44px; height: 44px; }
+.tre .marchi svg:first-child { width: 72px; height: 72px; }
+.comandi { position: sticky; top: 0; z-index: 9; background: var(--fondo); border-block: 1px solid var(--linea); }
+.comandi .largo { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-block: 8px; align-items: center; }
+.comandi fieldset { display: flex; align-items: center; gap: 8px; border: 0; margin: 0; padding: 0; }
+.comandi legend { float: left; font-size: 14px; color: var(--testo-2); }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--rialzo); }
+.seg button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none; font-size: 15px; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); font-weight: 600; }
+.variante { padding: 44px 0 12px; scroll-margin-top: 60px; }
+.variante h2 { font-size: 30px; line-height: 1.1; }
+.variante > .largo { display: grid; gap: 22px; }
+.testa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; align-items: start; }
+.testa ul { list-style: none; display: grid; gap: 7px; margin-top: 14px; font-size: 15px; }
+.lastre { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lastra { border-radius: 14px; border: 1px solid var(--linea); background: var(--fondo); color: var(--testo); padding: 18px; display: grid; gap: 16px; }
+.lastra .grande { display: flex; align-items: center; gap: 14px; }
+.lastra .grande svg { width: 76px; height: 76px; flex: none; }
+.lastra .grande .nome { font-size: 36px; line-height: 1; }
+.lastra .parti { display: flex; gap: 20px; flex-wrap: wrap; }
+.lastra .parti span { display: flex; align-items: center; gap: 8px; font-size: 19px; }
+.lastra .parti svg { width: 34px; height: 34px; flex: none; }
+.coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.scorri { overflow-x: auto; }
+.quadro { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--contorno); background: var(--carta); }
+.quadro > .schermo { transform-origin: 0 0; transform: scale(var(--k, 1)); }
+.computer { aspect-ratio: 1280 / 760; }
+.computer > .schermo { width: 1280px; height: 760px; }
+.telefoni { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 16px; }
+.telefono { width: 100%; max-width: 360px; aspect-ratio: 390 / 780; border-radius: 30px; }
+.telefono > .schermo { width: 390px; height: 780px; }
+figure { margin: 0; display: grid; gap: 6px; }
+figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 14px; color: var(--testo-2); }
+.ingrandisci { min-height: 44px; border: 0; background: none; color: var(--accento-testo); font-weight: 600; }
+.coppia .intero { grid-column: 1 / -1; order: -1; }
+.fine { padding: 40px 0 60px; }
+@media (max-width: 900px) { .ingrandisci { display: none; } .tre, .testa, .coppia { grid-template-columns: minmax(0, 1fr); } .coppia .computer { width: 860px; } .comandi { position: static; } }
+@media (max-width: 560px) { .lastre { grid-template-columns: minmax(0, 1fr); } .comandi fieldset { flex-wrap: wrap; } }
+
+/* ---------- lo schermo dell'app ---------- */
+.schermo { display: flex; flex-direction: column; background: var(--fondo); color: var(--testo); font-size: 16px; line-height: 1.4; position: relative; }
+.schermo p { overflow-wrap: anywhere; }
+.barra { display: flex; align-items: center; gap: 4px; height: 56px; flex: none; padding: 0 8px; }
+.bi { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; }
+.bi.spento { color: var(--contorno); }
+.bi.acceso { background: var(--stilo); color: var(--su-parte); }
+.titolo { flex: 1; margin-left: 4px; }
+.titolo b, .titolo small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titolo b { font-size: 18px; line-height: 1.25; } .titolo small { font-size: 13px; color: var(--testo-2); line-height: 1.2; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--rialzo); font-weight: 600; white-space: nowrap; margin: 0 2px; }
+.btn.pieno { background: var(--accento); color: var(--su-accento); border-color: var(--accento-testo); }
+.btn.nudo { border-color: transparent; background: none; padding: 0 8px; }
+.btn.corto { padding: 0 10px; flex: 1; }
+.punto { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.corpo { flex: 1; display: flex; min-height: 0; position: relative; border-top: 1px solid var(--linea); }
+.file { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.file + .file { border-left: 2px solid var(--contorno); }
+.menu { display: flex; gap: 20px; height: 30px; align-items: center; padding: 0 12px; flex: none; font: 12px Arial, sans-serif; background: var(--carta); border-bottom: 1px solid var(--linea); white-space: nowrap; overflow: hidden; }
+.banco { flex: 1; background: var(--banco); overflow: hidden; padding: 20px 26px 0; }
+.carta { max-width: 640px; height: 100%; margin: 0 auto; background: #FFFFFF; color: #1F1F1F; padding: 34px 44px; font: 15px/1.5 Cambria, Caladea, Georgia, serif; display: grid; align-content: start; gap: 10px; }
+.carta h4 { margin: 0; font: 600 23px/1.25 Calibri, Carlito, Arial, sans-serif; color: #17365D; }
+.carta h5 { margin: 6px 0 0; font: 600 17px/1.25 Calibri, Carlito, Arial, sans-serif; color: #2F5C8F; }
+.carta ins { color: #1B6A49; text-decoration: underline; text-underline-offset: 2px; } .carta del { color: #A2453C; }
+.carta mark { background: #FBE6A6; color: inherit; } .carta .scelto { background: #C9DCF2; }
+.cursore { display: inline-block; width: 2px; height: 1.1em; margin: 0 1px; vertical-align: -.2em; background: #1F1F1F; }
+.griglia { flex: 1; background: #FFFFFF; color: #1F1F1F; font: 13px Arial, sans-serif; display: grid; grid-template-columns: 30px 1.5fr 1fr 1fr 1fr; grid-auto-rows: 24px; align-content: start; overflow: hidden; }
+.griglia span { border-right: 1px solid #D5D5D5; border-bottom: 1px solid #D5D5D5; padding: 3px 6px; white-space: nowrap; overflow: hidden; }
+.griglia .n { text-align: right; } .griglia .t { background: #ECECEC; text-align: center; color: #4A4A4A; } .griglia .f { font-weight: 700; }
+
+/* schede A: sottolineate, sotto la barra */
+.schede { display: flex; flex: none; padding: 0 8px; gap: 4px; }
+.linguetta { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-bottom: 3px solid transparent; white-space: nowrap; }
+.linguetta span { overflow: hidden; text-overflow: ellipsis; } .linguetta svg.m, .pastiglia svg.m, .ditta svg.m { width: 24px; height: 24px; flex: none; }
+.diAbaco { --parte: var(--abaco); } .diStilo { --parte: var(--stilo); }
+.linguetta .punto, .pastiglia .punto { color: var(--parte); }
+.A .linguetta.attiva { border-bottom-color: var(--parte); font-weight: 600; }
+/* schede B: linguette attaccate al file; affiancati, ognuna sta sopra il suo */
+.B .schede { gap: 0; padding: 0; align-items: flex-end; }
+.B .linguetta { min-height: 44px; border: 1px solid transparent; border-bottom: 0; border-radius: 12px 12px 0 0; padding: 0 16px; margin-left: 8px; }
+.B .linguetta.attiva { background: var(--carta); border-color: var(--linea); border-top: 3px solid var(--parte); font-weight: 600; }
+.B .mezza { flex: 1; display: flex; }
+.B .lega { min-height: 44px; margin: 0; border-radius: 12px 12px 0 0; border-bottom: 0; }
+.B .corpo { border-top: 0; }
+/* schede C: dentro la barra, al posto del titolo */
+.pastiglie { display: flex; gap: 4px; flex: 0 1 auto; margin: 0 6px; }
+.pastiglia { display: flex; align-items: center; gap: 8px; min-height: 44px; max-width: 260px; padding: 0 14px 0 10px; border-radius: 22px; border: 1px solid transparent; white-space: nowrap; }
+.pastiglia > span:not(.punto) { display: grid; line-height: 1.15; } .pastiglia i { font-style: normal; overflow: hidden; text-overflow: ellipsis; } .pastiglia small { font-size: 12px; color: var(--testo-2); overflow: hidden; text-overflow: ellipsis; }
+.pastiglia.attiva { background: var(--rialzo); border-color: var(--parte); font-weight: 600; } .pastiglia.attiva small { font-weight: 400; }
+.spazio { flex: 1; }
+.viste { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--rialzo); margin: 0 4px; }
+.viste span { display: grid; place-items: center; min-height: 40px; min-width: 44px; border-radius: 9px; } .viste .su { background: var(--accento); color: var(--su-accento); }
+
+/* ---------- pannello ---------- */
+.pannello { width: 384px; flex: none; display: flex; flex-direction: column; background: var(--carta); border-left: 1px solid var(--linea); font-size: 15px; }
+.ptesta { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px 0 16px; border-bottom: 1px solid var(--linea); flex: none; }
+.ptesta b { flex: none; } .ditta { flex: 1; display: flex; gap: 6px; align-items: center; color: var(--testo-2); font-size: 13px; white-space: nowrap; overflow: hidden; } .ditta span { overflow: hidden; text-overflow: ellipsis; }
+.pcorpo { flex: 1; overflow: hidden; padding: 12px 16px; display: grid; align-content: start; gap: 10px; }
+.chiesto { justify-self: end; max-width: 92%; padding: 7px 12px; border: 1px solid var(--linea); border-radius: 14px 14px 4px 14px; background: var(--fondo); }
+.interr { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 600; }
+.sw { position: relative; width: 48px; height: 28px; flex: none; border: 1px solid var(--contorno); border-radius: 14px; background: var(--rialzo); } .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--contorno); }
+.sw.su { background: var(--accento); border-color: var(--accento-testo); } .sw.su::after { left: 23px; background: var(--su-accento); }
+.prop { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.prop > div:first-child { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--testo-2); }
+.prop del, .sola del { color: var(--no); } .sola ins, .prop ins { color: var(--accento-testo); text-underline-offset: 2px; font-weight: 600; }
+.casella { width: 20px; height: 20px; flex: none; border-radius: 5px; background: var(--accento); color: var(--su-accento); display: grid; place-items: center; } .casella svg { width: 16px; height: 16px; stroke-width: 2.6; }
+.attento { padding: 3px 10px; border-left: 4px solid var(--no); font-size: 14px; }
+.fai { display: flex; gap: 8px; } .fai .btn { margin: 0; }
+.pd { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 3px 8px; } .pd > span { color: var(--testo-2); font-size: 13px; padding-top: 2px; }
+.sola { border: 1px solid var(--contorno); border-radius: 14px; background: var(--rialzo); padding: 14px; display: grid; gap: 12px; }
+.sola .giro { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px -4px; }
+.ppiede { display: grid; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--linea); flex: none; }
+.scrivi { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 2px 0 12px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--rialzo); color: var(--testo-2); } .scrivi > :first-child { flex: 1; }
+.telefono .pannello { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 500px; border: 1px solid var(--contorno); border-bottom: 0; border-radius: 16px 16px 0 0; }
+.telefono .banco { padding: 12px 10px 0; } .telefono .carta { padding: 20px 20px; font-size: 16px; gap: 8px; }
+.telefono .linguetta { flex: 1; padding: 0 10px; } .telefono .pastiglia { padding: 0 10px; }
+
+/* ---------- striscia di ascolto ---------- */
+.onde { display: flex; align-items: center; gap: 3px; height: 24px; flex: none; } .onde i { width: 3px; border-radius: 2px; background: currentColor; animation: onda 1s ease-in-out infinite alternate; } .onde i:nth-child(2n) { animation-delay: .35s; } .onde i:nth-child(3n) { animation-delay: .6s; }
+@keyframes onda { from { transform: scaleY(.45); } }
+.ascolto { flex: none; display: flex; align-items: center; gap: 14px; }
+.ascolto .parole { flex: 1; font-size: 17px; } .ascolto .parole small { display: block; font-size: 13px; color: var(--testo-2); }
+.ascolto .tasto { font: 13px "Space Mono", monospace; border: 1px solid var(--contorno); border-radius: 6px; padding: 1px 6px; }
+.ascolto.detta { --modo: var(--stilo); } .ascolto.ordina { --modo: var(--testo); } .ascolto.ordina { --su-modo: var(--fondo); } .ascolto.detta { --su-modo: var(--su-parte); }
+.A .ascolto { min-height: 64px; padding: 6px 12px 6px 16px; background: var(--carta); border-top: 3px solid var(--modo); } .A .ascolto .onde, .B .ascolto .onde { color: var(--modo); }
+.B .ascolto { position: absolute; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(660px, calc(100% - 20px)); min-height: 64px; padding: 8px 10px 8px 18px; background: var(--rialzo); border: 1px solid var(--contorno); border-radius: 20px; box-shadow: 0 8px 28px rgb(0 0 0 / .25); }
+.C .ascolto { min-height: 68px; padding: 8px 12px; background: var(--carta); border-top: 1px solid var(--linea); }
+.C .modi { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--contorno); border-radius: 12px; flex: none; } .C .modi > span { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 9px; color: var(--testo-2); } .C .modi .su { background: var(--modo); color: var(--su-modo); font-weight: 600; }
+.telefono .ascolto { flex-wrap: wrap; gap: 8px 12px; } .telefono .C .ascolto .parole, .telefono.C .ascolto .parole { flex: 1 1 100%; order: -1; } .telefono .tasto { display: none; } .telefono .ascolto .modi { flex: 1; } .telefono .modi span { flex: 1; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .onde i { animation: none; } }
+</style>
+</head>
+<body class="chiaro">
+<header class="largo apertura">
+  <h1>desk: tre modi di presentarsi</h1>
+  <p>Un tavolo con sopra <b>abaco</b> per i fogli e <b>stilo</b> per i documenti. Le tre varianti sono complete, ma ogni pezzo si può prendere da una variante diversa: basta dire numero e lettera, per esempio "1C, 4A".</p>
+  <p class="tenue">Sono disegni, non l'app: i dati sono inventati e i pulsanti negli schermi non agiscono. Rispondono i comandi della riga qui sotto.</p>
+  <nav class="tre" id="indice" aria-label="Varianti"></nav>
+</header>
+<div class="comandi"><div class="largo" id="comandi"></div></div>
+<main id="varianti"></main>
+<footer class="largo fine tenue"><p>A schermo i colori seguono la palette scelta nelle Impostazioni; qui si vede Bosco. Il colore di stilo resta suo in tutte. <b>nautargo</b></p></footer>
+<script>
+{
+const IC = {
+  indietro: 'M14.5 5.5L8 12l6.5 6.5', avanti: 'M9.5 5.5L16 12l-6.5 6.5', annulla: 'M8.5 5.5L4.5 9.5l4 4M4.5 9.5H14a5 5 0 0 1 0 10h-3.5', ripeti: 'M15.5 5.5l4 4l-4 4M19.5 9.5H10a5 5 0 0 0 0 10h3.5',
+  assistente: 'M5 5h14v10.5h-7.5L7.5 19v-3.5H5ZM9 9h6M9 12h3.5', chiudi: 'M6.5 6.5l11 11M17.5 6.5l-11 11', spunta: 'M5.5 12.5l4.5 4.5l9-10', altro: 'M5.5 12h.1M12 12h.1M18.5 12h.1',
+  microfono: 'M12 3.5a2.8 2.8 0 0 0-2.8 2.8v5a2.8 2.8 0 0 0 5.6 0v-5A2.8 2.8 0 0 0 12 3.5ZM6 11a6 6 0 0 0 12 0M12 17v3.5M9 20.5h6',
+  uno: 'M5 5h14v14H5Z', due: 'M4 5h16v14H4ZM12 5v14', lega: 'M10 7H7a5 5 0 0 0 0 10h3M14 7h3a5 5 0 0 1 0 10h-3M9 12h6',
+  ingranaggio: 'M10.3 4.9L10.6 2.4L13.4 2.4L13.7 4.9A7.3 7.3 0 0 1 15.8 5.8L17.8 4.2L19.8 6.2L18.2 8.2A7.3 7.3 0 0 1 19.1 10.3L21.6 10.6L21.6 13.4L19.1 13.7A7.3 7.3 0 0 1 18.2 15.8L19.8 17.8L17.8 19.8L15.8 18.2A7.3 7.3 0 0 1 13.7 19.1L13.4 21.6L10.6 21.6L10.3 19.1A7.3 7.3 0 0 1 8.2 18.2L6.2 19.8L4.2 17.8L5.8 15.8A7.3 7.3 0 0 1 4.9 13.7L2.4 13.4L2.4 10.6L4.9 10.3A7.3 7.3 0 0 1 5.8 8.2L4.2 6.2L6.2 4.2L8.2 5.8A7.3 7.3 0 0 1 10.3 4.9ZM12 9.1a2.9 2.9 0 1 0 0 5.8a2.9 2.9 0 0 0 0-5.8Z',
+};
+const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`, bi = (n, classe = '') => `<span class="bi ${classe}">${ic(n)}</span>`;
+
+// ---------- marchi, su una griglia di 64 come quello di abaco ----------
+const svg = (dentro, nome) => `<svg class="m" viewBox="0 0 64 64" role="img" aria-label="${nome}">${dentro}</svg>`;
+const T = 'var(--testo)', C = 'var(--contorno)', G = 'var(--abaco)', S = 'var(--stilo)';
+const grano = (x, y, f) => `<rect x="${x}" y="${y}" width="10.5" height="12.5" rx="5.25" fill="${f}"/>`, riga = (x, y, l, f = T, h = 6) => `<rect x="${x}" y="${y}" width="${l}" height="${h}" rx="${h / 2}" fill="${f}"/>`;
+const montanti = `<path d="M8 8v48M56 8v48" stroke="${T}" stroke-width="5" stroke-linecap="round"/>`;
+const penna = (f, g) => `<g transform="${g}"><path d="M-6 -27h12v7q0 3-2.6 4v30L0 27L-3.400 14v-30Q-6 -17-6 -20Z" fill="${f}" stroke="${f}" stroke-width="2" stroke-linejoin="round"/></g>`;
+const ABACO = svg(`<path d="M8 17h48M8 32h48M8 47h48" stroke="${C}" stroke-width="2.5"/>${montanti}${grano(12, 10.75, T)}${grano(24, 10.75, T)}${grano(12, 25.75, T)}${grano(41.5, 25.75, G)}${grano(29.5, 40.75, T)}${grano(41.5, 40.75, T)}`, 'abaco');
+const STILO = {
+  A: svg(`${montanti}${riga(14, 14, 36)}${riga(14, 29, 13)}${riga(31, 29, 19, S)}${riga(14, 44, 26)}`, 'stilo'),
+  B: svg(`<rect x="8.500" y="8.500" width="47" height="47" rx="9" fill="none" stroke="${T}" stroke-width="5"/><path d="M18 22h15M18 33h9" stroke="${C}" stroke-width="4" stroke-linecap="round"/>${penna(S, 'translate(39 34) rotate(38) scale(.78)')}`, 'stilo'),
+  C: svg(`${penna(T, 'translate(37 29) rotate(40) scale(.98)')}<path d="M10 54h22" stroke="${S}" stroke-width="6" stroke-linecap="round"/>`, 'stilo'),
+};
+const DESK = {
+  A: svg(`<path d="M6 41h52" stroke="${T}" stroke-width="6" stroke-linecap="round"/><path d="M13 41v16M51 41v16" stroke="${T}" stroke-width="5" stroke-linecap="round"/>${grano(10, 22.5, G)}${grano(22.5, 22.5, G)}${penna(S, 'translate(46 21) rotate(18) scale(.58)')}`, 'desk'),
+  B: svg(`<rect x="6.500" y="10.500" width="51" height="43" rx="8" fill="none" stroke="${T}" stroke-width="5"/><path d="M32 11v42" stroke="${T}" stroke-width="4"/>${grano(14.5, 17.5, G)}${grano(14.5, 34, G)}${riga(38, 20, 13, S, 5)}${riga(38, 29.5, 13, S, 5)}${riga(38, 39, 8, S, 5)}`, 'desk'),
+  C: svg(`<rect x="11" y="27" width="31" height="28" rx="14" fill="none" stroke="${G}" stroke-width="8"/>${penna(S, 'translate(46 32) scale(.98 1)')}`, 'desk'),
+};
+
+const VARIANTI = {
+  A: { nome: 'A - Di famiglia', frase: 'Cresce da com\'è oggi: stesse righe, stessi pulsanti, un segno in più per parte.', punti: [
+    ['1', 'Marchio di desk', 'un tavolo, con due grani di abaco e lo stilo appoggiati sopra'], ['2', 'Marchio di stilo', 'gemello di abaco: stessi montanti, parole al posto dei grani, una accesa'], ['3', 'Colore di stilo', 'inchiostro'],
+    ['4', 'Schede', 'una riga sotto la barra, la scelta sottolineata nel colore della parte'], ['5', 'Affianca', 'pulsante con il nome, in barra'], ['6', 'Pannello', 'elenco con barrato e sottolineato nella stessa frase'], ['7', 'Striscia di ascolto', 'a tutta larghezza, in basso']] },
+  B: { nome: 'B - Cartelle', frase: 'Le schede sono linguette attaccate ai fogli: affiancati, ognuna sta sopra il proprio file.', punti: [
+    ['1', 'Marchio di desk', 'due file fianco a fianco in una cornice sola: grani a sinistra, righe a destra'], ['2', 'Marchio di stilo', 'la tavoletta di cera con lo stilo che ci scrive'], ['3', 'Colore di stilo', 'terracotta'],
+    ['4', 'Schede', 'linguette da raccoglitore, attaccate al file'], ['5', 'Affianca', 'un anello fra le due linguette, che le lega'], ['6', 'Pannello', 'Prima e Dopo su due righe, come oggi per le celle'], ['7', 'Striscia di ascolto', 'riquadro sospeso sopra il file']] },
+  C: { nome: 'C - Essenziale', frase: 'Una riga in meno: le schede prendono il posto del titolo e il file guadagna spazio.', punti: [
+    ['1', 'Marchio di desk', 'una "d": la pancia è il grano di abaco, l\'asta è lo stilo'], ['2', 'Marchio di stilo', 'lo stilo da solo, con la riga che ha appena scritto'], ['3', 'Colore di stilo', 'viola'],
+    ['4', 'Schede', 'pastiglie dentro la barra, con lo stato sotto il nome'], ['5', 'Affianca', 'due icone: un file, due file'], ['6', 'Pannello', 'una proposta alla volta, grande, con le frecce'], ['7', 'Striscia di ascolto', 'mostra i due modi, Testo e Istruzione, con quello in uso pieno']] },
+};
+
+// ---------- contenuto d'esempio ----------
+const PROPOSTE = [
+  { dove: 'Articolo 3, comma 1', prima: 'consegna entro 30 giorni dalla data', dopo: 'consegna entro 15 giorni dalla data', diff: '...consegna il materiale entro <del>30</del> <ins>15</ins> giorni dalla data dell\'ordine' },
+  { dove: 'Articolo 3, comma 2', prima: 'si applica una penale... 1.200,00 euro', dopo: 'è dovuta una penale... 1.320,00 euro', diff: '...<del>si applica</del> <ins>è dovuta</ins> una penale dell\'1,00% al giorno, fino a <del>1.200,00</del> <ins>1.320,00</ins> euro', avviso: 'cambia un importo che non hai nominato: 1.200,00 diventa 1.320,00' },
+  { dove: 'Articolo 3, comma 1', nota: 'Non è detto chi firma l\'accordo.', su: 'accordo scritto' },
+];
+const s = { vista: 'due', proposte: 'spento', ascolto: 'no' };
+const del = (a, b) => s.proposte === 'acceso' ? `<del>${a}</del> <ins>${b}</ins>` : a;
+const documento = () => `<div class="banco"><div class="carta"><h4>Contratto di fornitura</h4><h5>Articolo 3: consegna</h5>
+  <p>Il fornitore consegna il materiale entro <b>${del('30', '15')} giorni</b> dalla data dell'ordine, salvo diverso ${s.proposte === 'acceso' ? '<mark>accordo scritto</mark>' : 'accordo scritto'} fra le parti.</p>
+  <p>In caso di ritardo ${del('si applica', 'è dovuta')} una penale dell'1,00% per ogni giorno, fino a un massimo di ${del('1.200,00', '1.320,00')} euro.${s.ascolto === 'testo' ? ' La merce si scarica nel magazzino della ditta.<span class="cursore"></span>' : ''}</p>
+  <h5>Articolo 4: pagamento</h5><p>Il compratore paga a ${s.ascolto === 'istruzione' ? '<span class="scelto">60 giorni dalla fattura</span>' : '60 giorni dalla fattura'}, con bonifico.</p><p>I prezzi sono quelli dell'allegato 1, IVA esclusa.</p></div></div>`;
+const RIGHE = [['Cemento', '10,00', '120,00', '1.200,00'], ['Acciaio', '4,00', '862,63', '3.450,50'], ['Sabbia', '22,00', '35,00', '770,00'], ['Trasporto', '1,00', '180,00', '180,00'], ['Totale', '', '', '5.600,50']];
+const foglio = () => `<div class="griglia">${['', 'A', 'B', 'C', 'D'].map((x) => `<span class="t">${x}</span>`).join('')}<span class="t">1</span>${['Voce', 'Quantità', 'Prezzo', 'Importo'].map((x) => `<span class="f">${x}</span>`).join('')}${RIGHE.map((r, i) => `<span class="t">${i + 2}</span>${r.map((x, k) => `<span class="${k ? 'n' : ''} ${i === 4 ? 'f' : ''}">${x}</span>`).join('')}`).join('')}${Array.from({ length: 24 }, (_, i) => `<span class="t">${i + 7}</span><span></span><span></span><span></span><span></span>`).join('')}</div>`;
+const menu = (voci) => `<div class="menu">${voci.map((v) => `<span>${v}</span>`).join('')}</div>`;
+const parte = (k, v) => (k === 'stilo' ? STILO[v] : ABACO);
+
+// ---------- pezzi ----------
+const FILE = [['abaco', 'costi.xlsx'], ['stilo', 'contratto.docx']];
+function schede(v, tel) {
+  const due = s.vista === 'due' && !tel;
+  const una = ([p, n], classe) => `<div class="${classe} ${p === 'stilo' ? 'diStilo attiva' : 'diAbaco'}">${parte(p, v)}<span>${n}</span>${p === 'stilo' ? '<span class="punto"></span>' : ''}</div>`;
+  if (v === 'A') return `<div class="schede">${FILE.map((f) => una(f, 'linguetta')).join('')}</div>`;
+  const lega = `<span class="btn lega ${due ? 'pieno' : ''}">${ic('lega')}</span>`;
+  if (v === 'B') return due ? `<div class="schede"><div class="mezza">${una(FILE[0], 'linguetta')}</div>${lega}<div class="mezza">${una(FILE[1], 'linguetta')}</div>${s.ascolto === 'no' ? '<div style="width:384px"></div>' : ''}</div>` : `<div class="schede">${una(FILE[0], 'linguetta')}${tel ? '' : lega}${una(FILE[1], 'linguetta')}</div>`;
+  return `<div class="pastiglie">${FILE.map(([p, n]) => (tel && p === 'abaco' ? `<div class="pastiglia diAbaco">${ABACO}</div>` : `<div class="pastiglia ${p === 'stilo' ? 'diStilo attiva' : 'diAbaco'}">${parte(p, v)}<span><i>${n}</i><small>${p === 'stilo' ? 'Da salvare' : 'Salvato'}</small></span></div>`)).join('')}</div>`;
+}
+function barra(v, tel) {
+  const due = s.vista === 'due', mic = bi('microfono', s.ascolto === 'no' ? '' : 'acceso');
+  const titolo = v === 'C' ? `${schede(v, tel)}<span class="spazio"></span>` : '<div class="titolo"><b>contratto.docx</b><small>Da salvare</small></div>';
+  if (tel) return `<div class="barra">${bi('indietro')}${titolo}${mic}${bi('assistente')}<span class="btn pieno">Salva</span>${v === 'C' ? '' : bi('altro')}</div>`;
+  const affianca = v === 'A' ? `<span class="btn ${due ? 'pieno' : ''}">${ic('due')}Affianca</span>` : v === 'C' ? `<span class="viste"><span class="${due ? '' : 'su'}">${ic('uno')}</span><span class="${due ? 'su' : ''}">${ic('due')}</span></span>` : '';
+  return `<div class="barra">${bi('indietro')}${titolo}${bi('annulla')}${bi('ripeti', 'spento')}${mic}${affianca}<span class="btn nudo">${ic('assistente')}Assistente</span><span class="btn pieno">Salva</span>${bi('ingranaggio')}</div>`;
+}
+const decidi = '<div class="fai"><span class="btn corto">Rifiuta</span><span class="btn corto">Accetta</span></div>', casella = `<span class="casella">${ic('spunta')}</span>`;
+function proposta(p, v) {
+  const su = s.proposte === 'acceso', avviso = p.avviso ? `<p class="attento">Attenzione: ${p.avviso}</p>` : '';
+  const corpo = p.nota ? `<p>Commento su "${p.su}": ${p.nota}</p>` : v === 'B' ? `<div class="pd"><span>Prima</span><p>${p.prima}</p><span>Dopo</span><p><b>${p.dopo}</b></p></div>` : `<p>${p.diff}</p>`;
+  if (v === 'C') return `<div class="sola"><div class="giro">${bi('indietro')}<span>2 di 3 - ${p.dove}</span>${bi('avanti')}</div>${corpo}${avviso}<div class="fai"><span class="btn corto">${su ? 'Rifiuta' : 'Salta'}</span><span class="btn corto pieno">${su ? 'Accetta' : 'Applica'}</span></div></div>`;
+  return `<div class="prop"><div>${su ? '' : casella}<span>${p.dove}</span></div>${corpo}${avviso}${su ? decidi : ''}</div>`;
+}
+function pannello(v, tel) {
+  const su = s.proposte === 'acceso', elenco = v === 'C' ? [PROPOSTE[1]] : tel ? PROPOSTE.slice(0, 2) : PROPOSTE;
+  const fine = su ? '<div class="fai"><span class="btn corto">Rifiuta tutte</span><span class="btn corto pieno">Accetta tutte</span></div>' : `<div class="fai"><span class="btn corto">Rifiuta</span><span class="btn corto pieno">${v === 'C' ? 'Applica tutte e 3' : 'Applica 3 proposte'}</span></div>`;
+  return `<aside class="pannello"><div class="ptesta"><b>Assistente</b><span class="ditta">${STILO[v]}<span>contratto.docx</span></span>${bi('chiudi')}</div>
+    <div class="pcorpo">${tel ? '' : '<p class="chiesto">Porta la consegna a 15 giorni e rendi più chiara la penale</p>'}<div class="interr"><span>Mostra nel testo</span><span class="sw ${su ? 'su' : ''}"></span></div>${elenco.map((p) => proposta(p, v)).join('')}</div>
+    <div class="ppiede">${fine}${tel ? '' : `<div class="scrivi"><span>Chiedi una modifica</span>${bi('microfono')}</div>`}</div></aside>`;
+}
+function striscia(v) {
+  const testo = s.ascolto === 'testo', onde = `<span class="onde">${[10, 20, 14, 24, 12, 18].map((h) => `<i style="height:${h}px"></i>`).join('')}</span>`;
+  const parole = testo ? 'la consegna si intende conclusa...' : 'porta a 30 giorni e mettilo in grassetto', dove = testo ? 'entra al cursore' : 'vale per la selezione';
+  const ferma = '<span class="btn">Ferma <span class="tasto">F8</span></span>';
+  if (v === 'C') return `<div class="ascolto ${testo ? 'detta' : 'ordina'}"><div class="modi"><span class="${testo ? 'su' : ''}">${testo ? onde : ''}Testo</span><span class="${testo ? '' : 'su'}">${testo ? '' : onde}Istruzione</span></div><p class="parole">${parole}<small>${dove[0].toUpperCase() + dove.slice(1)}</small></p>${ferma}</div>`;
+  return `<div class="ascolto ${testo ? 'detta' : 'ordina'}">${onde}<p class="parole">${parole}<small>${testo ? 'Testo' : 'Istruzione'}: ${dove}</small></p>${ferma}</div>`;
+}
+function schermo(v, tema, tel) {
+  const due = s.vista === 'due' && !tel, ascolta = s.ascolto !== 'no';
+  const M1 = ['File', 'Base', 'Inserisci', 'Formula', 'Dati', 'Visualizza'], M2 = ['File', 'Base', 'Inserisci', 'Schema', 'Riferimenti', 'Visualizza'];
+  const file = `${due ? `<div class="file">${menu(M1)}${foglio()}</div>` : ''}<div class="file">${menu(tel ? M2.slice(0, 4) : M2)}${documento()}</div>`;
+  return `<div class="schermo ${tema} ${v}" aria-hidden="true">${barra(v, tel)}${v === 'C' ? '' : schede(v, tel)}<div class="corpo">${file}${ascolta ? '' : pannello(v, tel)}${ascolta && v === 'B' ? striscia(v) : ''}</div>${ascolta && v !== 'B' ? striscia(v) : ''}</div>`;
+}
+
+// ---------- pagina ----------
+const TEMI = [['chiaro', 'chiaro'], ['scuro', 'scuro']];
+document.getElementById('indice').innerHTML = Object.entries(VARIANTI).map(([v, x]) => `<a class="chiaro ${v}" href="#variante-${v.toLowerCase()}"><span class="marchi">${DESK[v]}${ABACO}${STILO[v]}</span><b>${x.nome}</b><span class="tenue">${x.frase}</span></a>`).join('');
+document.getElementById('varianti').innerHTML = Object.entries(VARIANTI).map(([v, x]) => `<section class="variante ${v}" id="variante-${v.toLowerCase()}"><div class="largo">
+  <div class="testa"><div><h2>${x.nome}</h2><ul>${x.punti.map(([n, che, come]) => `<li><b>${n}. ${che}</b>: ${come}</li>`).join('')}</ul></div>
+  <div class="lastre">${TEMI.map(([t]) => `<div class="lastra ${t}"><div class="grande">${DESK[v]}<span class="nome">desk</span></div><div class="parti"><span class="nome">${ABACO}abaco</span><span class="nome">${STILO[v]}stilo</span></div></div>`).join('')}</div></div>
+  <div class="coppia">${TEMI.map(([t, n]) => `<figure><div class="scorri"><div class="quadro computer ${t}" data-v="${v}" data-t="${t}"></div></div><figcaption>Computer, ${n}<button type="button" class="ingrandisci" id="grande-${v}-${t}">Ingrandisci</button></figcaption></figure>`).join('')}</div>
+  <div class="telefoni">${['no', 'si'].map((a) => TEMI.map(([t, n]) => `<figure><div class="quadro telefono ${t}" data-v="${v}" data-t="${t}" data-a="${a}"></div><figcaption>Telefono ${n}, ${a === 'no' ? 'proposte' : 'in ascolto'}</figcaption></figure>`).join('')).join('')}</div>
+</div></section>`).join('');
+const quadri = [...document.querySelectorAll('.quadro')];
+const misura = (q) => q.style.setProperty('--k', q.clientWidth / (q.classList.contains('telefono') ? 390 : 1280));
+// I telefoni mostrano sempre le due situazioni: proposte e ascolto. Il computer segue i comandi.
+const disegna = () => { const scelto = s.ascolto; for (const q of quadri) { const a = q.dataset.a; s.ascolto = a === 'no' ? 'no' : a && scelto === 'no' ? 'testo' : scelto; q.innerHTML = schermo(q.dataset.v, q.dataset.t, q.classList.contains('telefono')); misura(q); } s.ascolto = scelto; };
+document.getElementById('varianti').addEventListener('click', (e) => { const b = e.target.closest('.ingrandisci'); if (b) { const si = b.closest('figure').classList.toggle('intero'); b.textContent = si ? 'Rimpicciolisci' : 'Ingrandisci'; b.scrollIntoView({ block: 'nearest' }); } });
+const occhio = new ResizeObserver((voci) => voci.forEach((x) => misura(x.target)));
+quadri.forEach((q) => occhio.observe(q));
+
+const COMANDI = [['vista', 'File', [['uno', 'Uno'], ['due', 'Affiancati']]], ['proposte', 'Mostra nel testo', [['spento', 'Spento'], ['acceso', 'Acceso']]], ['ascolto', 'Microfono', [['no', 'Spento'], ['testo', 'Detta testo'], ['istruzione', 'Detta istruzione']]]];
+const riga2 = document.getElementById('comandi');
+riga2.innerHTML = COMANDI.map(([k, nome, voci]) => `<fieldset><legend>${nome}</legend><div class="seg">${voci.map(([x, n]) => `<button type="button" id="${k}-${x}" data-k="${k}" data-x="${x}">${n}</button>`).join('')}</div></fieldset>`).join('');
+const segna = () => riga2.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', s[b.dataset.k] === b.dataset.x));
+riga2.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; s[b.dataset.k] = b.dataset.x; segna(); disegna(); });
+segna(); disegna();
+}
+</script>
+</body>
+</html>

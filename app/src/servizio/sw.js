@@ -1,9 +1,9 @@
 // Service worker: l'app parte anche senza rete (Regola R9). Uno solo per l'app e per la cornice del motore, che lo cerca a questo indirizzo.
 // Due memorie: quella dell'app cambia a ogni pubblicazione; quella del motore, molto più pesante, solo quando cambia il motore.
 // La versione nuova entra solo quando l'app lo chiede (pulsante "Aggiorna") oppure quando l'app è stata chiusa del tutto.
-const MEMORIA = '{{NOME}}-{{VERSIONE}}-{{IMPRONTA}}';
-const MOTORE = '{{NOME}}-motore-{{MOTORE}}';
-const FILE = ['./', 'manifest.webmanifest', 'nuovo.xlsx', 'icone/icona.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png', '{{MODULI}}'];
+const MEMORIA = '{{ARCHIVIO}}-{{VERSIONE}}-{{IMPRONTA}}';
+const MOTORE = '{{ARCHIVIO}}-motore-{{MOTORE}}';
+const FILE = ['./', 'manifest.webmanifest', 'nuovo.xlsx', 'nuovo.docx', 'icone/icona.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png', '{{MODULI}}'];
 const INDIRIZZI = FILE.map(f => new URL(f, location.href).pathname);
 
 // installazione: i file si leggono dalla rete saltando la copia del browser, così non entra una pagina vecchia (errore E1)
@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
 // attivazione: le memorie delle versioni precedenti si cancellano
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (/^({{NOME}}-|document-editor-)/.test(k) && k !== MEMORIA && k !== MOTORE) await caches.delete(k);
+    for (const k of await caches.keys()) if (/^({{ARCHIVIO}}-|document-editor-)/.test(k) && k !== MEMORIA && k !== MOTORE) await caches.delete(k);
     await self.clients.claim();
   })());
 });

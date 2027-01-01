@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "motore": "bash motore/costruisci.sh",
-    "prova": "node --test --test-reporter=spec prova/logica.mjs prova/regole.mjs prova/motore.mjs prova/confronto.mjs prova/app.mjs prova/assistente.mjs prova/schermo.mjs"
+    "prova": "node --test --test-reporter=spec prova/logica.mjs prova/testo-logica.mjs prova/regole.mjs prova/motore.mjs prova/confronto.mjs prova/app.mjs prova/assistente.mjs prova/schermo.mjs prova/schede.mjs prova/testo.mjs prova/stilo-motore.mjs prova/stilo-app.mjs prova/dettatura.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.65.2"

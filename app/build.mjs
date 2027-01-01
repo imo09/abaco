@@ -1,8 +1,9 @@
 // Costruisce l'app dentro dist/, accanto al motore. Uso: node app/build.mjs   (la richiama anche motore/prepara.mjs)
 //
 // 1. unisce src/*.css e src/*.js, in ordine di numero, dentro src/00-pagina.html; i caratteri entrano in base64
-// 2. sostituisce i segnaposto: nome, versione e descrizione vengono solo da versione.json
-// 3. copia accanto servizio, icone, foglio vuoto e i moduli di logica/ e motore/
+// 2. sostituisce i segnaposto: nome, versione e descrizione vengono solo da versione.json. "archivio" è il nome con cui il browser tiene
+//    chiave, preferenze e Recenti: non cambia mai, altrimenti chi usa già l'app li perderebbe
+// 3. copia accanto servizio, icone, file vuoti e i moduli di logica/ e motore/
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -12,9 +13,9 @@ const leggi = (f) => fs.readFileSync(path.join(RADICE, f), 'utf8');
 const scrivi = (f, testo) => fs.writeFileSync(path.join(DIST, f), testo);
 const sha = (testo, forma) => createHash('sha256').update(testo).digest(forma);
 
-const { nome, versione, descrizione } = JSON.parse(leggi('app/versione.json'));
+const { nome, archivio, versione, descrizione } = JSON.parse(leggi('app/versione.json'));
 if (!/^\d+\.\d+\.\d+$/.test(versione)) throw new Error('versione.json: la versione ha tre numeri, per esempio 1.2.0');
-const metti = (testo) => testo.replaceAll('{{NOME}}', nome).replaceAll('{{VERSIONE}}', versione).replaceAll('{{DESCRIZIONE}}', descrizione);
+const metti = (testo) => testo.replaceAll('{{NOME}}', nome).replaceAll('{{ARCHIVIO}}', archivio).replaceAll('{{VERSIONE}}', versione).replaceAll('{{DESCRIZIONE}}', descrizione);
 
 const file = fs.readdirSync(path.join(RADICE, 'app/src')).sort();
 const css = file.filter((f) => f.endsWith('.css')).map((f) => leggi(`app/src/${f}`)).join('\n')
@@ -33,7 +34,7 @@ fs.mkdirSync(path.join(DIST, 'motore'), { recursive: true });
 fs.copyFileSync(path.join(RADICE, 'node_modules/fflate/esm/browser.js'), path.join(DIST, 'motore/fflate.mjs'));
 for (const f of ['chirurgo', 'csv']) scrivi(`motore/${f}.mjs`, leggi(`motore/${f}.mjs`).replace("'fflate'", "'./fflate.mjs'"));
 fs.cpSync(path.join(RADICE, 'app/icone'), path.join(DIST, 'icone'), { recursive: true });
-fs.copyFileSync(path.join(RADICE, 'app/nuovo.xlsx'), path.join(DIST, 'nuovo.xlsx'));
+for (const f of ['nuovo.xlsx', 'nuovo.docx']) fs.copyFileSync(path.join(RADICE, 'app', f), path.join(DIST, f));
 
 // Il servizio cambia a ogni pubblicazione che cambia l'app; la memoria del motore solo quando cambia il motore.
 const moduli = ['logica', 'motore'].flatMap((c) => fs.readdirSync(path.join(DIST, c)).map((f) => `${c}/${f}`)).sort();

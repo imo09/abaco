@@ -22,12 +22,12 @@
 /* Tema: "chiaro" o "scuro" se scelto, altrimenti quello del sistema. La usa anche l'app quando la scelta cambia:
    applicaTema('scuro') la ricorda in memoria, così vale anche quando l'archivio non c'è o non scrive. */
 var temaScelto = null;
-try { temaScelto = localStorage.getItem('{{NOME}}-tema'); } catch (e) {}
+try { temaScelto = localStorage.getItem('{{ARCHIVIO}}-tema'); } catch (e) {}
 function applicaPalette(nome) {
   if (nome === 'ottone' || nome === 'vinaccia') document.documentElement.dataset.palette = nome;
   else delete document.documentElement.dataset.palette;   /* bosco, la predefinita */
 }
-try { applicaPalette(localStorage.getItem('{{NOME}}-palette')); } catch (e) {}
+try { applicaPalette(localStorage.getItem('{{ARCHIVIO}}-palette')); } catch (e) {}
 function applicaTema(nuovo) {
   if (typeof nuovo === 'string') temaScelto = nuovo;
   var scelto = temaScelto;
@@ -48,10 +48,10 @@ function applicaTema(nuovo) {
      Freni: mai alla ricarica nella stessa sessione; "a tempo" mai con "riduci movimento".
      Se qualcosa va storto la schermata resta nascosta: non può bloccare l'app. */
   try {
-    var modo = localStorage.getItem('{{NOME}}-avvio');
+    var modo = localStorage.getItem('{{ARCHIVIO}}-avvio');
     if (modo !== 'tocco' && modo !== 'no') modo = 'tempo';
-    var giaVista = sessionStorage.getItem('{{NOME}}-visto') === '1';
-    sessionStorage.setItem('{{NOME}}-visto', '1');
+    var giaVista = sessionStorage.getItem('{{ARCHIVIO}}-visto') === '1';
+    sessionStorage.setItem('{{ARCHIVIO}}-visto', '1');
     if (giaVista || modo === 'no' || (modo === 'tempo' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
 
     var orologio = 0;
@@ -82,17 +82,19 @@ function applicaTema(nuovo) {
     <div id="comandi"></div>
     <a class="bi" id="ingranaggio" href="#impostazioni" aria-label="Impostazioni"></a>
   </div>
+  <nav id="schede" aria-label="File aperti"></nav>
   <div id="striscia" role="alert"></div>
 </header>
 <main id="vista"></main>
-<!-- La cornice del motore vive qui e non si ridisegna mai: passando alle Impostazioni il foglio resta aperto. -->
-<section id="foglio" aria-label="Foglio di calcolo"></section>
+<!-- Le cornici del motore vivono qui e non si ridisegnano mai: passando alle Impostazioni i file restano aperti. -->
+<section id="foglio" aria-label="File aperti"><div id="area"><div id="tavolo"><div id="divisorio" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Spazio fra i due file" aria-valuemin="25" aria-valuemax="75" hidden></div></div></div><div id="ascolto" role="group" aria-label="Dettatura" hidden></div></section>
 <div id="avvisi" role="status" aria-live="polite"></div>
 <noscript><p class="senza-codice">Questa app ha bisogno di JavaScript per funzionare.</p></noscript>
 
 <!-- SCHERMATA DI AVVIO (Regole R1, R2, R7): marchio, nome, firma e versione. La mostra e la toglie il codice in testa alla pagina. -->
 <div id="avvio">
-  <svg viewBox="0 0 64 64" width="112" height="112" aria-hidden="true"><path class="asta" pathLength="100" d="M8 17h48"/><path class="asta" pathLength="100" d="M8 32h48"/><path class="asta" pathLength="100" d="M8 47h48"/><path class="montante" d="M8 8v48M56 8v48"/><rect class="palla" x="12" y="10.75" width="10.5" height="12.5" rx="5.25"/><rect class="palla" x="24" y="10.75" width="10.5" height="12.5" rx="5.25"/><rect class="palla" x="12" y="25.75" width="10.5" height="12.5" rx="5.25"/><rect class="palla accesa" x="41.5" y="25.75" width="10.5" height="12.5" rx="5.25"/><rect class="palla" x="29.5" y="40.75" width="10.5" height="12.5" rx="5.25"/><rect class="palla" x="41.5" y="40.75" width="10.5" height="12.5" rx="5.25"/></svg>
+  <!-- Segnaposto: il marchio vero di {{NOME}} è da studiare. -->
+  <span class="marchio segnaposto" aria-hidden="true">d</span>
   <span class="nome-app">{{NOME}}</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
   <p class="avvio-piede"><span class="mono">versione {{VERSIONE}}</span><b>nautargo</b></p>

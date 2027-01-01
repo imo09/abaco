@@ -5,16 +5,20 @@ const PREFERENZE = {
   tema: ['auto', 'chiaro', 'scuro'],
   palette: ['bosco', 'ottone', 'vinaccia'],
   avvio: ['tempo', 'tocco', 'no'],
-  aiuti: [true, false]
+  aiuti: [true, false],
+  nelTesto: [false, true],
+  dettatura: ['corretto', 'fedele', 'curato'],
+  voceLocale: [false, true]
 };
-const CHIAVE_PREFERENZE = '{{NOME}}-preferenze';
+const CHIAVE_PREFERENZE = '{{ARCHIVIO}}-preferenze';
 
 // leggiPreferenze() -> sempre un oggetto completo. Un testo che non si legge si mette da parte, non si cancella.
 function leggiPreferenze() {
   let lette = {}, grezzo = null;
   try { grezzo = localStorage.getItem(CHIAVE_PREFERENZE); lette = JSON.parse(grezzo) || {}; }
-  catch (e) { try { localStorage.setItem('{{NOME}}-da-parte', grezzo); } catch (e2) {} }
+  catch (e) { try { localStorage.setItem('{{ARCHIVIO}}-da-parte', grezzo); } catch (e2) {} }
   for (const [nome, ammessi] of Object.entries(PREFERENZE)) if (!ammessi.includes(lette[nome])) lette[nome] = ammessi[0];
+  if (typeof lette.firma !== 'string') lette.firma = '';   // il nome nelle revisioni: l'unica a testo libero
   return lette;
 }
 function salvaPreferenze() {
@@ -28,7 +32,7 @@ const QUANTI_RECENTI = 12;
 let banca = null;
 function apriBanca() {
   return banca ??= new Promise((ok, no) => {
-    const r = indexedDB.open('{{NOME}}', 1);
+    const r = indexedDB.open('{{ARCHIVIO}}', 1);
     r.onupgradeneeded = () => { r.result.createObjectStore('recenti', { keyPath: 'id' }); r.result.createObjectStore('copie', { keyPath: 'id' }); };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);
@@ -48,17 +52,31 @@ const scriviRecente = (voce, copia) => inBanca('readwrite', (r, c) => { r.put(vo
 
 const uguali = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+// cercaRecente({ id, nome, base, handle }) -> { voce, copia } se quel file c'è già fra i Recenti, altrimenti null
+async function cercaRecente({ id, nome, base, handle }) {
+  const elenco = await elencoRecenti(), voce = elenco.find(v => v.id === id);
+  if (voce) return { voce, copia: await copiaDi(voce.id) };
+  for (const v of elenco) {
+    if (v.nome !== nome || !!handle !== !!v.handle || handle && !await handle.isSameEntry(v.handle)) continue;
+    const c = await copiaDi(v.id);
+    if (handle || uguali(c.ultimo, base) || uguali(c.originale, base)) return { voce: v, copia: c };
+  }
+  return null;
+}
+
+// Lo stesso file in due finestre: chi lo apre per primo lo tiene, e lo lascia quando lo chiude o quando la finestra sparisce.
+// occupa(id) -> la funzione che lo libera, oppure null se lo tiene un'altra finestra
+const occupa = id => new Promise(ok => {
+  if (!navigator.locks) { ok(() => {}); return; }
+  navigator.locks.request('{{ARCHIVIO}}-file-' + id, { ifAvailable: true }, presa => (presa ? new Promise(libera => ok(libera)) : ok(null))).catch(() => ok(() => {}));
+});
+
 // ricordaApertura(F) -> la voce dei Recenti, nuova o quella che c'era già.
-// L'originale è il file com'era prima che abaco lo toccasse: resta lo stesso finché si riapre ciò che abaco ha salvato,
+// L'originale è il file com'era prima che {{NOME}} lo toccasse: resta lo stesso finché si riapre ciò che {{NOME}} ha salvato,
 // e si rinnova quando il file è cambiato fuori di qui.
 async function ricordaApertura({ id, nome, base, handle }) {
   const elenco = await elencoRecenti();
-  let voce = elenco.find(v => v.id === id), copia = voce && await copiaDi(voce.id);
-  for (const v of voce ? [] : elenco) {
-    if (v.nome !== nome || !!handle !== !!v.handle || handle && !await handle.isSameEntry(v.handle)) continue;
-    const c = await copiaDi(v.id);
-    if (handle || uguali(c.ultimo, base) || uguali(c.originale, base)) { voce = v; copia = c; break; }
-  }
+  let { voce, copia } = await cercaRecente({ id, nome, base, handle }) || {};
   const stesso = copia && uguali(copia.ultimo, base);
   voce = { id: crypto.randomUUID(), nomeOriginale: nome, ...voce, nome, handle, quando: Date.now(), intervento: 'Aperto', cambiato: !!stesso && voce.cambiato };
   if (!stesso) voce.nomeOriginale = nome;

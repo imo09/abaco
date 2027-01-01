@@ -215,10 +215,11 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 .elenco li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--linea); }
 .elenco li:last-child { border-bottom: 0; }
 .elenco .bi { color: var(--testo-2); }
-.recente { flex: 1; min-width: 0; display: grid; gap: 2px; min-height: 52px; padding: 8px 0; border: 0; background: none; text-align: left; }
+.recente-testo { display: grid; gap: 2px; min-width: 0; }
+.recente { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border: 0; background: none; text-align: left; }
 .recente b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apri .i { margin-left: auto; }
-@media (max-width: 479px) { .apri .btn { flex: 1 1 auto; padding: 0 6px; } }
+@media (max-width: 479px) { .apri .riga { flex-wrap: wrap; } .apri .btn { flex: 1 1 auto; padding: 0 6px; } }
 .riga-aperto b, .riga-aperto .tenue { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .riga-aperto { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 
@@ -232,14 +233,42 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 .bi:disabled { color: var(--contorno); }
 .btn:disabled { background: none; border-color: var(--linea); color: var(--testo-2); font-weight: 400; }
 .con-nome { display: flex; gap: 6px; align-items: center; justify-content: center; width: auto; min-width: 44px; padding: 0 8px; font-weight: 600; }
-#foglio { position: fixed; inset: var(--alto, 57px) 0 0; display: flex; visibility: hidden; background: var(--fondo); }   /* nascosta, non tolta: il motore tiene le sue misure */
-#foglio iframe { flex: 1; min-width: 0; border: 0; }
+#area { position: relative; flex: 1; min-height: 0; display: flex; }
+#foglio { position: fixed; inset: var(--alto, 57px) 0 0; display: flex; flex-direction: column; visibility: hidden; background: var(--fondo); }   /* nascosta, non tolta: il motore tiene le sue misure */
+#tavolo { position: relative; flex: 1; min-width: 0; }
+.cornice { position: absolute; top: 0; width: 100%; height: 100%; border: 0; }   /* posto e larghezza li decide disponi() */
+.cornice.dietro, .cornice.apre { visibility: hidden; }
+.cornice.scelta { z-index: 1; }
+.trascina .cornice { pointer-events: none; }   /* mentre si trascina il divisorio i file non si prendono il puntatore */
+#divisorio { position: absolute; z-index: 2; top: 0; bottom: 0; width: 12px; margin-left: -6px; cursor: col-resize; touch-action: none; }
+#divisorio::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: var(--contorno); }
 [data-vista="foglio"] #foglio { visibility: visible; }
-#foglio.apre #cornice { visibility: hidden; }
-#foglio.apre::before { content: "Apro il foglio..."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--testo-2); }
+#foglio.apre::before { content: "Apro il file..."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--testo-2); }
 [data-vista="foglio"] #vista { display: none; }
 [data-vista="foglio"] .barra, [data-vista="foglio"] #striscia { max-width: none; }
-@media (max-width: 599px) { .largo { display: none; } }   /* su schermo stretto Annulla e Ripeti restano nel motore */
+@media (max-width: 599px) { .largo, [data-vista="foglio"] #ingranaggio { display: none; } }   /* su schermo stretto stanno nel menu Altro */
+
+/* il segno di ogni parte, e i segnaposto dei marchi ancora da studiare: una lettera in un riquadro tratteggiato */
+.marchio { width: 24px; height: 24px; flex: none; fill: currentColor; }
+.marchio .asta-ferma { stroke: var(--contorno); stroke-width: 3; }
+.segnaposto { display: inline-grid; place-items: center; border: 1.5px dashed var(--contorno); border-radius: 6px; color: var(--testo); font: 600 15px/1 "Poppins", "Space Grotesk", sans-serif; }
+#avvio .segnaposto { width: 112px; height: 112px; border-width: 3px; border-radius: 28px; font-size: 64px; }
+
+/* il menu Altro: sotto la barra, a destra */
+.menu { margin: calc(60px + env(safe-area-inset-top, 0px)) 8px auto auto; width: 260px; }
+.menu > div { gap: 0; padding: 6px; }
+.menu .btn { justify-content: flex-start; padding: 0 14px; color: var(--testo); font-weight: 400; }
+.menu .btn:disabled { border-color: transparent; color: var(--contorno); }
+
+/* le schede, solo con più di un file aperto */
+#schede { display: flex; gap: 4px; padding: 0 8px; }
+#schede:empty { display: none; }
+.linguetta { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; }
+.linguetta span:not(.da-salvare, .marchio) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linguetta b { flex: none; }
+.linguetta[aria-current] { border-bottom-color: var(--accento-testo); }
+.da-salvare { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--accento-testo); }
+.affianca[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); border-color: var(--accento-testo); }
 
 /* ---------- Assistente: pannello a destra, foglio dal basso su schermo stretto ---------- */
 textarea { font: inherit; color: inherit; }
@@ -256,6 +285,24 @@ textarea.casella { display: block; padding: 10px 12px; resize: none; }
 .pannello-piede { display: grid; gap: 8px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--linea); }
 .pannello-piede .azioni, .anteprima .azioni { justify-content: flex-end; align-items: center; }
 .selezione { justify-self: start; max-width: 100%; padding: 2px 10px; border: 1px solid var(--linea); border-radius: 10px; color: var(--testo-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* documenti: le proposte una sotto l'altra, con il tolto barrato e il nuovo sottolineato */
+.su-file { flex: 1; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nel-testo { padding: 0 8px 0 16px; gap: 0; border-bottom: 1px solid var(--linea); }
+.ambito { display: flex; align-items: center; min-width: 0; }
+.ambito .bi { margin: -8px 0; }
+.inizio { display: grid; gap: 8px; }
+.pronte { display: flex; flex-wrap: wrap; gap: 6px; }
+.pronte .btn { padding: 0 12px; font-weight: 400; font-size: 14px; }
+.proposta { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--linea); }
+.proposta > * { min-width: 0; }
+.proposta .riga > b, .proposta .spunta { font-size: 14px; font-weight: 600; }
+.proposta .spunta { align-items: center; min-height: 44px; }
+.frase { white-space: pre-wrap; }
+.frase del { color: var(--no); text-decoration: line-through; }
+.frase ins { color: var(--ok); text-decoration: underline; text-underline-offset: 3px; }
+.decisa .frase { color: var(--testo-2); }
+.vai { display: inline; min-width: 0; min-height: 0; padding: 12px 2px; }   /* dentro una frase: il bersaglio cresce sopra e sotto la riga */
+.bi[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); }
 .anteprima { display: grid; gap: 10px; }
 .anteprima > * { min-width: 0; }
 .anteprima table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }   /* tre colonne uguali */
@@ -277,7 +324,21 @@ textarea.casella { display: block; padding: 10px 12px; resize: none; }
   #pannello { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: min(84%, 600px); border: 1px solid var(--contorno); border-bottom: 0; border-radius: 16px 16px 0 0; }
   #richiesta { height: 46px; }
   .pannello-piede { gap: 6px; padding-top: 8px; }
-  .pannello-piede .btn { padding: 0 10px; }
+  .pannello-piede .btn { padding: 0 8px; font-size: 14px; }
+}
+
+/* ---------- striscia di ascolto: sotto i file, finché il microfono è acceso ---------- */
+#ascolto { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 3px solid var(--accento-testo); background: var(--carta); }
+#ascolto .segmenti { flex: none; }
+#ascolto .segmenti button { padding: 0 12px; }
+.onda { display: grid; color: var(--accento-testo); animation: respira 1.6s ease-in-out infinite alternate; }
+.parole { flex: 1 1 160px; min-width: 0; max-height: 2.8em; overflow: hidden; }
+@keyframes respira { to { transform: scale(1.2); } }
+body:has(#ascolto:not([hidden])) #avvisi { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 599px) {
+  .parole { order: 1; flex-basis: 100%; white-space: nowrap; text-overflow: ellipsis; }   /* su schermo stretto le parole vanno a capo, su una riga sola */
+  #ferma-voce { margin-left: auto; }
+  body:has(#ascolto:not([hidden])) #avvisi { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- Impostazioni: versione e firma in fondo (Regole R2, R7) ---------- */
@@ -291,15 +352,9 @@ textarea.casella { display: block; padding: 10px 12px; resize: none; }
 [data-avvio="tempo"] body > :not(#avvio), [data-avvio="tocco"] body > :not(#avvio) { visibility: hidden; }   /* sotto, l'app non riceve tocchi né tasti */
 [data-avvio="via"] #avvio { opacity: 0; transition: opacity .16s; }
 #avvio .nome-app { font-size: 30px; animation: compare .5s .6s backwards; }
-.asta { fill: none; stroke: var(--contorno); stroke-width: 2.5; stroke-dasharray: 100; animation: disegna .5s .1s ease-out backwards; }
-.montante { fill: none; stroke: var(--testo); stroke-width: 5; stroke-linecap: round; }
-.palla { fill: var(--testo); animation: scorre .5s .3s ease-out backwards; }   /* le palline scorrono sulle aste, come in un pallottoliere */
-.palla.accesa { fill: var(--accento-testo); animation-delay: .5s; }
 .avvio-entra { display: none; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--testo-2); }   /* un invito, non un pulsante: tutto lo schermo risponde */
 [data-avvio="tocco"] .avvio-entra { display: block; }
 .avvio-piede { position: absolute; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 4px; justify-items: center; color: var(--testo-2); }
-@keyframes disegna { from { stroke-dashoffset: 100; } }
-@keyframes scorre { from { opacity: 0; transform: translateX(14px); } }
 @keyframes compare { from { opacity: 0; } }
 
 /* ---------- riduci movimento (Buona prassi B2): con l'opzione di sistema attiva nulla si muove ---------- */

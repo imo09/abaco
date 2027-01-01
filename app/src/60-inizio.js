@@ -1,6 +1,5 @@
-// INIZIO: aprire un foglio, crearne uno, riprendere un recente.
+// INIZIO: aprire un file, creare un foglio, riprendere un recente.
 
-const FORMATI = ['.xlsx', '.xlsm', '.xls', '.csv'];
 sezioniAperte.add('recenti');
 const PRIMI_RECENTI = 5;
 let tuttiRecenti = false;
@@ -9,18 +8,19 @@ let recenti = null;   // l'elenco letto dall'archivio; null finché non è arriv
 function vistaInizio() {
   if (!recenti) aggiornaRecenti();
   return [
-    F && el('section.scheda.blocco.riga-aperto', {},
-      el('p', {}, el('b', { testo: F.nome }), el('span.tenue', { testo: testoStato() })),
-      el('a.btn.principale', { href: '#foglio', id: 'torna', testo: 'Torna al foglio' })),
+    ...aperte().map(s => el('section.scheda.blocco.riga-aperto', {},
+      el('p', {}, el('b', { testo: s.F.nome }), el('span.tenue', { testo: testoStato(s) })),
+      el('a.btn' + (s === attiva ? '.principale' : ''), { href: '#foglio', id: 'torna-' + s.tipo, testo: 'Torna al ' + PARTI[s.tipo].uno, onclick: () => attivaScheda(s) }))),
     el('section.scheda.blocco.apri', {},
-      el('div.riga', {}, el('button.btn' + (F ? '' : '.principale'), { type: 'button', id: 'apri', testo: 'Apri un foglio', onclick: scegliFoglio }),
-        el('button.btn', { type: 'button', id: 'nuovo', testo: 'Foglio nuovo', onclick: foglioNuovo }), info('apertura'))),
-    recenti && sezione('recenti', 'Recenti', recenti.length ? conta(recenti.length, 'foglio', 'fogli') : 'nessuno',
+      el('div.riga', {}, el('button.btn' + (F ? '' : '.principale'), { type: 'button', id: 'apri', testo: 'Apri un file', onclick: scegliFile }),
+        el('button.btn', { type: 'button', id: 'nuovo', testo: 'Foglio nuovo', onclick: () => fileNuovo('foglio') }),
+        el('button.btn', { type: 'button', id: 'nuovo-documento', testo: 'Documento nuovo', onclick: () => fileNuovo('testo') }), info('apertura'))),
+    recenti && sezione('recenti', 'Recenti', recenti.length ? conta(recenti.length, 'file', 'file') : 'nessuno',
       recenti.length > 0 && el('ul.elenco', {}, recenti.slice(0, tuttiRecenti ? recenti.length : PRIMI_RECENTI).map(v => el('li', {},
-        el('button.recente', { type: 'button', onclick: () => apriRecente(v) }, el('b', { testo: v.nome }), el('span.tenue', { testo: v.intervento + ' ' + momento(v.quando) })),
+        el('button.recente', { type: 'button', onclick: () => apriRecente(v) }, marchio(tipoDi(v.nome)), el('span.recente-testo', {}, el('b', { testo: v.nome }), el('span.tenue', { testo: v.intervento + ' ' + momento(v.quando) }))),
         v.cambiato && el('button.btn.piatto', { type: 'button', 'aria-label': 'Scarica l\'originale di ' + v.nome, testo: 'Originale', onclick: () => scaricaOriginale(v) }),
         el('button.bi', { type: 'button', 'aria-label': 'Togli ' + v.nome + ' dai Recenti', onclick: () => togliRecente(v) }, icona('cestino'))))),
-      el('div.riga', {}, !recenti.length && el('span.tenue', { testo: 'Qui compaiono i fogli che apri.' }),
+      el('div.riga', {}, !recenti.length && el('span.tenue', { testo: 'Qui compaiono i file che apri.' }),
         !tuttiRecenti && recenti.length > PRIMI_RECENTI && el('button.btn.piatto', { type: 'button', testo: 'Altri ' + (recenti.length - PRIMI_RECENTI), onclick: () => { tuttiRecenti = true; disegna(); } }),
         el('span.cresce'), info('recenti')))
   ];
@@ -34,11 +34,11 @@ async function aggiornaRecenti() {
 
 // ---------- aprire ----------
 
-// scegliFoglio(): dove il browser lo permette si tiene l'aggancio al file, così Salva scrive su quello; altrove si legge soltanto
-async function scegliFoglio() {
+// scegliFile(): dove il browser lo permette si tiene l'aggancio al file, così Salva scrive su quello; altrove si legge soltanto
+async function scegliFile() {
   if (window.showOpenFilePicker) {
     let handle;
-    try { [handle] = await showOpenFilePicker({ types: [{ description: 'Fogli di calcolo', accept: { 'application/octet-stream': FORMATI } }] }); }
+    try { [handle] = await showOpenFilePicker({ types: [{ description: 'Fogli e documenti', accept: { 'application/octet-stream': FORMATI } }] }); }
     catch (e) { if (e.name !== 'AbortError') avviso('Il browser non apre il file: ' + e.message, { durata: 6 }); return; }
     apriHandle(handle).catch(illeggibile);
     return;
@@ -53,21 +53,22 @@ const illeggibile = e => avviso('Il file non si legge: ' + e.message, { durata: 
 async function apriFile(file) {
   let bytes;
   try { bytes = await leggiByte(file); } catch (e) { illeggibile(e); return; }
-  apriFoglio({ nome: file.name, bytes });
+  apriByte({ nome: file.name, bytes });
 }
 async function apriHandle(handle, id) {
   const file = await handle.getFile();
-  return apriFoglio({ nome: file.name, bytes: await leggiByte(file), handle, letto: file.lastModified, id });
+  return apriByte({ nome: file.name, bytes: await leggiByte(file), handle, letto: file.lastModified, id });
 }
 
-async function foglioVuoto() {
-  const r = await fetch('nuovo.xlsx');
-  if (!r.ok) throw new Error('manca il foglio vuoto');
+const VUOTI = { foglio: ['nuovo.xlsx', 'Foglio nuovo.xlsx'], testo: ['nuovo.docx', 'Documento nuovo.docx'] };
+async function fileVuoto(tipo) {
+  const r = await fetch(VUOTI[tipo][0]);
+  if (!r.ok) throw new Error('manca il file vuoto');
   return new Uint8Array(await r.arrayBuffer());
 }
-async function foglioNuovo() {
-  try { apriFoglio({ nome: 'Foglio nuovo.xlsx', bytes: await foglioVuoto(), nuovo: true }); }
-  catch (e) { avviso('Non riesco a creare il foglio: controlla la rete', { durata: 6 }); }
+async function fileNuovo(tipo) {
+  try { apriByte({ nome: VUOTI[tipo][1], bytes: await fileVuoto(tipo), nuovo: true }); }
+  catch (e) { avviso('Non riesco a creare il ' + PARTI[tipo].uno + ': controlla la rete', { durata: 6 }); }
 }
 
 // trascinamento: vale su tutta la schermata Inizio
@@ -77,7 +78,7 @@ addEventListener('drop', async e => {
   if (percorso()[0] !== '') return;
   const file = e.dataTransfer.files[0], voce = [...e.dataTransfer.items].find(i => i.kind === 'file');
   if (!file) return;
-  if (e.dataTransfer.files.length > 1) avviso('Apro il primo: un foglio alla volta', { durata: 6 });
+  if (e.dataTransfer.files.length > 1) avviso('Apro il primo: un file alla volta', { durata: 6 });
   const handle = voce && voce.getAsFileSystemHandle ? await voce.getAsFileSystemHandle().catch(() => null) : null;
   if (handle && handle.kind === 'file') apriHandle(handle).catch(illeggibile); else apriFile(file);
 });
@@ -85,18 +86,27 @@ addEventListener('drop', async e => {
 // ---------- recenti ----------
 
 async function apriRecente(v) {
-  if (F && F.voce && F.voce.id === v.id) { location.hash = '#foglio'; return; }   // è già aperto
+  const gia = aperte().find(s => s.F.voce && s.F.voce.id === v.id);
+  if (gia) { attivaScheda(gia); location.hash = '#foglio'; return; }   // è già aperto
   if (v.handle) {
     try {
       if (await v.handle.requestPermission({ mode: 'read' }) !== 'granted') throw new Error();
       await apriHandle(v.handle, v.id);
       return;
     } catch (e) {
-      if (await domanda('Il file non si raggiunge', 'Forse è stato spostato, rinominato, oppure il permesso è stato negato. Posso aprire la copia tenuta da abaco, com\'era all\'ultimo passaggio di qui.', [['copia', 'Apri la copia']]) !== 'copia') return;
+      if (await domanda('Il file non si raggiunge', 'Forse è stato spostato, rinominato, oppure il permesso è stato negato. Posso aprire la copia tenuta da {{NOME}}, com\'era all\'ultimo passaggio di qui.', [['copia', 'Apri la copia']]) !== 'copia') return;
     }
   }
   const copia = await copiaDi(v.id);
-  apriFoglio({ nome: v.nome, bytes: copia.ultimo, id: v.id });
+  apriByte({ nome: v.nome, bytes: copia.ultimo, id: v.id });
+}
+
+// continuaQui(id): un file arrivato da un'altra finestra. Il permesso di leggerlo il browser lo concede solo dopo un tocco.
+async function continuaQui(id) {
+  const v = (await elencoRecenti()).find(x => x.id === id);
+  if (!v) return;
+  const pronto = !v.handle || await v.handle.queryPermission({ mode: 'read' }) === 'granted';
+  if (pronto || await domanda('Continua qui', v.nome, [['apri', 'Apri il file']])) apriRecente(v);
 }
 
 async function scaricaOriginale(v) {

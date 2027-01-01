@@ -1,9 +1,10 @@
-# abaco
+# desk
 
-Web app nautargo per aprire e modificare fogli Excel, con un assistente che propone le modifiche e le mostra prima di applicarle.
+Web app nautargo, con il nome in archivio e della repo ancora "abaco". Ha due parti: abaco per i fogli Excel e stilo per i documenti Word. Un assistente propone le modifiche e le mostra prima di applicarle; si può anche dettare.
+I marchi di desk e di stilo sono segnaposto: vanno studiati.
 
 ## Prima di ogni sessione
-1. Leggi docs/abaco-istruzioni.md e, se c'è, l'ultimo handoff in docs/.
+1. Leggi docs/abaco-istruzioni.md, docs/stilo-istruzioni.md (dove divergono vale questa) e l'ultimo handoff in docs/.
 2. Regole comuni: github.com/imo09/fabbrica, linee-guida.md (versione 0.5).
 
 ## Come si lavora
@@ -15,8 +16,14 @@ Web app nautargo per aprire e modificare fogli Excel, con un assistente che prop
 - Se un dato manca, dillo. Non inventare.
 
 ## Vincoli
-- Il motore non si modifica, salvo ammettere i .xlsm con uno script. Versione fissata.
+- Il motore non si modifica, salvo ammettere .xlsm e .docm con uno script. Versione fissata.
+- I .docm si aprono in sola lettura.
 - Mai salvare un .xlsm con il motore: perderebbe le macro. Solo motore/chirurgo.mjs, sempre a partire dall'originale.
+- Tutto ciò che scrive, annulla o salva nel motore passa dalla coda, logica/coda.mjs: due gruppi attaccati lo bloccano.
+- Lo stato è per scheda (app/src/22-schede.js). F, M e occupato sono scorciatoie verso la scheda attiva: dopo un'attesa si usa la scheda s.
+- I nomi esportati da logica/ finiscono in un oggetto solo: devono essere tutti diversi. Quelli dei documenti stanno in logica/testo-*.mjs.
+- Il nome in archivio resta "abaco" ({{ARCHIVIO}}, da versione.json): quello a schermo è {{NOME}}. Confonderli farebbe perdere chiave, preferenze e Recenti.
+- Dopo una scrittura in un documento va ridisegnato a mano: lo fa gruppo() in logica/testo-motore.mjs.
 - Nessuna modifica dell'assistente senza controllo, anteprima e consenso.
 - La chiave API sta solo sul dispositivo: mai nel codice, nei commit, nei registri.
 - Repo pubblica: niente dati personali o aziendali, nemmeno nei file di prova.

@@ -13,10 +13,10 @@ git -C .motore fetch -q --depth 1 "$BASE" "$COMMIT"
 git -C .motore checkout -qf FETCH_HEAD
 git -C .motore clean -qfd
 
-# 2. Le uniche due modifiche alla base: .xlsm fra i formati ammessi. Se il testo atteso non c'è, ci si ferma.
+# 2. Le uniche modifiche alla base: .xlsm e .docm fra i formati ammessi. Se il testo atteso non c'è, ci si ferma.
 for f in packages/shared/src/document-utils.ts public/sdkjs/common/wasm/x2t/x2t_helper.js; do
-  sed -i "s/^\( *\)xlsx: 'cell',$/&\n\1xlsm: 'cell',/" ".motore/$f"
-  [ "$(grep -c "^ *xlsm: 'cell',$" ".motore/$f")" = 1 ] || { echo "Modifica .xlsm non riuscita: $f" >&2; exit 1; }
+  sed -i "s/^\( *\)xlsx: 'cell',$/&\n\1xlsm: 'cell',/; s/^\( *\)docx: 'word',$/&\n\1docm: 'word',/" ".motore/$f"
+  [ "$(grep -cE "^ *(xlsm: 'cell'|docm: 'word'),$" ".motore/$f")" = 2 ] || { echo "Modifica dei formati non riuscita: $f" >&2; exit 1; }
 done
 
 # 3. Costruzione. pnpm alla versione dichiarata dal motore.

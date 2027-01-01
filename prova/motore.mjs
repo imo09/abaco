@@ -2,7 +2,7 @@
 import { chiudi, esito, esterne, pagina, sito } from './sito.mjs';
 
 await pagina.goto(sito);
-await pagina.evaluate(() => foglioNuovo());
+await pagina.evaluate(() => fileNuovo('foglio'));
 await pagina.waitForFunction(() => M && !occupato, null, { timeout: 90000 });
 const mancanti = await pagina.evaluate(() => {
   const api = M.AscBuilder.Cell.Api, foglio = api.GetActiveSheet(), cella = foglio.GetRange('A1');
