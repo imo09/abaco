@@ -85,7 +85,7 @@ const AIUTO = {
   },
   dettatura: {
     titolo: 'Dettatura',
-    breve: 'Microfono in barra, oppure F8. Nel documento ciò che dici entra dov\'è il cursore; con del testo selezionato, nel pannello, in un foglio o in una presentazione diventa un\'istruzione per l\'assistente.',
+    breve: 'Microfono in barra, oppure F8. In un documento, in un testo di una diapositiva o nelle note ciò che dici entra dov\'è il cursore; con del testo selezionato, nel pannello o in un foglio diventa un\'istruzione per l\'assistente.',
     come: 'In basso compare la striscia di ascolto, con le parole in arrivo e i due modi, Testo e Istruzione: quello acceso è quello che vale, e si cambia con un tocco finché non sposti il cursore. Si dicono anche punto, virgola, due punti, a capo, nuovo paragrafo, cancella l\'ultima frase, ferma. Un\'istruzione parte da sola dopo due secondi di silenzio, se c\'è una chiave. Ferma, F8 o Esc spengono il microfono, che si spegne anche dopo un minuto di silenzio.',
     opzioni: 'Com\'è detto: nessuna correzione. Corretto: con una chiave, Claude sistema punteggiatura, parole capite male e ripensamenti. Curato: scioglie anche lo stile parlato. Ogni correzione si vede nel pannello, con Com\'era detto per tornare indietro.',
     esempio: '"La consegna è lunedì, anzi no, martedì" diventa "La consegna è martedì".',

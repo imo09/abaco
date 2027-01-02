@@ -1,6 +1,6 @@
 // La presentazione aperta nel motore. Usa funzioni interne, legate alla versione fissata: prova/slide.mjs le controlla.
 // Il testo si legge come nei documenti; si scrive nei tratti, perché i comandi del motore sugli intervalli di testo nelle presentazioni non funzionano.
-import { caratteri, contiene, gruppo, modelloTesto, pezziDi, prevalente, testoDi } from './testo-motore.mjs';
+import { caratteri, contiene, correggiDettati, dalFondo, gruppo, modelloTesto, pezziDi, prevalente, primaDi, scriviDettato, testoDi } from './testo-motore.mjs';
 
 // La finestra del motore pronta a leggere e scrivere una presentazione, oppure null.
 export function trovaSlide(finestra) {
@@ -139,8 +139,7 @@ const PASSI_SLIDE = {
       for (const [k, v] of Object.entries(x.formato)) mio[fai[k]](v);
     }
   },
-  // Dall'ultimo al primo. Nello stesso punto prima chi toglie, poi chi aggiunge, e chi aggiunge dall'ultimo: così restano in ordine.
-  testo(m, p, x) { for (const t of [...x.tratti].reverse().sort((s, t_) => t_.da - s.da || t_.a - s.a)) cambiaTesto(p, t); },
+  testo(m, p, x) { for (const t of dalFondo(x.tratti)) cambiaTesto(p, t); },
   inserisci(m, p, x) { aggiungiDopo(p, x.paragrafi); },
   elimina(m, p) { if (p.Parent.Content.length > 1) p.Parent.RemoveFromContent(p.GetIndex(), 1); else daCapo(p, ''); },   // un riquadro ha sempre almeno un paragrafo
   note(m, s, x) { scriviNote(m, s, x.testo); },
@@ -189,8 +188,8 @@ export function superatiSlide(m, passi) {
 
 // Scrive i passi: un Annulla solo. Nelle presentazioni il motore non ha revisioni, quindi si scrive sempre il testo definitivo.
 // Alla fine resta in vista la diapositiva di prima, o la prima fra quelle nuove. "fine" come in applicaTesto.
-// Se un passo fallisce si annulla tutto: mai una parte sola.
-export function applicaSlide(m, passi, fine) {
+// "poi" si chiama dopo i passi, nello stesso gruppo. Se un passo fallisce si annulla tutto: mai una parte sola.
+export function applicaSlide(m, passi, fine, poi) {
   vistaNormale(m);
   if (superatiSlide(m, passi).length) throw new Error('il contenuto è cambiato dopo la proposta');
   const d = modelloTesto(m), storia = m.AscCommon.History, punto = storia.Index, prima = d.CurPage, inVista = d.Slides[prima], P = perIdTesto(m), S = perIdSlide(m), nuove = [];
@@ -206,6 +205,7 @@ export function applicaSlide(m, passi, fine) {
           if (nata) nuove.push(nata);
         }
       }
+      poi?.();
     } catch (e) { errore = e; }
   }, () => {
     if (errore) { if (storia.Index > punto) m.Asc.editor.Undo(); return; }   // a chi aspetta basta l'errore
@@ -233,3 +233,15 @@ export function vaiASlide(m, id) {
   }
   return false;
 }
+
+// ---------- dettato ----------
+// true se c'è un cursore in un testo: di una diapositiva o delle note. Altrove la voce non saprebbe dove scrivere.
+export const cursoreSlide = (m) => !modelloTesto(m).IsMasterMode() && !!modelloTesto(m).GetCurrentParagraph();
+// Come scriviDettato, correggiDettati e primaDi dei documenti. Qui una correzione non è mai una revisione.
+export function scriviDettatoSlide(m, azioni, fine) {
+  const d = modelloTesto(m);
+  if (!cursoreSlide(m)) throw new Error('tocca prima il testo dove scrivere');
+  return scriviDettato(m, azioni, fine, { scrivi: (t) => d.EnterText(t), spezza: () => d.AddNewParagraph(), togli: () => sceltaSlide(m)?.paragrafi && d.Remove(-1) });
+}
+export const correggiDettatiSlide = (m, pezzi, nuovi, confronto, chi, fine) => correggiDettati(m, pezzi, nuovi, confronto, '', fine, { ora: perIdTesto(m), scelta: !!sceltaSlide(m), applica: (m_, passi, rev, fine_, poi) => applicaSlide(m_, passi, fine_, poi) });
+export const primaDiSlide = (m, pezzo) => primaDi(m, pezzo, [...perIdTesto(m).values()]);

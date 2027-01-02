@@ -109,6 +109,8 @@ const formato = await pagina.evaluate(async (k) => {
   function uguali_(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 }, G);
 racconta(formato.mie > 0 && formato.proposto[1] === 'BIU|entro 30 giorni dalla' && uguali(formato.accettato, formato.proposto) && formato.rifiutato && formato.annullato, 'formato: grassetto, corsivo e sottolineato lasciano la revisione', formato);
+const attaccate = await pagina.evaluate(async () => { const t = testi(), k = t.findIndex((x) => x.includes('ordine, salvo')) + 1; return { atteso: t[k - 1].replace('ordine, salvo', 'ordine scritto e poi salvo'), o: await giro([{ tipo: 'sostituisci', paragrafo: k, cerca: 'ordine', con: 'ordine scritto' }, { tipo: 'sostituisci', paragrafo: k, cerca: ', salvo', con: ' e poi salvo' }], '', `testi[${k - 1}]`) }; });
+racconta(attaccate.o.proposto === attaccate.atteso && attaccate.o.accettato === attaccate.atteso && attaccate.o.diretto === attaccate.atteso && attaccate.o.rifiutato && attaccate.o.annullato && attaccate.o.unAnnulla, 'due sostituzioni attaccate, una che aggiunge e una che cambia, restano in ordine', attaccate);
 const commento = await pagina.evaluate(async (k) => {
   const A = M.AscBuilder.Word.Api, quanti = () => A.GetDocument().GetAllComments().map((c) => [c.GetAuthorName(), c.GetText(), c.GetQuoteText()]), r = { prima: quanti().length, testo: testi()[k] };
   await scrivi(L.elencoTesto(L.controllaTesto(doc(), [{ tipo: 'commenta', paragrafo: k + 1, testo: '30 giorni', commento: 'Altrove sono 60.' }]).buone), true);

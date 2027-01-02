@@ -151,6 +151,43 @@ await ferma();
 await pagina.waitForSelector('text=Microfono negato');
 esito(true, 'microfono negato: lo dice e si spegne');
 
+// ---------- presentazione ----------
+await apri('presentazione-ricca.pptx');
+const diapositive = () => pagina.evaluate(async () => (await logica()).presentazione(M, 'x').paragrafi.map((p) => p.testo));
+const finoA = async (prova) => { let ora; for (const fine = Date.now() + 8000; Date.now() < fine; await pagina.waitForTimeout(50)) if (prova(ora = await diapositive())) return true; console.log('trovato', ora); return false; };
+const cursoreIn = async (inizio, tasto = 'End') => { await pagina.evaluate(async (t) => { const L = await logica(); await L.inCoda(M, () => L.vaiASlide(M, L.presentazione(M, 'x').paragrafi.find((p) => p.testo.startsWith(t)).id)); spostato({ view: M }); }, inizio); await pagina.frames().find((f) => f.url().includes('presentationeditor')).evaluate(() => window.focus()); await pagina.keyboard.press(tasto); await pagina.waitForTimeout(150); };
+await pagina.evaluate(() => { posto = ''; document.activeElement?.blur(); });
+await pagina.click('#voce');
+await pagina.waitForSelector('#ascolto:visible');
+esito(await modo() === 'Istruzione' && await pagina.locator('#modo-testo').count() === 0 && (await pagina.textContent('.parole')).includes('Per scrivere tocca un testo'), 'in una presentazione, senza un cursore in un testo la voce è un\'istruzione, e si dice come scrivere');
+await cursoreIn('Collaudo');
+await pagina.waitForSelector('#modo-testo');
+esito(await modo() === 'Testo', 'toccando un testo diventa testo');
+const partenza = await diapositive();
+risposta = (x) => x.replace('lunedì anzi no martedì', 'martedì');
+await dici('punto nuovo paragrafo firma lunedì anzi no martedì');
+esito(await finoA((t) => t[6] === 'Collaudo entro marzo.' && t[7] === 'Firma martedì'), 'la frase entra al cursore, va a capo nell\'elenco, e con la chiave si corregge');
+await foto('dettato-palco');
+await pagina.locator('.voce').last().locator('text=Com\'era detto').click();
+esito(await finoA((t) => t[7] === 'Firma lunedì anzi no martedì'), '"Com\'era detto" vale anche qui');
+await dici('cancella l\'ultima frase');
+esito(await finoA((t) => t[6] === 'Collaudo entro marzo' && t[7] === ''), '"cancella l\'ultima frase" toglie le parole');
+for (let i = 0; i < 4 && await pagina.isEnabled('#annulla'); i++) { await pagina.click('#annulla'); await pagina.waitForTimeout(150); }
+esito(JSON.stringify(await diapositive()) === JSON.stringify(partenza) && await pagina.isDisabled('#annulla'), 'ogni passaggio è un Annulla solo');
+await cursoreIn('Collaudo', 'Control+a');
+await pagina.waitForFunction(() => document.querySelector('#modo-istruzione').getAttribute('aria-pressed') === 'true');
+esito(true, 'con del testo scelto è un\'istruzione');
+const note = await pagina.locator('.cornice').evaluateAll((t) => { const r = t.find((x) => getComputedStyle(x).visibility === 'visible').getBoundingClientRect(); return [r.left + r.width * 0.35, r.bottom - 42]; });
+await pagina.mouse.click(...note);
+await pagina.waitForFunction(() => document.querySelector('#modo-testo')?.getAttribute('aria-pressed') === 'true');
+await pagina.keyboard.press('End');
+await dici('e del collaudo');
+esito(await finoA((t) => t.some((x) => /^Ricordare i 30 giorni del contratto\. ?E del collaudo/.test(x))), 'si detta anche nelle note, toccandole');
+await foto('dettato-note');
+await dici('ferma');
+await ferma();
+await pagina.evaluate(() => { F.modificato = F.sporco = false; });
+
 // ---------- foglio ----------
 await apri('prova-1-ricco.xlsx');
 await pagina.click('#voce');

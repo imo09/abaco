@@ -1,6 +1,6 @@
 # desk - handoff di palco, le presentazioni
 
-02/01/2027, versione 0.5.0. Fabbrica 0.5. Terza app dentro desk: apre, crea, modifica e salva presentazioni, con lo stesso assistente.
+02/01/2027, versione 0.5.1. Fabbrica 0.5. Terza app dentro desk: apre, crea, modifica e salva presentazioni, con lo stesso assistente.
 
 ## Stato
 
@@ -8,7 +8,7 @@
 2. **Assistente**: undici operazioni, sei richieste pronte, rimandi ai testi `[12]` e alle diapositive `[D3]`. Con la chiave e con copia e incolla.
 3. **Ridisegno dopo la scrittura**: risolto. Chiude i punti 10 e 18 di `handoff-desk.md`.
 4. **Presentare**: il triangolo in basso a sinistra è del motore; la cornice ora ammette lo schermo intero.
-5. **Prove**: `npm run prova`. Nuove: `prova/slide-logica.mjs`, `prova/slide.mjs`, `prova/palco-app.mjs`, con Claude simulato.
+5. **Prove**: `npm run prova`. Nuove: `prova/slide-logica.mjs`, `prova/slide.mjs`, `prova/palco-app.mjs`, con Claude simulato. Il dettato in palco è in `prova/dettatura.mjs`.
 
 ## Dove sta che cosa
 
@@ -36,7 +36,7 @@
 12. **Presentazione lunga**: oltre 60.000 caratteri partono l'elenco dei titoli e le diapositive nominate, scelte o in vista.
 13. **Selezione**: testo scelto, oppure più diapositive scelte nell'elenco a sinistra. Una sola diapositiva scelta non conta come selezione, perché ce n'è sempre una.
 14. **Elenco delle diapositive**: in vista da subito, tranne su telefono. Negli altri due editor il pannello di sinistra parte nascosto.
-15. **Dettatura**: in palco la voce è sempre un'istruzione per l'assistente, non testo al cursore.
+15. **Dettatura**: con il cursore in un testo di una diapositiva o nelle note, ciò che si dice entra lì, con un Annulla per frase; con del testo scelto, o senza cursore, è un'istruzione. La correzione non è mai una revisione, perché nelle presentazioni non ci sono.
 16. **Affianca con tre file**: si vedono i due toccati per ultimi.
 
 ## Deroghe
@@ -52,16 +52,22 @@
 
 ## Non provato
 
-22. PowerPoint vero (i file salvati sono stati riletti dal motore e, in parte, con una libreria), Claude vero sulle presentazioni, telefono fisico, Safari, Firefox, secondo schermo durante la presentazione.
+22. PowerPoint vero (i file salvati sono stati riletti dal motore e, in parte, con una libreria), Claude vero sulle presentazioni, microfono vero, telefono fisico, Safari, Firefox, secondo schermo durante la presentazione.
 
 ## Punti aperti
 
-23. **Testo dettato al cursore** in una diapositiva: (a) no, com'è ora, (b) sì, come in stilo.
+23. **Testo dettato al cursore**: chiuso nella 0.5.1, sì come in stilo (punto 15).
 24. **Modelli**: Nuova parte da una presentazione bianca. Un modello con i propri colori e marchio vorrebbe un file da conservare sul dispositivo, perché la repo è pubblica.
-25. **Due sostituzioni attaccate in stilo**: se una proposta aggiunge testo proprio dove un'altra ne sostituisce, il risultato esce rovinato ("dell'ordine eAAA, salvo"), anche se l'anteprima è giusta. Difetto di prima, visto rivedendo palco, dove è corretto. In `logica/testo-motore.mjs`, `PASSI.testo`, manca l'ordine fra i tratti che cominciano nello stesso punto.
+25. **Due sostituzioni attaccate in stilo**: chiuso nella 0.5.1. L'ordine dei tratti è uno solo per documenti e presentazioni, `dalFondo` in `logica/testo-motore.mjs`.
+
+## Provato per decidere, non fatto
+
+26. **Due file dello stesso tipo**: con `MASSIMO.testo` a 2 due documenti si aprono e si affiancano. Da provare fogli e presentazioni, la memoria e il salvataggio di entrambi.
+27. **Grafico da abaco a palco**: con Ctrl+C e Ctrl+V fra le due schede arriva come grafico, non come immagine. Non provato se si aggiorna quando cambia il foglio.
+28. **PDF nel motore**: si apre, si salva e si converte in .docx, con una riga per paragrafo. I comandi per modificare il testo compaiono, la modifica non è stata provata.
 
 ## Scelte orizzontali
 
-26. **Un'app in più** costa quattro file in `logica/` e una voce in `PARTI`: schede, salvataggio, Recenti, PDF e pannello sono comuni.
-27. **Controllo comune**: `controllaCon` riceve l'elenco dei tipi di operazione, così ogni app dichiara solo i propri.
-28. **Comandi del motore**: prima di contarci vanno provati editor per editor. Lo stesso comando funziona nei documenti e si rompe nelle presentazioni.
+29. **Un'app in più** costa quattro file in `logica/` e una voce in `PARTI`: schede, salvataggio, Recenti, PDF e pannello sono comuni.
+30. **Controllo comune**: `controllaCon` riceve l'elenco dei tipi di operazione, così ogni app dichiara solo i propri.
+31. **Comandi del motore**: prima di contarci vanno provati editor per editor. Lo stesso comando funziona nei documenti e si rompe nelle presentazioni.

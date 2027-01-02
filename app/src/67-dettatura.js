@@ -1,5 +1,5 @@
 // DETTATURA: il riconoscimento della voce è quello del browser, e gira in questa pagina, non nella cornice del motore.
-// Che cosa diventa la voce lo decide il cursore: nel documento è testo; con una selezione, nella casella del pannello o in un foglio è un'istruzione.
+// Che cosa diventa la voce lo decide il cursore: in un testo del documento o di una diapositiva è testo; con una selezione, nella casella del pannello o in un foglio è un'istruzione.
 // La striscia in basso mostra sempre quale dei due vale, e lo si può cambiare con un tocco.
 
 const Voce = window.SpeechRecognition || window.webkitSpeechRecognition;   // dove manca, il microfono non compare
@@ -9,9 +9,11 @@ let ascolto = null;
 
 function modoVoce() {
   const s = attiva;
-  if (!s || !s.F || s.tipo !== 'testo' || s.F.lettura) return 'istruzione';
-  return ascolto && ascolto.forzato || (posto === 'richiesta' || s.M && !s.tutto && ascolto.L.conSelezione(s.M) ? 'istruzione' : 'testo');
+  if (!scriveVoce(s)) return 'istruzione';
+  return ascolto && ascolto.forzato || (posto === 'richiesta' || !s.tutto && ascolto.L[s.tipo === 'slide' ? 'sceltaSlide' : 'conSelezione'](s.M) ? 'istruzione' : 'testo');
 }
+// Se la voce può diventare testo: serve un cursore. Nei documenti c'è sempre, in una presentazione solo dopo aver toccato un testo, in un foglio mai.
+const scriveVoce = s => !!s && !!s.F && !!s.M && !s.F.lettura && (s.tipo === 'testo' || s.tipo === 'slide' && ascolto.L.cursoreSlide(s.M));
 
 // ---------- accendere e spegnere ----------
 async function microfono() {
@@ -97,7 +99,7 @@ function dettaIstruzione(a, frase) {
 
 // Una frase nel documento: { m, pezzi, detto, tolta }. "pezzi" è dov'è adesso, "detto" com'era prima della correzione.
 async function scriviFrase(s, frase) {
-  const pezzi = await nelGruppo(s, (L, fine) => L.scriviDettato(s.M, prima => L.dettato(frase, prima), fine));
+  const pezzi = await nelGruppo(s, (L, fine) => L[s.tipo === 'slide' ? 'scriviDettatoSlide' : 'scriviDettato'](s.M, prima => L.dettato(frase, prima), fine));
   const d = { m: s.M, pezzi, detto: pezzi.map(x => x.testo), tolta: false };
   s.dettati.push(d);
   // Le correzioni vanno una dopo l'altra, nell'ordine delle frasi: ognuna vede già corretto ciò che la precede.
@@ -111,7 +113,7 @@ async function cancellaFrase(s) {
 }
 // cambiaFrase(s, d, nuovi, chi) -> false se la frase è stata toccata a mano
 async function cambiaFrase(s, d, nuovi, chi = '') {
-  const r = await nelGruppo(s, (L, fine) => L.correggiDettati(s.M, d.pezzi, nuovi, L.confronta, chi, fine));
+  const r = await nelGruppo(s, (L, fine) => L[s.tipo === 'slide' ? 'correggiDettatiSlide' : 'correggiDettati'](s.M, d.pezzi, nuovi, L.confronta, chi, fine));
   if (r) d.pezzi = r;
   return !!r;
 }
@@ -121,11 +123,11 @@ let quantiDettati = 0;
 async function correggi(s, d) {
   if (!viva(s, d)) return;
   const L = await logica(), frase = d.detto.map(t => t.trim()).join('\n');
-  const nuova = await L.correggiFrase({ chiave: chiaveClaude(), frase, contesto: L.primaDi(s.M, d.pezzi[0]), livello: P.dettatura });
+  const nuova = await L.correggiFrase({ chiave: chiaveClaude(), frase, contesto: L[s.tipo === 'slide' ? 'primaDiSlide' : 'primaDi'](s.M, d.pezzi[0]), livello: P.dettatura });
   if (!nuova || nuova === frase || !viva(s, d)) return;
   const nuovi = nuova.split('\n').map((t, i) => /^\s*/.exec(d.detto[i])[0] + t.trim() + /\s*$/.exec(d.detto[i])[0]);
   const { tolti, messi } = L.numeriCambiati(frase, nuova, ''), strani = [...new Set([...tolti, ...messi, ...L.nomiCambiati(frase, nuova)])];
-  const nodo = el('div.voce'), chi = P.nelTesto ? 'dettato-' + ++quantiDettati : '';
+  const nodo = el('div.voce'), chi = nelTesto(s) ? 'dettato-' + ++quantiDettati : '';
   const mostra = (testo, ...azioni) => { nodo.replaceChildren(...[el('p.tenue', { testo }), d.detto.map((t, i) => fraseCambiata(t.trim(), L.confronta(t.trim(), nuovi[i].trim()))), el('div.azioni', {}, azioni)].flat()); if (s === attiva) nodo.scrollIntoView({ block: 'nearest' }); };
   const bottone = (testo, segno, fai) => el('button.btn', { type: 'button', testo, icona: segno, onclick: fai });
   const entra = async () => {
@@ -147,10 +149,10 @@ function disegnaAscolto() {
   const riga = document.getElementById('ascolto'), a = ascolto;
   riga.hidden = !a;
   if (!a || !attiva || !attiva.F) return;
-  const modo = modoVoce(), libero = attiva.tipo === 'testo' && !attiva.F.lettura, fuoco = riga.contains(document.activeElement) && document.activeElement.id;
+  const modo = modoVoce(), libero = scriveVoce(attiva), fuoco = riga.contains(document.activeElement) && document.activeElement.id;
   riga.replaceChildren(...[el('span.onda', { 'aria-hidden': 'true' }, icona('voce')),
     segmenti('modo', 'Che cosa diventa la voce', [['testo', 'Testo'], ['istruzione', 'Istruzione']].filter(([v]) => libero || v === 'istruzione'), modo, v => { a.forzato = v; disegnaAscolto(); }),
-    el('p.parole' + (a.parole ? '' : '.tenue'), { testo: a.parole || (a.finendo ? 'Chiudo...' : modo === 'testo' ? 'Parla: il testo entra dov\'è il cursore.' : 'Parla: dimmi che cosa fare.') }),
+    el('p.parole' + (a.parole ? '' : '.tenue'), { testo: a.parole || (a.finendo ? 'Chiudo...' : modo === 'testo' ? 'Parla: il testo entra dov\'è il cursore.' : attiva.tipo === 'slide' && !libero ? 'Parla: dimmi che cosa fare. Per scrivere tocca un testo.' : 'Parla: dimmi che cosa fare.') }),
     a.domande > 0 && !assistenteAperto && el('button.btn', { type: 'button', testo: a.domande + ' da decidere', onclick: () => mostraAssistente(false) }),
     el('button.btn', { type: 'button', id: 'ferma-voce', testo: 'Ferma', icona: 'ferma', onclick: fermaVoce })].filter(Boolean));
   if (fuoco && document.getElementById(fuoco)) document.getElementById(fuoco).focus();
