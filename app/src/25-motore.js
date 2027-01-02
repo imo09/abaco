@@ -4,7 +4,7 @@
 let moduli = null;
 function logica() {
   return moduli ??= Promise.all(['logica/coda', 'logica/motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/testo-motore', 'logica/testo-mappa', 'logica/testo-operazioni',
-    'logica/testo-confronto', 'logica/testo-risposta', 'logica/slide-motore', 'logica/slide-mappa', 'logica/slide-operazioni', 'logica/slide-risposta', 'logica/pdf-motore', 'logica/pdf-operazioni', 'logica/pdf-risposta', 'logica/dettato', 'logica/claude', 'motore/chirurgo', 'motore/csv', 'motore/crea'].map(f => import('./' + f + '.mjs')))
+    'logica/testo-confronto', 'logica/testo-risposta', 'logica/slide-motore', 'logica/slide-mappa', 'logica/slide-operazioni', 'logica/slide-risposta', 'logica/slide-incolla', 'logica/pdf-motore', 'logica/pdf-operazioni', 'logica/pdf-risposta', 'logica/dettato', 'logica/claude', 'motore/chirurgo', 'motore/csv', 'motore/crea'].map(f => import('./' + f + '.mjs')))
     .then(tutti => Object.assign({}, ...tutti)).catch(e => { moduli = null; throw e; });
 }
 
@@ -71,6 +71,8 @@ function ascoltaMotore(s) {
   s.M.addEventListener('keyup', spostato);
   if (editor.deskAscolta) return;
   editor.deskAscolta = true;
+  const m = s.M;
+  if (s.tipo !== 'pdf') logica().then(L => (s.tipo === 'foglio' ? L.ricordaCopia : L.incollaValori)(m));   // da abaco a stilo e palco, solo valori
   const foglio = s.tipo === 'foglio', nota = campo => si => { if (s.F) { s.F[campo] = si; mostraStato(); } };
   if (foglio) editor.asc_registerCallback('asc_onSelectionNameChanged', mostraSelezione);
   else editor.asc_registerCallback('asc_onSelectionEnd', mostraSelezione);
