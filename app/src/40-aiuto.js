@@ -40,7 +40,7 @@ const AIUTO = {
     titolo: 'PDF e moduli',
     breve: 'modulo apre qualsiasi PDF, anche una scansione. Si compilano i campi, si aggiungono firme, immagini, commenti ed evidenziazioni, e si salva sullo stesso file.',
     come: 'I campi si compilano toccandoli, oppure con l\'assistente. Evidenziatore, penne, timbri e commenti stanno nella scheda Commenta. Un PDF con password la chiede all\'apertura, e una volta salvato resta protetto.',
-    attenzione: 'Il testo già stampato nel PDF non si modifica: per cambiarlo, traducilo in Word. Una scansione o un modulo senza campi si compila solo scrivendoci sopra, con Commento del testo. Se il PDF ha una firma digitale, salvarlo la rende non valida.'
+    attenzione: 'Il testo già stampato nel PDF non si modifica: per cambiarlo, traducilo in Word. Una scansione non ha campi: ci si scrive sopra con Commento del testo, che mette un riquadro bianco da trascinare; un doppio tocco per scriverci. Se il PDF ha una firma digitale, salvarlo la rende non valida.'
   },
   firme: {
     titolo: 'Firme e immagini',
@@ -83,6 +83,12 @@ const AIUTO = {
     opzioni: 'La freccia accanto al triangolo offre anche la partenza dall\'inizio e la vista per chi parla, con le note.',
     attenzione: 'Animazioni e transizioni possono apparire diverse da PowerPoint. Alcuni caratteri, come Calibri, sono sostituiti da altri di uguale larghezza.'
   },
+  incolla: {
+    titolo: 'Da abaco a palco e stilo',
+    breve: 'Una tabella o un grafico copiati da abaco si incollano come copia: solo i valori, con l\'aspetto del foglio. Il file Excel non li segue.',
+    come: 'Copia in abaco e incolla nell\'altra scheda, con Ctrl+C e Ctrl+V. La tabella tiene colori, bordi, formati e larghezze, e poi si modifica e si ridimensiona. Un grafico porta con sé solo i numeri che mostra, da cambiare con Modifica dati.',
+    attenzione: 'Se poi cambia il foglio, la copia resta com\'era. Righe e colonne nascoste restano fuori; barre dei dati e icone della formattazione condizionale non si vedono. Incollando in un altro programma, il grafico può portare con sé l\'intero file.'
+  },
   macro: {
     titolo: 'File con macro',
     breve: 'Il file si legge, e si modifica solo con l\'assistente. Le macro restano intatte e si eseguono in Excel.',
@@ -105,7 +111,7 @@ const AIUTO = {
   },
   firma: {
     titolo: 'Nome nelle revisioni',
-    breve: 'Il nome che compare accanto alle tue revisioni e ai tuoi commenti, nei documenti e nelle presentazioni. Vuoto vale Autore.',
+    breve: 'Il nome che compare accanto alle tue revisioni e ai tuoi commenti, nei documenti, nelle presentazioni e nei PDF. Vuoto vale Autore.',
     attenzione: 'Finisce dentro i file che salvi: chi li apre lo legge. Le proposte dell\'assistente portano sempre il nome Assistente.'
   },
   dettatura: {

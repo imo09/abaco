@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: pip install --break-system-packages pypdf==6.21.4   # le prove rileggono i PDF salvati con un altro programma
       - run: bash motore/costruisci.sh
       - run: npm run prova
       - if: github.ref == 'refs/heads/main'

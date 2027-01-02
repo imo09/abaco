@@ -42,10 +42,10 @@ export async function prepara(p) {
   await p.reload();
 }
 // Un altro programma legge il PDF: campi, testo di ogni pagina, immagini per pagina. Serve Python con pypdf.
-export const leggiPdf = (f) => JSON.parse(execFileSync('python3', ['-I', '-c', `
-import json, sys, pypdf
-r = pypdf.PdfReader(sys.argv[1])
+export const leggiPdf = (byte) => JSON.parse(execFileSync('python3', ['-c', `
+import io, json, sys, pypdf
+r = pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read()))
 def contate(x):   # il motore le mette come riempimento (Pattern) di un riquadro
     x = x.get_object(); dentro = [v.get_object() for c in ('/XObject', '/Pattern') for v in x.get(c, {}).values()]
     return sum(v.get('/Subtype') == '/Image' or ('/Resources' in v and contate(v['/Resources'])) for v in dentro)
-print(json.dumps({'campi': {k: str(v.get('/V', '')) for k, v in (r.get_fields() or {}).items()}, 'testo': [p.extract_text() for p in r.pages], 'immagini': [contate(p['/Resources']) for p in r.pages]}))`, f]).toString());
+print(json.dumps({'campi': {k: str(v.get('/V', '')) for k, v in (r.get_fields() or {}).items()}, 'testo': [p.extract_text() for p in r.pages], 'immagini': [contate(p['/Resources']) for p in r.pages]}))`], { input: byte }).toString());

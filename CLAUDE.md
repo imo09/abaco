@@ -1,6 +1,6 @@
 # desk
 
-Web app nautargo, su desk.nautargo.com. Ha tre parti: abaco per i fogli Excel, stilo per i documenti Word, palco per le presentazioni PowerPoint. Un assistente propone le modifiche e le mostra prima di applicarle; si può anche dettare.
+Web app nautargo, su desk.nautargo.com. Ha quattro parti: abaco per i fogli Excel, stilo per i documenti Word, palco per le presentazioni PowerPoint, modulo per i PDF. Un assistente propone le modifiche e le mostra prima di applicarle; si può anche dettare.
 Identità Sovrastampa: una veste per app, scelta con data-app (docs/handoff-identita.md).
 
 ## Prima di ogni sessione
@@ -21,7 +21,7 @@ Identità Sovrastampa: una veste per app, scelta con data-app (docs/handoff-iden
 - Mai salvare un .xlsm con il motore: perderebbe le macro. Solo motore/chirurgo.mjs, sempre a partire dall'originale.
 - Tutto ciò che scrive, annulla o salva nel motore passa dalla coda, logica/coda.mjs: due gruppi attaccati lo bloccano.
 - Lo stato è per scheda (app/src/22-schede.js). F, M e occupato sono scorciatoie verso la scheda attiva: dopo un'attesa si usa la scheda s.
-- I nomi esportati da logica/ finiscono in un oggetto solo: devono essere tutti diversi. Quelli dei documenti stanno in logica/testo-*.mjs, quelli delle presentazioni in logica/slide-*.mjs.
+- I nomi esportati da logica/ finiscono in un oggetto solo: devono essere tutti diversi. Quelli dei documenti stanno in logica/testo-*.mjs, quelli delle presentazioni in logica/slide-*.mjs, quelli dei PDF in logica/pdf-*.mjs.
 - Il nome in archivio è "desk" ({{ARCHIVIO}}, da versione.json) e non cambia più, anche se cambiasse quello a schermo ({{NOME}}): farebbe perdere chiave, preferenze e Recenti.
 - Dopo una scrittura in un documento o in una presentazione va ridisegnato a mano: lo fa gruppo() in logica/testo-motore.mjs.
 - Nessuna modifica dell'assistente senza controllo, anteprima e consenso.

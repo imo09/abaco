@@ -116,12 +116,14 @@ await pagina.waitForTimeout(300);   // il motore annuncia una modifica con un at
 await pagina.keyboard.press('Control+s');
 await pagina.waitForFunction(() => document.getElementById('stato').textContent.startsWith('Salvato alle'));
 const salvato = await pagina.evaluate(async () => [...new Uint8Array(await (await F.handle.getFile()).arrayBuffer())]);
-fs.writeFileSync('/tmp/modulo-salvato.pdf', Buffer.from(salvato));
-const l = leggiPdf('/tmp/modulo-salvato.pdf');
+const l = leggiPdf(Buffer.from(salvato));
 esito(l.campi.ragione_sociale === 'Ditta Esempio' && l.campi.importo === '1.500,00' && l.campi.trasporto === '/incluso' && l.campi.accetto === '/Off' && /^(Umbria|UMB)$/.test(l.campi.regione) && l.campi.giorno === 'Giovedì', `il PDF salvato, letto da un altro programma, ha i valori: ${JSON.stringify(l.campi)}`);
 esito(l.testo[0].includes('Richiesta di fornitura') && l.testo[1].includes('1.234,50') && l.immagini[0] === 2, `il testo resta testo, e le due immagini ci sono: ${l.immagini}`);
 await apriPdf(pagina, 'scansione.pdf');
 esito(await pagina.evaluate(async () => { const m = (await logica()).moduloPdf(M, 'x'); return m.campi.length === 0 && m.pagine.join() === ''; }), 'una scansione si apre: nessun campo, nessun testo');
+const autore = await pagina.evaluate(async () => { const e = M.Asc.editor, d = e.getPDFDoc(); e.AddFreeTextAnnot(0); while (!d.annots.length) await new Promise((ok) => setTimeout(ok, 50)); const a = d.annots.at(-1).GetAuthor(); annulla(); return a; });
+await pagina.waitForFunction(() => !M.Asc.editor.getPDFDoc().annots.length);
+esito(autore === 'Autore', `un commento porta il nome scelto nelle Impostazioni: ${autore}`);
 // Ciò che non è sul disco resta "Da salvare", anche dopo un po' e con un Annulla.
 const quadretto = () => pagina.evaluate(async () => { const t = document.createElement('canvas'); t.width = t.height = 40; t.getContext('2d').fillRect(0, 0, 40, 40); await mettiNellaPagina(attiva, { dati: t.toDataURL(), w: 40, h: 40 }, 0.2, Infinity, 'Prova'); });
 await quadretto();

@@ -238,7 +238,8 @@ export function vaiA(m, id) {
 // Quanti paragrafi tocca la selezione; 0 se c'è solo il cursore.
 export const conSelezione = (m) => { const d = modelloTesto(m); return d.IsSelectionUse() && !d.IsSelectionEmpty() ? d.GetSelectedParagraphs().length || 1 : 0; };
 // Il nome che il motore scrive accanto alle revisioni e ai commenti di chi usa l'app.
-export const firmaTesto = (m, nome) => m.Asc.editor.DocInfo.get_UserInfo().put_FullName(nome);
+// Nei PDF lo prende da un altro posto.
+export const firmaTesto = (m, nome) => { m.Asc.editor.DocInfo.get_UserInfo().put_FullName(nome); if (m.Asc.editor.getPDFDoc) m.Asc.editor.User.setUserName(nome); };
 
 // Come si scrive al cursore: nelle presentazioni i comandi sono altri (logica/slide-motore.mjs).
 const manoTesto = (m) => { const api = m.AscBuilder.Word.Api.GetDocument(); return { scrivi: (t) => api.EnterText(t), spezza: () => api.InsertParagraphBreak(), togli: () => conSelezione(m) && api.EnterText('') }; };

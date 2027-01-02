@@ -63,7 +63,7 @@
 ## Provato per decidere, non fatto
 
 26. **Due file dello stesso tipo**: con `MASSIMO.testo` a 2 due documenti si aprono e si affiancano. Da provare fogli e presentazioni, la memoria e il salvataggio di entrambi.
-27. **Grafico da abaco a palco**: con Ctrl+C e Ctrl+V fra le due schede arriva come grafico, non come immagine. È una copia: se poi cambia il foglio, il grafico in palco resta com'era. **Attenzione**: nel .pptx entra l'intera cartella Excel, compresi gli altri fogli e le celle fuori dal grafico; chi riceve la presentazione può aprirla.
+27. **Grafico da abaco a palco**: chiuso nella 0.7.0, punti 29-33 di `handoff-modulo.md`. Prima: con Ctrl+C e Ctrl+V fra le due schede arriva come grafico, non come immagine. È una copia: se poi cambia il foglio, il grafico in palco resta com'era. **Attenzione**: nel .pptx entra l'intera cartella Excel, compresi gli altri fogli e le celle fuori dal grafico; chi riceve la presentazione può aprirla.
 28. **PDF nel motore**, provato:
     - campi di un modulo (testo, casella, elenco): si leggono con nome, tipo e scelte, si scrivono da codice, e nel PDF salvato ci sono (riletti con pypdf);
     - modifica del testo: a schermo è giusta, ma nel PDF salvato il testo sparisce o diventa illeggibile quando il file ha dentro i propri caratteri, cioè quasi sempre (riletto con pdfium e poppler). Funziona solo con i caratteri standard. Da non offrire;
