@@ -8,13 +8,13 @@ const PROTETTI = ['nota', 'campo', 'campo modulo', 'immagine', 'formula'];
 const PAROLA = /[\p{L}\p{M}\d_]/u;
 const conta = (n, uno, molti) => `${n.toLocaleString('it-IT')} ${n === 1 ? uno : molti}`;
 
-function buono(t, che, vuoto = false) {
+export function buonTesto(t, che, vuoto = false) {
   if (typeof t !== 'string' || (!vuoto && !t.trim())) throw new Error(`manca ${che}`);
   if (t.length > MAX_TESTO) throw new Error('testo troppo lungo');
   if (/[\0-\x08\x0b-\x1f\ufffe\uffff]/.test(t)) throw new Error('testo con caratteri non ammessi');
   return t;
 }
-const unaRiga = (t) => { if (t.includes('\n')) throw new Error('più paragrafi in un testo solo: servono operazioni separate'); return t; };
+export const unaRiga = (t) => { if (t.includes('\n')) throw new Error('più paragrafi in un testo solo: servono operazioni separate'); return t; };
 
 function trovati(t, c) {
   const posti = [], testo = semplice(t), cerca = semplice(c);
@@ -24,7 +24,7 @@ function trovati(t, c) {
 // La parte di testo indicata, trovata una volta sola; senza indicazione, tutto il paragrafo.
 function parte(p, cerca) {
   if (cerca === undefined || cerca === null) { if (!p.testo.trim()) throw new Error('il paragrafo è vuoto'); return { da: 0, a: p.testo.length }; }
-  buono(cerca, 'il testo da cercare', /^\s+$/.test(cerca));
+  buonTesto(cerca, 'il testo da cercare', /^\s+$/.test(cerca));
   const posti = trovati(p.testo, cerca);
   if (posti.length !== 1) throw new Error(posti.length ? `"${cerca}" si trova ${posti.length} volte: serve un testo più lungo` : `"${cerca}" non si trova`);
   return { da: posti[0], a: posti[0] + cerca.length };
@@ -48,15 +48,15 @@ const inTesto = (p, dopo) => {
 };
 
 // Ogni tipo restituisce { dopo, passi, zone: [{ n, da, a }], avvisi }. Le zone dicono che cosa si tocca: due proposte non possono toccare lo stesso testo.
-const TIPI = {
+export const TIPI_TESTO = {
   sostituisci(o, { trova }) {
-    const [n, p] = trova(o.paragrafo), { da, a } = parte(p, o.cerca ?? ''), con = buono(o.con ?? '', 'il testo nuovo', true);
+    const [n, p] = trova(o.paragrafo), { da, a } = parte(p, o.cerca ?? ''), con = buonTesto(o.con ?? '', 'il testo nuovo', true);
     if (con.includes('\n') && !p.testo.includes('\n')) unaRiga(con);
     const r = inTesto(p, p.testo.slice(0, da) + con + p.testo.slice(a)), t = r.passi[0].tratti;
     return { ...r, zone: [{ n, da: Math.min(da, t[0].da), a: Math.max(a, t.at(-1).a) }] };
   },
   riscrivi(o, { trova }) {
-    const [n, p] = trova(o.paragrafo), nuovo = buono(o.testo, 'il testo nuovo');
+    const [n, p] = trova(o.paragrafo), nuovo = buonTesto(o.testo, 'il testo nuovo');
     if (!p.testo.includes('\n')) unaRiga(nuovo);
     return { ...inTesto(p, nuovo), zone: [{ n, da: 0, a: Infinity }] };
   },
@@ -64,7 +64,7 @@ const TIPI = {
     const [n, p] = trova(o.dopo);
     if (!Array.isArray(o.paragrafi) || !o.paragrafi.length) throw new Error('mancano i paragrafi da inserire');
     const predefinito = /^(Titolo|Sottotitolo)/.test(p.stile) ? doc.stileBase : p.stile;
-    const paragrafi = o.paragrafi.map((x) => { const s = stileDi(doc, x?.stile ?? predefinito); return { testo: unaRiga(buono(x?.testo, 'il testo di un paragrafo')), stile: s.id, nomeStile: s.nome }; });
+    const paragrafi = o.paragrafi.map((x) => { const s = stileDi(doc, x?.stile ?? predefinito); return { testo: unaRiga(buonTesto(x?.testo, 'il testo di un paragrafo')), stile: s.id, nomeStile: s.nome }; });
     return { n, dopo: paragrafi.map((x) => x.testo).join('\n'), zone: [], passi: [{ tipo: 'inserisci', id: p.id, prima: p.testo, paragrafi }] };
   },
   elimina(o, { trova }) {
@@ -72,7 +72,7 @@ const TIPI = {
     return { dopo: '', zone: [{ n, da: 0, a: Infinity }], passi: [{ tipo: 'elimina', id: p.id, prima: p.testo }] };
   },
   sostituisci_ovunque(o, { doc, ambito }) {
-    const cerca = buono(o.cerca, 'il testo da cercare'), con = unaRiga(buono(o.con ?? '', 'il testo nuovo', true)), passi = [], zone = [];
+    const cerca = buonTesto(o.cerca, 'il testo da cercare'), con = unaRiga(buonTesto(o.con ?? '', 'il testo nuovo', true)), passi = [], zone = [];
     let quante = 0, dentro = 0, maiuscole = 0;
     doc.paragrafi.forEach((p, i) => {
       if (ambito && !ambito.has(i + 1)) return;
@@ -97,7 +97,7 @@ const TIPI = {
     return { prima: p.testo.slice(z.da, z.a), formato, zone: [{ n, ...z }], passi: [{ tipo: 'formato', id: p.id, prima: p.testo, ...z, formato }] };
   },
   commenta(o, { trova }) {
-    const [n, p] = trova(o.paragrafo), z = parte(p, o.testo), nota = buono(o.commento, 'il commento');
+    const [n, p] = trova(o.paragrafo), z = parte(p, o.testo), nota = buonTesto(o.commento, 'il commento');
     return { prima: p.testo.slice(z.da, z.a), nota, zone: [{ n, ...z }], passi: [{ tipo: 'commenta', id: p.id, prima: p.testo, ...z, nota }] };
   },
   stile(o, { trova, doc }) {
@@ -113,9 +113,9 @@ const TIPI = {
 
 const elenca = (x) => [...new Set(x)].join(', ');
 function avvisiNumeri(tipo, prima, dopo, richiesta, doc) {
-  if (tipo === 'inserisci') {
+  if (['inserisci', 'nuova_diapositiva'].includes(tipo) || (tipo === 'note' && !prima)) {
     const noti = new Set([richiesta, ...doc.paragrafi.map((p) => p.testo)].flatMap(numeri)), nuovi = numeri(dopo).filter((n) => !noti.has(n));
-    return nuovi.length ? [`numeri che né il documento né la richiesta contengono: ${elenca(nuovi)}`] : [];
+    return nuovi.length ? [`numeri che né il file né la richiesta contengono: ${elenca(nuovi)}`] : [];
   }
   const { tolti, messi } = numeriCambiati(prima, dopo, richiesta);
   if (tolti.length && messi.length) return [`cambiano numeri che non hai nominato: ${elenca(tolti)} diventa ${elenca(messi)}`];
@@ -125,7 +125,9 @@ function avvisiNumeri(tipo, prima, dopo, richiesta, doc) {
 // Restituisce le proposte da mostrare e, a parole, quelle scartate.
 // Ogni proposta: { tipo, n (paragrafo), prima, dopo, quante, avvisi, revisione (false: non lascia traccia nel testo), passi }
 // "visti" è ciò che restituisce mappaTesto: una proposta può toccare solo i paragrafi inviati e, se c'è, la selezione.
-export function controllaTesto(doc, operazioni, richiesta = '', visti = {}) {
+export const controllaTesto = (doc, operazioni, richiesta, visti) => controllaCon(TIPI_TESTO, doc, operazioni, richiesta, visti);
+// Lo stesso controllo con un altro elenco di tipi: lo usano le presentazioni (logica/slide-operazioni.mjs).
+export function controllaCon(TIPI, doc, operazioni, richiesta = '', visti = {}) {
   const buone = [], scartate = [], occupate = [];
   const trova = (x) => {
     const n = Number(x), p = Number.isInteger(n) && doc.paragrafi[n - 1];
@@ -136,19 +138,19 @@ export function controllaTesto(doc, operazioni, richiesta = '', visti = {}) {
   };
   operazioni.forEach((o, i) => {
     const dove = o?.paragrafo ?? o?.dopo ?? [].concat(o?.paragrafi ?? [])[0];
-    const nome = typeof dove === 'number' || typeof dove === 'string' ? `paragrafo ${dove}` : o?.tipo === 'sostituisci_ovunque' ? 'in tutto il documento' : `proposta ${i + 1}`;
+    const nome = /diapositiva|^note$/.test(o?.tipo) ? `diapositiva ${o.diapositiva ?? 'nuova'}` : typeof dove === 'number' || typeof dove === 'string' ? `paragrafo ${dove}` : o?.tipo === 'sostituisci_ovunque' ? 'in tutto il documento' : `proposta ${i + 1}`;
     try {
       if (!o || typeof o !== 'object') throw new Error('operazione non valida');
       if (!Object.hasOwn(TIPI, o.tipo)) throw new Error(`operazione "${o.tipo ?? ''}" non prevista`);
       if (i >= MAX_OPERAZIONI) throw new Error(`oltre ${MAX_OPERAZIONI} operazioni`);
-      const r = TIPI[o.tipo](o, { doc, trova, ambito: visti.ambito });
+      const r = TIPI[o.tipo](o, { doc, trova, ambito: visti.ambito, visti });
       if (r.zone.some((z) => occupate.some((y) => y.n === z.n && !y.stile === !z.stile && (z.stile || (z.da < y.a && y.da < z.a) || z.a === Infinity || y.a === Infinity)))) throw new Error('tocca lo stesso testo di un\'altra proposta');
       occupate.push(...r.zone);
-      const n = r.n ?? r.zone[0].n, p = doc.paragrafi[n - 1], cambia = !['formato', 'commenta', 'stile'].includes(o.tipo), avvisi = [...(r.avvisi ?? [])];
-      const prima = r.prima ?? (o.tipo === 'inserisci' ? '' : p.testo);
+      const n = r.n ?? r.zone[0].n, cambia = !['formato', 'commenta', 'stile', 'duplica_diapositiva', 'elimina_diapositiva', 'sposta_diapositiva'].includes(o.tipo), avvisi = [...(r.avvisi ?? [])];
+      const prima = r.prima ?? (o.tipo === 'inserisci' ? '' : doc.paragrafi[n - 1].testo);
       if (cambia) avvisi.push(...avvisiNumeri(o.tipo, prima, r.dopo, richiesta, doc));
       if (cambia && o.tipo !== 'inserisci') {
-        const toccati = new Set(r.zone.map((z) => z.n)), c = PROTETTI.filter((x) => [...toccati].some((k) => doc.paragrafi[k - 1].contiene.includes(x)));
+        const toccati = new Set(r.zone.map((z) => z.n).filter((k) => doc.paragrafi[k - 1])), c = PROTETTI.filter((x) => [...toccati].some((k) => doc.paragrafi[k - 1].contiene.includes(x)));
         if (c.length) avvisi.push(`${toccati.size === 1 ? 'il paragrafo contiene' : 'alcuni paragrafi contengono'}: ${c.join(', ')}`);
       }
       const { zone, ...resto } = r;

@@ -28,6 +28,7 @@ const STRUMENTO = {
 };
 
 const numero = { type: 'integer' }, testo_ = { type: 'string' }, acceso = { type: 'boolean' };
+const RIGA = { type: 'object', properties: { testo: testo_, livello: numero }, required: ['testo'] };
 export const STRUMENTO_TESTO = {
   name: 'proponi_operazioni',
   description: 'Propone le modifiche al documento, nella forma descritta dalle istruzioni. Chi scrive il documento le vede e decide se applicarle. Va usato sempre, anche per rispondere a una domanda: in quel caso "operazioni" è vuoto.',
@@ -44,6 +45,32 @@ export const STRUMENTO_TESTO = {
             paragrafo: numero, dopo: { ...numero, description: 'Per "inserisci": il paragrafo dopo cui entrano i nuovi' },
             cerca: testo_, con: testo_, testo: testo_, commento: testo_, stile: testo_, grassetto: acceso, corsivo: acceso, sottolineato: acceso,
             paragrafi: { type: 'array', description: 'Per "inserisci": oggetti con "testo" e, se serve, "stile". Per "stile": numeri di paragrafo' },
+          },
+          required: ['tipo'],
+        },
+      },
+    },
+    required: ['messaggio', 'operazioni'],
+  },
+};
+
+export const STRUMENTO_SLIDE = {
+  name: 'proponi_operazioni',
+  description: 'Propone le modifiche alla presentazione, nella forma descritta dalle istruzioni. Chi la prepara le vede in anteprima e decide se applicarle. Va usato sempre, anche per rispondere a una domanda: in quel caso "operazioni" è vuoto.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      messaggio: { type: 'string', description: 'Poche frasi in italiano; i paragrafi si citano così: [12], le diapositive così: [D3]' },
+      operazioni: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            tipo: { type: 'string', enum: ['sostituisci', 'riscrivi', 'inserisci', 'elimina', 'sostituisci_ovunque', 'formato', 'note', 'nuova_diapositiva', 'duplica_diapositiva', 'elimina_diapositiva', 'sposta_diapositiva'] },
+            paragrafo: numero, diapositiva: numero, dopo: { ...numero, description: 'Per "inserisci" un paragrafo; per "nuova_diapositiva" e "sposta_diapositiva" una diapositiva, 0 per l\'inizio' },
+            cerca: testo_, con: testo_, testo: testo_, grassetto: acceso, corsivo: acceso, sottolineato: acceso, layout: testo_, titolo: testo_, note: testo_,
+            paragrafi: { type: 'array', items: RIGA },
+            riquadri: { type: 'array', description: 'Per "nuova_diapositiva": un elenco di righe per ogni riquadro di testo del layout', items: { type: 'array', items: RIGA } },
           },
           required: ['tipo'],
         },
@@ -78,7 +105,7 @@ async function chiama(chiave, corpo, segnale, rete) {
 }
 const soloTesto = (dati) => (dati.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
 
-// chiediClaude({ chiave, testo, segnale, strumento }) -> { messaggio, operazioni }. "testo" è quello di testoPerClaude o di testoPerDocumento: lo stesso che si vede con "Cosa parte".
+// chiediClaude({ chiave, testo, segnale, strumento }) -> { messaggio, operazioni }. "testo" è quello di testoPerClaude, testoPerDocumento o testoPerSlide: lo stesso che si vede con "Cosa parte".
 export async function chiediClaude({ chiave, testo, segnale, strumento = STRUMENTO, rete = fetch }) {
   // Il modello non ammette di imporre lo strumento: con "auto" può anche rispondere a testo, che si legge come nella via senza chiave.
   const dati = await chiama(chiave, { model: MODELLO, max_tokens: 16000, output_config: { effort: 'medium' }, tools: [strumento], tool_choice: { type: 'auto' }, messages: [{ role: 'user', content: testo }] }, segnale, rete);

@@ -4,7 +4,7 @@
 let moduli = null;
 function logica() {
   return moduli ??= Promise.all(['logica/coda', 'logica/motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/testo-motore', 'logica/testo-mappa', 'logica/testo-operazioni',
-    'logica/testo-confronto', 'logica/testo-risposta', 'logica/dettato', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
+    'logica/testo-confronto', 'logica/testo-risposta', 'logica/slide-motore', 'logica/slide-mappa', 'logica/slide-operazioni', 'logica/slide-risposta', 'logica/dettato', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
     .then(tutti => Object.assign({}, ...tutti)).catch(e => { moduli = null; throw e; });
 }
 
@@ -43,15 +43,15 @@ addEventListener('message', e => {
 
 function avviaMotore(s) {
   if (s.pronta) return s.pronta;
-  // Preferenze di partenza del motore: barra compatta, pannelli laterali nascosti. Da lì in poi valgono le scelte fatte nel motore.
-  const sigla = s.tipo === 'foglio' ? 'sse' : 'de';
-  try { for (const k of ['compact-toolbar', 'hidden-leftmenu', 'hidden-rightmenu']) if (localStorage.getItem(sigla + '-' + k) === null) localStorage.setItem(sigla + '-' + k, '1'); } catch (e) { /* senza archivio resta l'aspetto del motore */ }
+  // Preferenze di partenza del motore: barra compatta, pannelli laterali nascosti; con quello di sinistra sparirebbe l'elenco delle diapositive, che si nasconde solo su telefono. Da lì in poi valgono le scelte fatte nel motore.
+  const sigla = { foglio: 'sse', testo: 'de', slide: 'pe' }[s.tipo];
+  try { for (const k of ['compact-toolbar', 'hidden-rightmenu', ...(s.tipo === 'slide' && !TELEFONO ? [] : ['hidden-leftmenu'])]) if (localStorage.getItem(sigla + '-' + k) === null) localStorage.setItem(sigla + '-' + k, '1'); } catch (e) { /* senza archivio resta l'aspetto del motore */ }
   const pronta = s.pronta = new Promise((ok, no) => {
     s.segnala = ok;
     setTimeout(() => no(new Error('il motore non parte: controlla la rete')), 60000);
   });
   pronta.catch(() => { if (s.pronta === pronta) spegniCornice(s); });
-  s.cornice = el('iframe.cornice', { title: PARTI[s.tipo].descrizione, 'data-app': PARTI[s.tipo].app, src: 'cornice.html?embed=1&embedSave=1&locale=it', allow: 'clipboard-read; clipboard-write' });
+  s.cornice = el('iframe.cornice', { title: PARTI[s.tipo].descrizione, 'data-app': PARTI[s.tipo].app, src: 'cornice.html?embed=1&embedSave=1&locale=it', allow: 'clipboard-read; clipboard-write; fullscreen' });
   document.getElementById('divisorio').before(s.cornice);
   disponi();
   return pronta;
@@ -84,15 +84,15 @@ function spostato(e) {
   if (!s) return;
   s.tutto = false;
   if (ascolto) ascolto.forzato = '';
-  if (s.tipo === 'testo' && /^Key[ZY]$/.test(e.code || '') && (e.ctrlKey || e.metaKey)) conMotore(s, () => allineaProposte(s));
+  if (s.tipo !== 'foglio' && /^Key[ZY]$/.test(e.code || '') && (e.ctrlKey || e.metaKey)) conMotore(s, () => allineaProposte(s));
   mostraSelezione();
   disegnaAscolto();
 }
 
 // La finestra interna pronta per quel tipo di file, e il modello del file che contiene: cambia a ogni apertura
 async function dentro(s) {
-  const { trova, trovaTesto, modelloTesto } = await logica(), foglio = s.tipo === 'foglio';
-  const m = (foglio ? trova : trovaTesto)(s.cornice.contentWindow);
+  const { trova, trovaTesto, trovaSlide, modelloTesto } = await logica(), foglio = s.tipo === 'foglio';
+  const m = { foglio: trova, testo: trovaTesto, slide: trovaSlide }[s.tipo](s.cornice.contentWindow);
   return { m, modello: m && (foglio ? m.Asc.editor.wbModel : modelloTesto(m)) };
 }
 
@@ -112,7 +112,7 @@ async function caricaNelMotore(s, nome, bytes, solaLettura) {
 }
 
 // Il nome di chi scrive, accanto alle sue revisioni e ai suoi commenti: senza, il motore scriverebbe "Guest".
-async function firmaMotore(s) { const { firmaTesto } = await logica(); if (s.M && s.tipo === 'testo') firmaTesto(s.M, P.firma || 'Autore'); }
+async function firmaMotore(s) { const { firmaTesto } = await logica(); if (s.M && s.tipo !== 'foglio') firmaTesto(s.M, P.firma || 'Autore'); }
 
 // Il motore prende il tema e, da data-app sulla cornice, i colori della sua app. La sua testata sparisce: nome, Salva, Annulla e Ripeti stanno nella nostra barra.
 function vestiMotori() {
@@ -120,7 +120,7 @@ function vestiMotori() {
   for (const s of schede) if (s.M) vestiMotore(s);
 }
 function vestiMotore({ M, F, tipo, cornice }) {
-  const ruolo = nome => getComputedStyle(cornice).getPropertyValue('--' + nome).trim(), parte = tipo === 'foglio' ? 'spreadsheet' : 'document';
+  const ruolo = nome => getComputedStyle(cornice).getPropertyValue('--' + nome).trim(), parte = { foglio: 'spreadsheet', testo: 'document', slide: 'presentation' }[tipo];
   let stile = M.document.getElementById('desk-stile');
   if (!stile) { stile = M.document.createElement('style'); stile.id = 'desk-stile'; M.document.head.append(stile); }
   stile.textContent = `#app-title, #toolbar .extra.right${F && F.macro ? ', [data-layout-name="toolbar-file"]' : ''} { display: none !important; }

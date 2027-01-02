@@ -217,7 +217,6 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 /* le schede delle app, ognuna con la propria veste. Su schermo stretto una riga ciascuna, con i comandi a sola icona */
 .app-elenco { display: grid; gap: 12px; }
 .app { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px; border: 1px solid var(--linea); border-radius: 26px; background: var(--tinta); color: var(--testo); }
-.app.in-arrivo { border: 1px dashed var(--contorno); }
 .app .marchio { width: 56px; height: 56px; }
 .app h2 { font: 600 20px/1.2 "Poppins", "Space Grotesk", sans-serif; letter-spacing: -.01em; }
 .app-nome { flex: 1; min-width: 0; }
@@ -312,6 +311,7 @@ textarea.casella { display: block; padding: 10px 14px; border-radius: 18px; resi
 .proposta .riga > b, .proposta .spunta { font-size: 14px; font-weight: 600; }
 .proposta .spunta { align-items: center; min-height: 44px; }
 .frase { white-space: pre-wrap; }
+.frase.rientro { padding-left: 16px; }
 .frase del { color: var(--no); text-decoration: line-through; }
 .frase ins { background: var(--dopo); text-decoration: underline; text-underline-offset: 3px; }
 .decisa .frase { color: var(--testo-2); }

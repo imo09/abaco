@@ -1,6 +1,7 @@
-// PROPOSTE SUI DOCUMENTI: l'elenco nel pannello e, con "Mostra nel testo", le stesse proposte nel documento come revisioni.
+// PROPOSTE SU DOCUMENTI E PRESENTAZIONI: l'elenco nel pannello e, con "Mostra nel testo", le stesse proposte nel documento come revisioni.
+// Le presentazioni non hanno revisioni: lì le proposte restano nel pannello finché non si applicano.
 //
-// Una risposta: { s, F, quadro, proposte, nota, indietro }. Una proposta è quella di controllaTesto (logica/testo-operazioni.mjs) più:
+// Una risposta: { s, F, quadro, proposte, nota, indietro }. Una proposta è quella di controllaTesto o controllaSlide (logica/testo-operazioni.mjs, logica/slide-operazioni.mjs) più:
 //   chi     il suo codice, che la distingue dalle altre quando è nel testo
 //   stato   'attesa'    solo nel pannello
 //           'testo'     nel documento, come revisione da decidere
@@ -9,29 +10,32 @@
 //   scelta  la spunta, quando non è nel testo
 let quanteProposte = 0;
 const daDecidere = p => p.stato === 'attesa' || p.stato === 'testo';
+const nelTesto = s => P.nelTesto && s.tipo === 'testo';
 const mostrabile = p => P.nelTesto && p.revisione && p.stato === 'attesa';
 
 async function anteprimaTesto(nodo, operazioni, s, { doc, visti, domanda }) {
-  const { buone, scartate } = (await logica()).controllaTesto(doc, operazioni, domanda, visti);
+  const L = await logica(), { buone, scartate } = (s.tipo === 'slide' ? L.controllaSlide : L.controllaTesto)(doc, operazioni, domanda, visti);
   const r = { s, F: s.F, quadro: el('div.anteprima'), nota: '', indietro: null, proposte: buone.map(p => ({ ...p, chi: 'assistente-' + ++quanteProposte, stato: 'attesa', scelta: true })) };
   nodo.append(r.quadro, ...(scartate.length ? [el('div', {}, el('p.attento', { testo: scartate.length === 1 ? 'Una proposta scartata:' : scartate.length + ' proposte scartate:' }), el('ul.scartate', {}, scartate.map(testo => el('li', { testo }))))] : []));
   s.risposte.push(r);
-  if (P.nelTesto) await mettiNelTesto(s); else disegnaProposte(r);
+  if (nelTesto(s)) await mettiNelTesto(s); else disegnaProposte(r);
 }
 
 // ---------- scrivere e decidere ----------
 function scrivibile(s) { if (s.F.lettura) throw new Error('il file è in sola lettura'); }
 
-// Scrive nel documento le proposte date; quelle il cui testo è cambiato tornano da rivedere. Restituisce quelle scritte.
+// Scrive nel file le proposte date; quelle il cui testo è cambiato tornano da rivedere. Restituisce quelle scritte.
 async function scriviProposte(s, proposte, comeRevisioni) {
   scrivibile(s);
   return nelGruppo(s, (L, fine) => {
-    const buone = [];
+    const buone = [], slide = s.tipo === 'slide', superati = slide ? L.superatiSlide : L.superati;
     for (const p of proposte) {
-      const passi = L.riaggancia(s.M, p.passi);
-      if (L.superati(s.M, passi).length) p.stato = 'rivedere'; else buone.push({ ...p, passi, originale: p });
+      const passi = slide ? p.passi : L.riaggancia(s.M, p.passi);
+      if (superati(s.M, passi).length) p.stato = 'rivedere'; else buone.push({ ...p, passi, originale: p });
     }
-    if (buone.length) L.applicaTesto(s.M, L.elencoTesto(buone), comeRevisioni, fine); else fine();
+    if (!buone.length) fine();
+    else if (slide) L.applicaSlide(s.M, L.elencoTesto(buone), fine);
+    else L.applicaTesto(s.M, L.elencoTesto(buone), comeRevisioni, fine);
     return buone.map(p => p.originale);
   });
 }
@@ -72,7 +76,7 @@ function annullaProposte(r) {
 async function allineaProposte(s) {
   const L = await logica(), tutte = s.risposte.flatMap(r => r.proposte);
   if (!s.M || !tutte.some(p => p.stato !== 'attesa')) return;
-  const nel = new Set(L.revisioni(s.M).filter(x => x.get_UserName() === 'Assistente').map(x => x.get_UserId()));
+  const nel = new Set((s.tipo === 'testo' ? L.revisioni(s.M) : []).filter(x => x.get_UserName() === 'Assistente').map(x => x.get_UserId()));
   for (const r of s.risposte) if (r.indietro && r.indietro.m === s.M && s.M.AscCommon.History.Index < r.indietro.punto) { for (const p of r.indietro.fatte) p.stato = 'attesa'; r.indietro = null; }
   for (const p of tutte) if (nel.has(p.chi)) p.stato = 'testo'; else if (p.stato === 'testo') p.stato = 'attesa';
   s.risposte.forEach(disegnaProposte);
@@ -109,17 +113,17 @@ async function decidiPrimaDiSalvare(s, perche) {
 
 // ---------- disegno ----------
 function disegnaProposte(r) {
-  const { proposte } = r, aperte_ = proposte.filter(daDecidere), nel = aperte_.some(p => p.stato === 'testo') || P.nelTesto;
+  const { proposte } = r, aperte_ = proposte.filter(daDecidere), nel = aperte_.some(p => p.stato === 'testo') || nelTesto(r.s);
   const scelte = () => aperte_.filter(p => p.scelta), bottone = (testo, segno, fai, tipo = '') => el('button.btn' + tipo, { type: 'button', testo, icona: segno, onclick: fai });
   const applicaBtn = bottone('', 'spunta', () => { const si = scelte(), no = aperte_.filter(p => !p.scelta); for (const p of no) p.stato = 'no'; decidi(r, si, true).then(() => r.indietro && r.indietro.fatte.push(...no)); }, '.principale');
   const aggiorna = () => { applicaBtn.disabled = !scelte().length; applicaBtn.replaceChildren(icona('spunta'), 'Applica ' + conta(scelte().length, 'proposta', 'proposte')); };
-  const ESITI = { si: 'Accettata', no: 'Rifiutata', rivedere: 'Da rivedere: il testo è cambiato dopo la proposta. Chiedi di nuovo.' };
+  const ESITI = { si: 'Accettata', no: 'Rifiutata', rivedere: 'Da rivedere: il ' + (r.s.tipo === 'slide' ? 'contenuto' : 'testo') + ' è cambiato dopo la proposta. Chiedi di nuovo.' };
   const indietro = r.indietro && bottone('Annulla', 'annulla', () => annullaProposte(r), '.annulla-qui');
   r.quadro.replaceChildren(...[
     ...proposte.map(p => el('div.proposta' + (daDecidere(p) ? '' : '.decisa'), {},
       el('div.riga', {}, nel || !daDecidere(p) ? el('b.cresce', { testo: titoloProposta(p) })
         : el('label.spunta.cresce', {}, el('input', { type: 'checkbox', checked: p.scelta, onchange: e => { p.scelta = e.target.checked; aggiorna(); } }), el('span', { testo: titoloProposta(p) })),
-        p.tipo !== 'sostituisci_ovunque' && el('button.btn.piatto', { type: 'button', 'aria-label': 'Vai: ' + titoloProposta(p), testo: 'Vai', onclick: () => vai(r.s, p.passi[0].id) })),
+        p.tipo !== 'sostituisci_ovunque' && p.passi[0].id && el('button.btn.piatto', { type: 'button', 'aria-label': 'Vai: ' + titoloProposta(p), testo: 'Vai', onclick: () => vai(r.s, p.passi[0].id) })),
       fraseProposta(p),
       daDecidere(p) && p.avvisi.map(testo => el('p.attento', { testo: 'Attenzione: ' + testo })),
       ESITI[p.stato] && el('p.tenue', { testo: ESITI[p.stato] }),
@@ -133,19 +137,25 @@ function disegnaProposte(r) {
 }
 const ASPETTI = ['grassetto', 'corsivo', 'sottolineato'];
 function titoloProposta(p) {
+  if (p.titolo) return p.titolo;   // nelle presentazioni lo dà già il controllo
   const qui = p.quante > 1 && p.tipo === 'stile' ? conta(p.quante, 'paragrafo', 'paragrafi') : 'Paragrafo ' + p.n;
   return { inserisci: 'Dopo il paragrafo ' + p.n, elimina: qui + ', da togliere', sostituisci_ovunque: 'In tutto il documento, ' + conta(p.quante, 'volta', 'volte'), commenta: qui + ', commento', stile: qui + ', stile',
     formato: qui + ', ' + ASPETTI.filter(a => p.formato && a in p.formato).map(a => (p.formato[a] ? a : 'non ' + a)).join(', ') }[p.tipo] || qui;
 }
 function fraseProposta(p) {
   const citazione = testo => '"' + (testo.length > 160 ? testo.slice(0, 160) + '...' : testo) + '"';
-  if (p.tipo === 'inserisci') return p.passi[0].paragrafi.map(x => el('p.frase', {}, el('ins', { testo: x.testo }), el('span.tenue', { testo: ' (' + x.nomeStile + ')' })));
+  if (p.tipo === 'inserisci') return p.passi[0].paragrafi.map(x => el('p.frase', {}, el('ins', { testo: x.testo }), x.nomeStile && el('span.tenue', { testo: ' (' + x.nomeStile + ')' })));
   if (p.tipo === 'elimina') return el('p.frase', {}, el('del', { testo: citazione(p.prima).slice(1, -1) }));
   if (p.tipo === 'sostituisci_ovunque') return el('p.frase', {}, el('del', { testo: p.prima }), ' ', el('ins', { testo: p.dopo }));
   if (p.tipo === 'stile') return el('p.frase', {}, el('del', { testo: p.prima }), ' ', el('ins', { testo: p.dopo }));
   if (p.tipo === 'commenta') return el('p.frase', {}, citazione(p.prima), el('br'), el('ins.nota', { testo: p.nota }));
   if (p.tipo === 'formato') return el('p.frase', { testo: citazione(p.prima) });
-  return fraseCambiata(p.passi[0].prima, p.passi[0].tratti);
+  if (p.tipo === 'nuova_diapositiva') return [p.nuova.titolo && el('p.frase', {}, el('b', {}, el('ins', { testo: p.nuova.titolo }))),
+    ...p.nuova.riquadri.flat().map(x => el('p.frase' + (x.livello > 1 ? '.rientro' : ''), {}, el('ins', { testo: x.testo }))),
+    p.nuova.note && el('p.frase', {}, el('span.tenue', { testo: 'Note: ' }), el('ins', { testo: p.nuova.note })), el('p.tenue', { testo: 'Layout: ' + p.nuova.layout })];
+  if (p.tipo === 'elimina_diapositiva') return el('p.frase', {}, el('del', { testo: p.prima }));
+  if (/_diapositiva$/.test(p.tipo)) return el('p.frase', { testo: citazione(p.prima) });
+  return p.tipo === 'note' ? fraseCambiata(p.prima, p.tratti) : fraseCambiata(p.passi[0].prima, p.passi[0].tratti);
 }
 // Il paragrafo con il tolto barrato e il nuovo evidenziato. Le parti lunghe che non cambiano si accorciano nel mezzo.
 function fraseCambiata(prima, tratti) {
@@ -163,20 +173,20 @@ function fraseCambiata(prima, tratti) {
 }
 
 // ---------- richieste pronte, rimandi ai paragrafi ----------
-function pronte() {
+function pronte(tipo) {
   const riga = el('div.pronte');
-  logica().then(L => riga.append(...L.PRONTE.map(([nome, testo]) => el('button.btn', { type: 'button', testo: nome, onclick: () => { richiesta.value = testo; richiesta.focus(); } })))).catch(() => { /* senza moduli non c'è nemmeno il motore */ });
+  logica().then(L => riga.append(...(tipo === 'slide' ? L.PRONTE_SLIDE : L.PRONTE).map(([nome, testo]) => el('button.btn', { type: 'button', testo: nome, onclick: () => { richiesta.value = testo; richiesta.focus(); } })))).catch(() => { /* senza moduli non c'è nemmeno il motore */ });
   return riga;
 }
-// "[12]" nel messaggio diventa un pulsante che porta al paragrafo 12 di quando si è chiesto
+// "[12]" nel messaggio diventa un pulsante che porta al paragrafo 12 di quando si è chiesto, "[D3]" alla diapositiva 3
 function conRimandi(s, testo, doc) {
-  return testo.split(/(\[\d+\])/).map(t => {
-    const p = /^\[\d+\]$/.test(t) && doc.paragrafi[t.slice(1, -1) - 1];
-    return p ? el('button.btn.piatto.vai', { type: 'button', testo: t, 'aria-label': 'Vai al paragrafo ' + t.slice(1, -1), onclick: () => vai(s, p.id) }) : t;
+  return testo.split(/(\[D?\d+\])/).map(t => {
+    const [, d, n] = /^\[(D?)(\d+)\]$/.exec(t) || [], p = n && (d ? doc.diapositive || [] : doc.paragrafi)[n - 1];
+    return p ? el('button.btn.piatto.vai', { type: 'button', testo: t, 'aria-label': (d ? 'Vai alla diapositiva ' : 'Vai al paragrafo ') + n, onclick: () => vai(s, p.id) }) : t;
   });
 }
 async function vai(s, id) {
   if (!s.M || s.occupato) return;
   const L = await logica();
-  if (!await L.inCoda(s.M, () => L.vaiA(s.M, id))) avviso('Quel paragrafo non c\'è più');
+  if (!await L.inCoda(s.M, () => (s.tipo === 'slide' ? L.vaiASlide : L.vaiA)(s.M, id))) avviso(s.tipo === 'slide' ? 'Quel punto non c\'è più' : 'Quel paragrafo non c\'è più');
 }

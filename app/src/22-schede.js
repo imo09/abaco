@@ -1,16 +1,17 @@
 // SCHEDE: un file aperto per scheda. Ogni scheda tiene tutto il proprio stato, così alzare MASSIMO basta ad aprirne di più.
 
-const MASSIMO = { foglio: 1, testo: 1 };
+const MASSIMO = { foglio: 1, testo: 1, slide: 1 };
+// uno, il, al, nuovo: come si chiama il file nelle frasi, con il suo articolo
 const PARTI = {
-  foglio: { app: 'abaco', uno: 'foglio', formati: ['.xlsx', '.xlsm', '.xls', '.csv'], salva: '.xlsx', programma: 'Excel', descrizione: 'Foglio di calcolo', apre: 'Fogli di calcolo' },
-  testo: { app: 'stilo', uno: 'documento', formati: ['.docx', '.docm', '.doc', '.rtf', '.txt'], salva: '.docx', programma: 'Word', descrizione: 'Documento', apre: 'Documenti di testo' }
+  foglio: { app: 'abaco', uno: 'un foglio', il: 'il foglio', al: 'al foglio', nuovo: 'Nuovo', formati: ['.xlsx', '.xlsm', '.xls', '.csv'], salva: '.xlsx', programma: 'Excel', descrizione: 'Foglio di calcolo', apre: 'Fogli di calcolo' },
+  testo: { app: 'stilo', uno: 'un documento', il: 'il documento', al: 'al documento', nuovo: 'Nuovo', formati: ['.docx', '.docm', '.doc', '.rtf', '.txt'], salva: '.docx', programma: 'Word', descrizione: 'Documento', apre: 'Documenti di testo' },
+  slide: { app: 'palco', uno: 'una presentazione', il: 'la presentazione', al: 'alla presentazione', nuovo: 'Nuova', formati: ['.pptx', '.ppt'], salva: '.pptx', programma: 'PowerPoint', descrizione: 'Presentazione', apre: 'Presentazioni' }
 };
-const ARRIVO = { app: 'palco', apre: 'Presentazioni' };   // non apre ancora nulla: ha la sua scheda in Inizio
 const estensione = nome => (/\.[^.]+$/.exec(nome) || [''])[0].toLowerCase();
 const tipoDi = nome => Object.keys(PARTI).find(t => PARTI[t].formati.includes(estensione(nome)));
 
 // Una scheda:
-//   tipo                'foglio' o 'testo'
+//   tipo                'foglio', 'testo' o 'slide'
 //   cornice, pronta     la cornice del motore e la promessa di quando risponde; resta viva da un file all'altro
 //   attese              i messaggi inviati di cui si aspetta la risposta
 //   M                   la finestra interna del motore con il file caricato
@@ -103,7 +104,8 @@ try { divisorio = Number(localStorage.getItem('{{ARCHIVIO}}-divisorio')) || 50; 
 const siAffianca = () => aperte().length > 1 && innerWidth >= LARGO;
 
 function disponi() {
-  const due = affiancate && siAffianca(), viste = due ? aperte().slice(0, 2) : [attiva];
+  const due = affiancate && siAffianca(), ultime = [...aperte()].sort((a, b) => b.vista - a.vista).slice(0, 2);   // con tre file, i due toccati per ultimi
+  const viste = due ? aperte().filter(s => ultime.includes(s)) : [attiva];
   for (const s of schede) if (s.cornice) {
     const posto = viste.indexOf(s);
     s.cornice.classList.toggle('dietro', posto < 0);

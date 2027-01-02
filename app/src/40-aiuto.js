@@ -13,9 +13,9 @@ const PARAGRAFI = [['serve', 'A cosa serve'], ['come', 'Come funziona'], ['opzio
 const AIUTO = {
   apertura: {
     titolo: 'Aprire un file',
-    breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .docm, .doc, .rtf e .txt. Restano sul dispositivo: aprirli non li invia a nessuno.',
-    come: 'In Inizio ogni app ha i suoi comandi: Apri per un file che hai già, Nuovo per uno vuoto. Puoi anche trascinare un file nella schermata: si apre nell\'app giusta. Possono stare aperti insieme un foglio e un documento, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima.',
-    opzioni: 'Affianca, su schermo largo, mostra foglio e documento insieme. La riga fra i due si trascina; barra e Annulla seguono il file toccato per ultimo.',
+    breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .docm, .doc, .rtf e .txt; palco le presentazioni .pptx e .ppt. Restano sul dispositivo: aprirli non li invia a nessuno.',
+    come: 'In Inizio ogni app ha i suoi comandi: Apri per un file che hai già, Nuovo per uno vuoto. Puoi anche trascinare un file nella schermata: si apre nell\'app giusta. Possono stare aperti insieme un foglio, un documento e una presentazione, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima.',
+    opzioni: 'Affianca, su schermo largo, mostra due file insieme: con tre aperti, gli ultimi due toccati. La riga fra i due si trascina; barra e Annulla seguono il file toccato per ultimo.',
     attenzione: 'La prima apertura scarica il motore, qualche decina di MB: poi resta sul dispositivo e funziona anche senza rete. I file protetti da password non si aprono.'
   },
   finestre: {
@@ -32,8 +32,9 @@ const AIUTO = {
   },
   pdf: {
     titolo: 'Esporta in PDF',
-    breve: 'Dal menu Altro, per i documenti. Il PDF va fra gli scaricati e il documento resta com\'è.',
-    attenzione: 'Se nel testo ci sono proposte da decidere, lo si chiede prima. L\'impaginazione può differire da quella di Word, per i caratteri sostituiti.'
+    breve: 'Dal menu Altro, per documenti e presentazioni. Il PDF va fra gli scaricati e il file resta com\'è.',
+    come: 'Di una presentazione esce una pagina per diapositiva. Quelle nascoste restano fuori.',
+    attenzione: 'Se nel testo ci sono proposte da decidere, lo si chiede prima. L\'aspetto può differire da quello di Word e PowerPoint, per i caratteri sostituiti.'
   },
   formati: {
     titolo: 'File .xls e .csv',
@@ -46,6 +47,17 @@ const AIUTO = {
     breve: 'Si aprono e si modificano, ma si salvano come .docx. Il file di partenza non viene toccato.',
     attenzione: 'I salti di pagina possono differire da Word: alcuni caratteri, come Calibri e Cambria, sono sostituiti da altri di uguale larghezza.'
   },
+  formatiSlide: {
+    titolo: 'File .ppt',
+    breve: 'Si apre e si modifica, ma si salva come .pptx. Il file di partenza non viene toccato.',
+    attenzione: 'Se il .ppt contiene macro, nel nuovo .pptx non ci sono. I file .pptm, .pps e .odp non si aprono: salvali prima come .pptx con il programma che li ha creati.'
+  },
+  presentare: {
+    titolo: 'Presentare',
+    breve: 'Il triangolo in basso a sinistra, accanto al numero della diapositiva, avvia la presentazione. Esc la chiude.',
+    opzioni: 'La freccia accanto al triangolo offre anche la partenza dall\'inizio e la vista per chi parla, con le note.',
+    attenzione: 'Animazioni e transizioni possono apparire diverse da PowerPoint. Alcuni caratteri, come Calibri, sono sostituiti da altri di uguale larghezza.'
+  },
   macro: {
     titolo: 'File con macro',
     breve: 'Il file si legge, e si modifica solo con l\'assistente. Le macro restano intatte e si eseguono in Excel.',
@@ -56,9 +68,9 @@ const AIUTO = {
     titolo: 'Assistente',
     breve: 'Scrivi o detta cosa ti serve: Claude propone le modifiche, tu le vedi in anteprima e decidi quali applicare. Una parte del file esce dal dispositivo.',
     come: 'Senza chiave: Copia per Claude mette negli appunti il testo da incollare in una chat, poi riporti qui la risposta. Con una chiave, che si inserisce nelle Impostazioni, Chiedi fa tutto da solo. Ogni richiesta è a sé: Claude vede il file com\'è in quel momento, non le richieste di prima. Il pannello lavora sul file in vista e ne scrive il nome in alto.',
-    opzioni: 'Nell\'anteprima ogni modifica ha la sua spunta. Applica scrive solo quelle spuntate, e un solo Annulla le riporta indietro. Rifiuta non tocca nulla. Nei documenti la richiesta vale per i paragrafi selezionati, o per tutto il documento se togli l\'etichetta Selezione; i pulsanti pronti scrivono nella casella una richiesta che puoi cambiare.',
+    opzioni: 'Nell\'anteprima ogni modifica ha la sua spunta. Applica scrive solo quelle spuntate, e un solo Annulla le riporta indietro. Rifiuta non tocca nulla. Nei documenti la richiesta vale per i paragrafi selezionati, o per tutto il documento se togli l\'etichetta Selezione; i pulsanti pronti scrivono nella casella una richiesta che puoi cambiare. Nelle presentazioni vale per le diapositive scelte nell\'elenco, per il testo o la forma selezionati, oppure per tutte; "questa diapositiva" è quella in vista.',
     esempio: '"Porta l\'IVA al 10%", "Aggiungi la media sotto il totale", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?".',
-    attenzione: 'Claude può sbagliare: leggi l\'anteprima. Le proposte non valide si scartano, e c\'è un avviso quando una formula diventerebbe un valore fisso o quando cambiano numeri, date e importi. Nei fogli l\'assistente scrive valori e formule: non cambia righe, formati o grafici. Nei documenti non tocca immagini, campi e note.'
+    attenzione: 'Claude può sbagliare: leggi l\'anteprima. Le proposte non valide si scartano, e c\'è un avviso quando una formula diventerebbe un valore fisso o quando cambiano numeri, date e importi. Nei fogli l\'assistente scrive valori e formule: non cambia righe, formati o grafici. Nei documenti non tocca immagini, campi e note. Nelle presentazioni scrive testi e note per chi parla, e crea, duplica, sposta o toglie diapositive: non tocca immagini, grafici, schemi, colori e animazioni.'
   },
   nelTesto: {
     titolo: 'Mostra nel testo',
@@ -68,12 +80,12 @@ const AIUTO = {
   },
   firma: {
     titolo: 'Nome nelle revisioni',
-    breve: 'Il nome che compare accanto alle tue revisioni e ai tuoi commenti. Vuoto vale Autore.',
-    attenzione: 'Finisce dentro i documenti che salvi: chi li apre lo legge. Le proposte dell\'assistente portano sempre il nome Assistente.'
+    breve: 'Il nome che compare accanto alle tue revisioni e ai tuoi commenti, nei documenti e nelle presentazioni. Vuoto vale Autore.',
+    attenzione: 'Finisce dentro i file che salvi: chi li apre lo legge. Le proposte dell\'assistente portano sempre il nome Assistente.'
   },
   dettatura: {
     titolo: 'Dettatura',
-    breve: 'Microfono in barra, oppure F8. Nel documento ciò che dici entra dov\'è il cursore; con del testo selezionato, nel pannello o in un foglio diventa un\'istruzione per l\'assistente.',
+    breve: 'Microfono in barra, oppure F8. Nel documento ciò che dici entra dov\'è il cursore; con del testo selezionato, nel pannello, in un foglio o in una presentazione diventa un\'istruzione per l\'assistente.',
     come: 'In basso compare la striscia di ascolto, con le parole in arrivo e i due modi, Testo e Istruzione: quello acceso è quello che vale, e si cambia con un tocco finché non sposti il cursore. Si dicono anche punto, virgola, due punti, a capo, nuovo paragrafo, cancella l\'ultima frase, ferma. Un\'istruzione parte da sola dopo due secondi di silenzio, se c\'è una chiave. Ferma, F8 o Esc spengono il microfono, che si spegne anche dopo un minuto di silenzio.',
     opzioni: 'Com\'è detto: nessuna correzione. Corretto: con una chiave, Claude sistema punteggiatura, parole capite male e ripensamenti. Curato: scioglie anche lo stile parlato. Ogni correzione si vede nel pannello, con Com\'era detto per tornare indietro.',
     esempio: '"La consegna è lunedì, anzi no, martedì" diventa "La consegna è martedì".',
@@ -88,7 +100,7 @@ const AIUTO = {
   dati: {
     titolo: 'Dati che escono dal dispositivo',
     breve: 'Usando l\'assistente una parte del file viene inviata a Claude, di Anthropic. Senza assistente non esce nulla.',
-    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2, fino a 26 colonne. Dei documenti partono il nome, gli stili e i paragrafi; se il documento è lungo, solo quelli che riguardano la richiesta e la struttura dei titoli. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
+    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2, fino a 26 colonne. Dei documenti partono il nome, gli stili e i paragrafi; se il documento è lungo, solo quelli che riguardano la richiesta e la struttura dei titoli. Delle presentazioni partono i testi, le note e i nomi dei layout; se sono lunghe, i titoli e le diapositive che riguardano la richiesta. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
     attenzione: 'Se il file contiene dati personali o aziendali, verifica prima le regole della tua azienda. Quel testo è trattato secondo le condizioni di Anthropic.'
   },
   chiave: {

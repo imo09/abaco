@@ -5,7 +5,7 @@
 // Così il tasto Indietro del telefono torna alla schermata precedente senza uscire dall'app (errore E2).
 const VISTE = {
   '': { titolo: () => '{{NOME}}', vista: () => vistaInizio() },
-  foglio: { titolo: () => F.nome, vista: () => [] },   // fogli e documenti stanno nelle loro cornici, fuori da #vista
+  foglio: { titolo: () => F.nome, vista: () => [] },   // fogli, documenti e presentazioni stanno nelle loro cornici, fuori da #vista
   impostazioni: { titolo: () => 'Impostazioni', vista: () => vistaImpostazioni() },
   guida: { titolo: () => 'Guida', vista: chiave => vistaGuida(chiave) }
 };

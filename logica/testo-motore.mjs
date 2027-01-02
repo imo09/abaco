@@ -15,10 +15,10 @@ const CAMPO_MODULO = 68;
 const AUTORE = { id: 'assistente', nome: 'Assistente' };
 
 // Ciò che si legge nel paragrafo, un carattere alla volta, e dove sta nel motore. Il testo che una revisione ha tolto non conta.
-function caratteri(p) {
+export function caratteri(p) {
   const tutti = [];
   p.CheckRunContent((run) => {
-    if (run.GetReviewType() === TOLTO) return;
+    if (run.GetReviewType() === TOLTO || run.GetFieldType) return;   // e nemmeno un campo di una diapositiva, come il suo numero
     run.Content.forEach((x, i) => {
       const t = x.Type === 1 ? String.fromCodePoint(x.Value) : x.Type === 2 ? ' ' : x.Type === 16 ? '\n' : x.Type === 21 ? '\t' : '';
       for (let k = 0; k < t.length; k++) tutti.push({ run, i, t: t[k] });   // come le posizioni di una stringa: un'emoji ne occupa due
@@ -26,9 +26,9 @@ function caratteri(p) {
   });
   return tutti;
 }
-const testoDi = (p) => caratteri(p).map((c) => c.t).join('');
+export const testoDi = (p) => caratteri(p).map((c) => c.t).join('');
 
-function contiene(p) {
+export function contiene(p) {
   const c = new Set();
   p.CheckRunContent((run) => { if (run.GetReviewType() !== TOLTO) for (const x of run.Content) if (SPECIALI[x.Type]) c.add(SPECIALI[x.Type]); });
   const scendi = (x) => { for (const y of x.Content ?? []) { if (y.Type === CAMPO_MODULO) c.add('campo modulo'); if (y.CheckRunContent) scendi(y); } };
@@ -78,6 +78,18 @@ export function documento(m, file) {
 }
 
 // ---------- scrittura ----------
+// I pezzi di [da, a) che stanno di seguito nello stesso tratto, dall'ultimo al primo: così le posizioni dei precedenti non cambiano.
+export function* pezziDi(c, da, a) {
+  for (let fine = a; fine > da;) {
+    let inizio = fine - 1;
+    while (inizio > da && c[inizio - 1].run === c[inizio].run && c[inizio].i - c[inizio - 1].i <= 1) inizio--;
+    yield { run: c[inizio].run, da: c[inizio].i, a: c[fine - 1].i + 1 };
+    fine = inizio;
+  }
+}
+// Il tratto che nel paragrafo ha più caratteri: dà l'aspetto a un paragrafo nuovo.
+export const prevalente = (p) => [...caratteri(p).reduce((n, { run }) => n.set(run, (n.get(run) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1])[0]?.[0];
+
 // Un testo nuovo al posto di [da, a): entra con il formato di ciò che sostituisce. Si tolgono solo i caratteri: note, campi e immagini restano.
 function cambiaTratto(m, p, { da, a, nuovo }, rev) {
   const A = m.AscBuilder.Word.Api, c = caratteri(p), modello = c[da < a ? da : Math.max(0, da - 1)], dopo = c[da < a ? a - 1 : da - 1];
@@ -91,13 +103,7 @@ function cambiaTratto(m, p, { da, a, nuovo }, rev) {
     if (dopo) { dopo.run.Split2(dopo.i + 1, sede, posto); posto++; }
     sede.AddToContent(posto, run, true);
   }
-  // Dall'ultimo pezzo al primo, così le posizioni dei precedenti non cambiano.
-  for (let fine = a; fine > da;) {
-    let inizio = fine - 1;
-    while (inizio > da && c[inizio - 1].run === c[inizio].run && c[inizio].i - c[inizio - 1].i <= 1) inizio--;
-    A.private_CreateApiRun(c[inizio].run).GetRange(c[inizio].i, c[fine - 1].i + 1).Delete();
-    fine = inizio;
-  }
+  for (const x of pezziDi(c, da, a)) A.private_CreateApiRun(x.run).GetRange(x.da, x.a).Delete();
 }
 
 function tratto(m, p, da, a) {
@@ -116,7 +122,7 @@ const PASSI = {
   inserisci(m, p, x) {
     const A = m.AscBuilder.Word.Api, qui = A.private_CreateApiParagraph(p), mio = p.GetParagraphStyle() ?? modelloTesto(m).Get_Styles().Get_Default_Paragraph();
     // Il formato dato a mano si porta dietro solo se lo stile è lo stesso: un elenco resta elenco, un carattere scelto a mano resta quello.
-    const piu = caratteri(p).reduce((n, { run }) => n.set(run, (n.get(run) ?? 0) + 1), new Map()), modello = [...piu].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const modello = prevalente(p);
     for (const { testo, stile } of [...x.paragrafi].reverse()) {
       const q = A.CreateParagraph();
       if (stile === mio) q.Paragraph.SetPr(p.Pr.Copy());
@@ -152,14 +158,14 @@ export function riaggancia(m, passi) {
 }
 
 // Ciò che fa "fai" è un comando solo, cioè un Annulla. "fine" si chiama quando il motore ha chiuso il gruppo: l'app passa di qui attraverso logica/coda.mjs.
-function gruppo(m, fai, fine) {
+export function gruppo(m, fai, fine) {
   const e = m.Asc.editor, storia = m.AscCommon.History;
   e._beforeEvalCommand();
   storia.startGroupPoints();
   try { return fai(modelloTesto(m), e.DocInfo.get_UserInfo()); } finally {
     storia.endGroupPoints();
     if (storia.Is_LastPointEmpty()) { e.evalCommand = false; fine?.(); } else {
-      modelloTesto(m).Recalculate();   // per i documenti il motore non ridisegna da solo: senza, a schermo resterebbe il testo di prima
+      modelloTesto(m).Recalculate();   // per documenti e presentazioni il motore non ridisegna da solo: senza, a schermo resterebbe il testo di prima
       modelloTesto(m).Document_UpdateSelectionState();
       e._afterEvalCommand(fine);
     }
