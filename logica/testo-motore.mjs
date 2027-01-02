@@ -1,4 +1,5 @@
 // Il documento aperto nel motore. Usa funzioni interne, legate alla versione fissata: prova/testo.mjs le controlla.
+import { inCoda } from './coda.mjs';
 
 // La finestra del motore pronta a leggere e scrivere un documento, oppure null.
 export function trovaTesto(finestra) {
@@ -301,4 +302,24 @@ export function correggiDettati(m, pezzi, nuovi, confronto, chi, fine, { ora = p
 export function primaDi(m, { id, da }, P = modelloTesto(m).GetAllParagraphs()) {
   const i = P.findIndex((p) => p.GetId() === id);
   return i < 0 ? '' : [...P.slice(Math.max(0, i - 2), i).map(testoDi), testoDi(P[i]).slice(0, da)].join('\n');
+}
+
+// ---------- confronto fra due versioni ----------
+// Il documento aperto, come serve a confrontaCon per diventare la versione nuova. Resta valido anche dopo averne aperto un altro nella stessa cornice.
+export function versione(m) {
+  const scrittore = new m.AscCommonWord.BinaryFileWriter(modelloTesto(m));
+  return { dati: scrittore.Write(true), immagini: { ...m.AscCommon.g_oDocumentUrls.getUrls() } };
+}
+// Confronta il documento aperto, la versione vecchia, con la nuova: resta il vecchio con le differenze come revisioni, quindi accettarle tutte dà il nuovo e rifiutarle tutte il vecchio.
+// Le revisioni già presenti nelle due versioni contano come accettate: lo fa il motore. Restituisce quante revisioni ha scritto.
+// Il motore spezza le parole a ogni segno di punteggiatura, e 1.200,00 diventerebbe un groviglio: mentre confronta, punto e virgola non contano come punteggiatura.
+// Il confronto non si annulla: dopo Accetta, due Annulla e un Ripeti il motore perderebbe i segni, e i due testi resterebbero mescolati.
+export async function confrontaCon(m, { dati, immagini }) {
+  const segni = m.AscCommon.g_aPunctuation, prima = [segni[44], segni[46]];
+  segni[44] = segni[46] = 0;
+  try { await inCoda(m, () => m.AscCommonWord.CompareDocuments(m.Asc.editor, { GetBinary: () => dati, GetImageMap: () => immagini })); }
+  finally { [segni[44], segni[46]] = prima; }
+  m.AscCommon.History.Clear();
+  modelloTesto(m).Document_UpdateUndoRedoState();
+  return revisioni(m).length;
 }

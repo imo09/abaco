@@ -11,6 +11,7 @@
 //   passi e annullati: solo per i .xlsm, le operazioni applicate, un gruppo per ogni "Applica"
 //   annullabile, ripetibile: per gli altri, lo dice il motore
 //   modificato, sporco (lo dice il motore), nonScritto (il motore ha consegnato i byte ma non sono arrivati sul disco), salvato (ora), voce (dei Recenti)
+//   confronto: è il risultato di un confronto fra due versioni (64-confronto.js); true se c'è qualche differenza
 //   problema: rimette la striscia di un salvataggio non riuscito, quando la scheda torna in vista
 
 // Il nome con cui si salva: .xls e .csv diventano .xlsx; .doc, .rtf e .txt diventano .docx; .ppt diventa .pptx
@@ -59,6 +60,7 @@ async function altro() {
     stretto && !F.lettura && ['annulla', 'annulla', 'Annulla', !(F.macro ? F.passi.length : F.annullabile)],
     stretto && !F.lettura && ['ripeti', 'ripeti', 'Ripeti', !(F.macro ? F.annullati.length : F.ripetibile)],
     s.tipo !== 'foglio' && ['pdf', 'documento', 'Esporta in PDF'],
+    s.tipo === 'testo' && ['confronta', 'confronta', 'Confronta con un\'altra versione'],
     !TELEFONO && ['finestra', 'finestra', 'Sposta in un\'altra finestra'],
     stretto && ['impostazioni', 'ingranaggio', 'Impostazioni'],
     stretto && ['chiudi', 'chiudiFoglio', 'Chiudi ' + PARTI[s.tipo].il]]);
@@ -66,6 +68,7 @@ async function altro() {
   if (scelta === 'annulla') annulla(s);
   if (scelta === 'ripeti') ripeti(s);
   if (scelta === 'pdf') esportaPdf(s);
+  if (scelta === 'confronta') confrontaVersioni(s);
   if (scelta === 'finestra') spostaFuori(s);
   if (scelta === 'impostazioni') location.hash = '#impostazioni';
   if (scelta === 'chiudi') chiudiFile(s);
@@ -122,6 +125,7 @@ async function lasciaScheda(s) {
   return scelta === 'perdi' || scelta === 'salva' && await salvaScheda(s);
 }
 
+// apriByte({ nome, bytes }) -> true se il file si è aperto
 async function apriByte({ nome, bytes, handle = null, letto = 0, id, nuovo = false }) {
   if (schede.some(s => s.occupato === 'Apro...')) return;
   let motivo = motivoRifiuto(nome, bytes);
@@ -169,12 +173,14 @@ async function apriByte({ nome, bytes, handle = null, letto = 0, id, nuovo = fal
   if (s === attiva) avvisoFisso(s);
   mostraStato();
   mostraSelezione();
+  return true;
 }
 
 // L'avviso che resta finché il file è in vista
 function avvisoFisso({ F, tipo }) {
   if (F.problema) F.problema();
   else if (F.lettura) nota(estensione(F.nome) === '.docm' ? 'Documento con macro: si legge soltanto. Per modificarlo usa Word.' : 'Sola lettura: è aperto in un\'altra finestra.', info('lettura'));
+  else if (F.confronto !== undefined) nota(F.confronto ? 'Confronto fra due versioni: barrato ciò che c\'era prima, sottolineato il nuovo. Si accetta o si rifiuta da Collaborazione.' : 'Nessuna differenza fra le due versioni.', info('confronto'));
   else if (F.macro) nota('File con macro: si legge, e si modifica solo con l\'assistente. Le macro si eseguono in Excel.', info('macro'));
   else if (nomeSalvato(F) !== F.nome) nota('Si salva come ' + PARTI[tipo].salva + ': il file di partenza resta com\'è.', info({ foglio: 'formati', testo: 'formatiTesto', slide: 'formatiSlide' }[tipo]));
   else togliStriscia();

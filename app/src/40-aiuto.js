@@ -36,6 +36,13 @@ const AIUTO = {
     come: 'Di una presentazione esce una pagina per diapositiva. Quelle nascoste restano fuori.',
     attenzione: 'Se nel testo ci sono proposte da decidere, lo si chiede prima. L\'aspetto può differire da quello di Word e PowerPoint, per i caratteri sostituiti.'
   },
+  confronto: {
+    titolo: 'Confronta due versioni',
+    breve: 'Dal menu Altro, nei documenti: scegli l\'altra versione e di\' qual è la più recente. Esce un documento nuovo con le differenze come revisioni; i due file di partenza non cambiano.',
+    come: 'Barrato è ciò che c\'era nella vecchia, sottolineato ciò che c\'è nella nuova. Le revisioni si accettano o si rifiutano una per una, o tutte insieme, dalla scheda Collaborazione: accettandole tutte si ottiene la versione nuova, rifiutandole tutte la vecchia.',
+    opzioni: 'L\'altra versione può essere .docx, .doc, .rtf o .txt. Un .docm va aperto per primo.',
+    attenzione: 'Le revisioni già presenti nei due file contano come accettate. Una formula può risultare cambiata anche se è uguale. Con documenti di oltre cento pagine il confronto può tenere ferma l\'app per diversi secondi.'
+  },
   formati: {
     titolo: 'File .xls e .csv',
     breve: 'Si aprono e si modificano, ma si salvano come .xlsx. Il file di partenza non viene toccato.',

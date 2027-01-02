@@ -38,6 +38,7 @@ const ICONE = {
   nuovo: 'M13 3.5H6v17h12V8.5ZM13 3.5v5h5M12 11.5v6M9 14.5h6',
   documento: 'M13 3.5H6v17h12V8.5ZM13 3.5v5h5M9 12.5h6M9 16h4',
   affianca: 'M4 5h16v14H4ZM12 5v14',
+  confronta: 'M4 4h10v10H4ZM10 14v6h10V10h-6',
   scarica: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14',
   copia: 'M8.5 8.5h11v11h-11ZM15.5 8.5v-4h-11v11h4',
   invia: 'M4.5 12L20 4.5L15 20l-3.5-6.5ZM11.5 13.5L20 4.5',
