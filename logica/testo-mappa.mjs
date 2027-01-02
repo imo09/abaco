@@ -1,6 +1,6 @@
 // Il documento come testo per l'assistente: un paragrafo per riga, "[12|Titolo 1] Sezione 1: fornitura".
 // "doc" è la vista descritta in logica/testo-motore.mjs. Il numero è il posto nell'elenco dei paragrafi, a partire da 1.
-const visibile = (t) => t.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll('\t', '\\t');
+export const visibile = (t) => t.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll('\t', '\\t');
 
 function riga(p, n) {
   const note = [p.dove, p.numero && `numero ${p.numero}`, p.contiene.length && `contiene ${p.contiene.join(', ')}`].filter(Boolean);
@@ -11,7 +11,7 @@ const livello = (p) => (p.dove ? 0 : p.stile === 'Titolo' ? 1 : +(/^Titolo (\d)$
 const norma = (t) => t.toLowerCase().replace(/\s+/g, ' ').trim();
 
 // Il titolo è nominato nella richiesta: per intero, oppure con l'etichetta e il numero ("Sezione 3", "articolo 12").
-function nominato(titolo, richiesta) {
+export function nominato(titolo, richiesta) {
   const t = norma(titolo), r = norma(richiesta), dentro = (x) => x && new RegExp(`(?<![\\p{L}\\d])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d]|[.,]\\d)`, 'u').test(r);
   return dentro(t) || dentro(/^\p{L}+\.? \d+(?:\.\d+)*/u.exec(t)?.[0]) || dentro(/^\p{L}+\.? \d+(?:\.\d+)*[^\p{L}\d]+(\p{L}.*)$/u.exec(t)?.[1]);
 }

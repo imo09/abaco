@@ -1,6 +1,6 @@
-// FILE APERTO: foglio o documento, il suo stato e il salvataggio.
+// FILE APERTO: foglio, documento o presentazione, il suo stato e il salvataggio.
 //
-// Due modi di salvare. Un .xlsx o un .docx lo riscrive il motore. Un .xlsm mai: perderebbe le macro. Si riparte ogni volta dai byte del file aperto
+// Due modi di salvare. Un .xlsx, un .docx o un .pptx lo riscrive il motore. Un .xlsm mai: perderebbe le macro. Si riparte ogni volta dai byte del file aperto
 // e la modifica chirurgica ci scrive sopra tutte le operazioni fatte finora; nel motore le stesse operazioni servono solo a vederle.
 
 // F: il file aperto in una scheda, oppure null.
@@ -13,7 +13,7 @@
 //   modificato, sporco (lo dice il motore), nonScritto (il motore ha consegnato i byte ma non sono arrivati sul disco), salvato (ora), voce (dei Recenti)
 //   problema: rimette la striscia di un salvataggio non riuscito, quando la scheda torna in vista
 
-// Il nome con cui si salva: .xls e .csv diventano .xlsx; .doc, .rtf e .txt diventano .docx
+// Il nome con cui si salva: .xls e .csv diventano .xlsx; .doc, .rtf e .txt diventano .docx; .ppt diventa .pptx
 function nomeSalvato({ nome }) {
   const salva = PARTI[tipoDi(nome)].salva;
   return [salva, '.xlsm', '.docm'].includes(estensione(nome)) ? nome : nome.replace(/\.[^.]+$/, '') + salva;
@@ -44,10 +44,10 @@ function comandi() {
     !guarda && el('button.bi' + (F.macro ? '' : '.largo'), { type: 'button', id: 'annulla', title: 'Annulla', 'aria-label': 'Annulla', disabled: fermo || !(F.macro ? F.passi.length : F.annullabile), onclick: () => annulla() }, icona('annulla')),
     !guarda && el('button.bi.largo', { type: 'button', id: 'ripeti', title: 'Ripeti', 'aria-label': 'Ripeti', disabled: fermo || !(F.macro ? F.annullati.length : F.ripetibile), onclick: () => ripeti() }, icona('ripeti')),
     siAffianca() && el('button.bi', { type: 'button', id: 'affianca', title: 'Affianca', 'aria-label': 'Affianca', 'aria-pressed': String(affiancate), icona: 'affianca', onclick: () => { affiancate = !affiancate; mostraStato(); } }),
-    Voce && el('button.bi.microfono' + (attiva.tipo === 'foglio' ? '.largo' : ''), { type: 'button', id: 'voce', 'aria-label': 'Microfono', title: 'Microfono (F8)', 'aria-pressed': String(!!ascolto), disabled: fermo, onclick: microfono }, icona('voce')),
+    Voce && el('button.bi.microfono' + (attiva.tipo !== 'testo' ? '.largo' : ''), { type: 'button', id: 'voce', 'aria-label': 'Microfono', title: 'Microfono (F8)', 'aria-pressed': String(!!ascolto), disabled: fermo, onclick: microfono }, icona('voce')),
     el('button.bi.con-nome.acceso', { type: 'button', id: 'apri-assistente', title: 'Assistente', 'aria-label': 'Assistente', 'aria-expanded': String(assistenteAperto), disabled: fermo, onclick: mostraAssistente }, icona('assistente'), el('span.nome', { testo: 'Assistente' })),
     !guarda && el('button.btn' + (F.modificato ? '.principale' : ''), { type: 'button', id: 'salva', title: 'Salva (Ctrl+S)', 'aria-label': 'Salva', disabled: fermo, icona: 'salva', onclick: () => salvaScheda() }, el('span.nome', { testo: 'Salva' })),
-    el('button.bi.largo', { type: 'button', id: 'chiudi-file', title: 'Chiudi il ' + PARTI[attiva.tipo].uno, 'aria-label': 'Chiudi il ' + PARTI[attiva.tipo].uno, disabled: fermo, icona: 'chiudiFoglio', onclick: () => chiudiFile(attiva) }),
+    el('button.bi.largo', { type: 'button', id: 'chiudi-file', title: 'Chiudi ' + PARTI[attiva.tipo].il, 'aria-label': 'Chiudi ' + PARTI[attiva.tipo].il, disabled: fermo, icona: 'chiudiFoglio', onclick: () => chiudiFile(attiva) }),
     el('button.bi', { type: 'button', id: 'altro', title: 'Altro', 'aria-label': 'Altro', 'aria-haspopup': 'dialog', disabled: fermo, onclick: altro }, icona('altro'))
   ].filter(Boolean);
 }
@@ -58,10 +58,10 @@ async function altro() {
   const scelta = await menu('Altro', [
     stretto && !F.lettura && ['annulla', 'annulla', 'Annulla', !(F.macro ? F.passi.length : F.annullabile)],
     stretto && !F.lettura && ['ripeti', 'ripeti', 'Ripeti', !(F.macro ? F.annullati.length : F.ripetibile)],
-    s.tipo === 'testo' && ['pdf', 'documento', 'Esporta in PDF'],
+    s.tipo !== 'foglio' && ['pdf', 'documento', 'Esporta in PDF'],
     !TELEFONO && ['finestra', 'finestra', 'Sposta in un\'altra finestra'],
     stretto && ['impostazioni', 'ingranaggio', 'Impostazioni'],
-    stretto && ['chiudi', 'chiudiFoglio', 'Chiudi il ' + PARTI[s.tipo].uno]]);
+    stretto && ['chiudi', 'chiudiFoglio', 'Chiudi ' + PARTI[s.tipo].il]]);
   if (!scelta || !s.F || s.occupato) return;
   if (scelta === 'annulla') annulla(s);
   if (scelta === 'ripeti') ripeti(s);
@@ -74,7 +74,7 @@ async function chiudiFile(s) { if (await lasciaScheda(s)) chiudiScheda(s); }
 async function esportaPdf(s) {
   if (!await decidiPrimaDiSalvare(s, 'Nel PDF si vedrebbero.')) return;
   s.occupato = 'Esporto...';
-  if (s.F.modificato) s.F.daParte = true;   // per il motore anche un PDF è un salvataggio: per noi il documento resta da salvare
+  if (s.F.modificato) s.F.daParte = true;   // per il motore anche un PDF è un salvataggio: per noi il file resta da salvare
   mostraStato();
   try { scarica(s.F.nome.replace(/\.[^.]+$/, '') + '.pdf', await leggiByte((await salvaMotore(s, '.pdf')).file), 'application/pdf'); avviso('PDF scaricato'); }
   catch (e) { avviso('PDF non riuscito: ' + e.message, { durata: 6 }); }
@@ -85,7 +85,7 @@ async function esportaPdf(s) {
 async function spostaFuori(s) {
   if (!await lasciaScheda(s)) return;
   const { voce, libera } = s.F;
-  if (!voce) { avviso('Prima salva il ' + PARTI[s.tipo].uno, { durata: 6 }); return; }
+  if (!voce) { avviso('Prima salva ' + PARTI[s.tipo].il, { durata: 6 }); return; }
   if (libera) libera();
   if (window.open('#apri/' + voce.id)) { s.F.libera = null; chiudiScheda(s); return; }
   s.F.libera = await occupa(voce.id);
@@ -107,9 +107,9 @@ if (canale) canale.onmessage = e => {
 // Che cosa c'è davvero nel file: si guarda l'inizio, non solo il nome.
 function motivoRifiuto(nome, b) {
   const tipo = estensione(nome), parte = PARTI[tipoDi(nome)], zip = b[0] === 0x50 && b[1] === 0x4B, vecchio = b[0] === 0xD0 && b[1] === 0xCF;
-  if (!parte) return 'abaco apre solo file ' + PARTI.foglio.formati.join(', ') + '; stilo solo ' + PARTI.testo.formati.join(', ') + '.';
+  if (!parte) return 'abaco apre solo file ' + PARTI.foglio.formati.join(', ') + '; stilo solo ' + PARTI.testo.formati.join(', ') + '; palco solo ' + PARTI.slide.formati.join(', ') + '.';
   if (!b.length && tipo !== '.txt') return 'Il file è vuoto.';
-  if (!/^\.(xls[xm]|doc[xm])$/.test(tipo)) return '';
+  if (!/^\.(xls[xm]|doc[xm]|pptx)$/.test(tipo)) return '';
   if (vecchio) return 'È protetto da password: toglila in ' + parte.programma + ' e riprova.';
   return zip ? '' : 'Non è un file ' + parte.programma + ', oppure è rovinato.';
 }
@@ -125,8 +125,8 @@ async function lasciaScheda(s) {
 async function apriByte({ nome, bytes, handle = null, letto = 0, id, nuovo = false }) {
   if (schede.some(s => s.occupato === 'Apro...')) return;
   let motivo = motivoRifiuto(nome, bytes);
-  // eExcel guarda solo che lo zip sia intero e abbia l'indice di un file Office: vale anche per i .docx
-  if (!motivo && /^\.(xls|doc[xm])/.test(estensione(nome)) && bytes[0] === 0x50 && !(await logica()).eExcel(bytes)) motivo = 'Il file è rovinato o incompleto.';
+  // eExcel guarda solo che lo zip sia intero e abbia l'indice di un file Office: vale anche per .docx e .pptx
+  if (!motivo && /^\.(xls|doc[xm]|pptx)/.test(estensione(nome)) && bytes[0] === 0x50 && !(await logica()).eExcel(bytes)) motivo = 'Il file è rovinato o incompleto.';
   if (motivo) { await domanda('Non riesco ad aprire ' + nome, motivo, []); return; }
   const nota = nuovo ? null : await cercaRecente({ id, nome, base: bytes, handle }).catch(() => null);
   const mia = nota && aperte().find(x => x.F.libera && x.F.voce && x.F.voce.id === nota.voce.id);   // riaprire un file che si tiene già lo rilegge
@@ -176,7 +176,7 @@ function avvisoFisso({ F, tipo }) {
   if (F.problema) F.problema();
   else if (F.lettura) nota(estensione(F.nome) === '.docm' ? 'Documento con macro: si legge soltanto. Per modificarlo usa Word.' : 'Sola lettura: è aperto in un\'altra finestra.', info('lettura'));
   else if (F.macro) nota('File con macro: si legge, e si modifica solo con l\'assistente. Le macro si eseguono in Excel.', info('macro'));
-  else if (nomeSalvato(F) !== F.nome) nota('Si salva come ' + PARTI[tipo].salva + ': il file di partenza resta com\'è.', info(tipo === 'foglio' ? 'formati' : 'formatiTesto'));
+  else if (nomeSalvato(F) !== F.nome) nota('Si salva come ' + PARTI[tipo].salva + ': il file di partenza resta com\'è.', info({ foglio: 'formati', testo: 'formatiTesto', slide: 'formatiSlide' }[tipo]));
   else togliStriscia();
 }
 
@@ -186,7 +186,7 @@ addEventListener('beforeunload', e => { if (aperte().some(s => s.F.modificato)) 
 
 // Tutto ciò che scrive passa dalla coda: un gruppo di modifiche parte solo quando il motore ha chiuso il precedente.
 const scriviNelMotore = async (s, celle) => { const { inCoda, applica } = await logica(); return inCoda(s.M, () => new Promise(ok => applica(s.M, celle, ok))); };
-// La stessa cosa per i documenti: nelGruppo(s, (L, fine) => L.applicaTesto(s.M, passi, true, fine)) -> ciò che restituisce la funzione
+// La stessa cosa per documenti e presentazioni: nelGruppo(s, (L, fine) => L.applicaTesto(s.M, passi, true, fine)) -> ciò che restituisce la funzione
 const nelGruppo = async (s, fai) => { const L = await logica(); return L.gruppoInCoda(s.M, fine => fai(L, fine)); };
 const conMotore = async (s, fai) => (await logica()).inCoda(s.M, () => fai(s.M.Asc.editor));
 
@@ -208,7 +208,7 @@ function annulla(s = attiva) {
   const F = s.F;
   if (s.occupato) return;
   conMotore(s, e => {
-    if (s.tipo === 'testo') { e.Undo(); allineaProposte(s); return; }
+    if (s.tipo !== 'foglio') { e.Undo(); allineaProposte(s); return; }
     if (!F.macro) { e.asc_Undo(); return; }
     if (!F.passi.length) return;   // due tocchi ravvicinati
     e.wb.undo();   // in sola lettura il motore ignora asc_Undo
@@ -221,7 +221,7 @@ function ripeti(s = attiva) {
   const F = s.F;
   if (s.occupato) return;
   conMotore(s, e => {
-    if (s.tipo === 'testo') { e.Redo(); allineaProposte(s); return; }
+    if (s.tipo !== 'foglio') { e.Redo(); allineaProposte(s); return; }
     if (!F.macro) { e.asc_Redo(); return; }
     if (!F.annullati.length) return;
     e.wb.redo();

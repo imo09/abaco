@@ -10,7 +10,7 @@ function vistaImpostazioni() {
     sezione('aspetto', 'aspetto', 'Aspetto', 'Tema ' + nomeDi(TEMI, P.tema).toLowerCase(),
       campo('Tema', info('tema'), segmenti('tema', 'Tema', TEMI, P.tema, v => imposta('tema', v)), 'sole'),
       campo('Schermata di avvio', info('avvio'), segmenti('avvio', 'Schermata di avvio', AVVII, P.avvio, v => imposta('avvio', v)), 'avvio'),
-      campo('Colori', info('colori'), el('div.colori', {}, [...Object.values(PARTI), ARRIVO].map(({ app }) => el('div.colore', { 'data-app': app }, marchio(app), el('div', {}, app, el('div.campioni', {}, el('span'), el('span'), el('span')))))), 'aspetto')),
+      campo('Colori', info('colori'), el('div.colori', {}, Object.values(PARTI).map(({ app }) => el('div.colore', { 'data-app': app }, marchio(app), el('div', {}, app, el('div.campioni', {}, el('span'), el('span'), el('span')))))), 'aspetto')),
 
     sezione('assistente', 'assistente', 'Assistente IA', chiaveClaude() ? 'Con chiave' : 'Senza chiave', ...impostaChiave())),
 
@@ -32,7 +32,7 @@ function vistaImpostazioni() {
       el('a.btn', { href: '#guida', id: 'apri-guida', testo: 'Apri la Guida', icona: 'guida' })),
 
     sezione('licenze', 'codice', 'Codice e licenze', 'AGPL-3.0',
-      el('p', { testo: '{{NOME}} è codice aperto. Fogli e documenti si aprono con OnlyOffice, nella versione per browser del progetto ranuts/document.' }),
+      el('p', { testo: '{{NOME}} è codice aperto. Fogli, documenti e presentazioni si aprono con OnlyOffice, nella versione per browser del progetto ranuts/document.' }),
       el('a.rimando', { href: 'https://github.com/imo09/desk', target: '_blank', rel: 'noopener', testo: 'Codice di {{NOME}}' }),
       el('a.rimando', { href: 'https://github.com/ranuts/document', target: '_blank', rel: 'noopener', testo: 'ranuts/document' }),
       el('a.rimando', { href: 'https://github.com/ONLYOFFICE/sdkjs', target: '_blank', rel: 'noopener', testo: 'OnlyOffice' }))),

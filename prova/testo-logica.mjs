@@ -86,7 +86,7 @@ test('riscrivi, elimina, inserisci: avvisi su numeri, note, campi', () => {
   assert.deepEqual(una({ tipo: 'elimina', paragrafo: 6 }).avvisi, ['spariscono numeri che non hai nominato: 1.200,00']);
   const i = una({ tipo: 'inserisci', dopo: 3, paragrafi: [{ testo: 'Nuovo.' }, { testo: 'Costa 77 euro, non 1.200,00.', stile: 'heading 1' }] });
   assert.deepEqual(i.passi[0].paragrafi.map((p) => p.nomeStile), ['Normale', 'Titolo 1']);
-  assert.deepEqual(i.avvisi, ['numeri che né il documento né la richiesta contengono: 77']);
+  assert.deepEqual(i.avvisi, ['numeri che né il file né la richiesta contengono: 77']);
   assert.equal(una({ tipo: 'inserisci', dopo: 2, paragrafi: [{ testo: 'Dopo un titolo.' }] }).passi[0].paragrafi[0].nomeStile, 'Normale');
   scarta({ tipo: 'inserisci', dopo: 3, paragrafi: [] }, /mancano i paragrafi/);
   scarta({ tipo: 'inserisci', dopo: 3, paragrafi: [{ testo: 'x', stile: 'Inventato' }] }, /lo stile "Inventato" non esiste/);

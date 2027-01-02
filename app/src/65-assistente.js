@@ -1,4 +1,4 @@
-// ASSISTENTE: la richiesta, le due vie (con chiave, o copia e incolla) e l'anteprima per i fogli; quella per i documenti è in 66-proposte.js.
+// ASSISTENTE: la richiesta, le due vie (con chiave, o copia e incolla) e l'anteprima per i fogli; quella per documenti e presentazioni è in 66-proposte.js.
 // Nulla si scrive nel file senza conferma. Il pannello è uno solo e segue la scheda in vista; ogni scheda ha il proprio storico, finché il file è aperto.
 
 // ---------- chiave: solo su questo dispositivo, e in archivio solo se lo si chiede ----------
@@ -23,7 +23,7 @@ let posto = 'file';   // dov'è il cursore di chi scrive: 'file' oppure 'richies
 function creaPannello() {
   storico = el('div.storico');   // lo sostituisce quello della scheda in vista
   selezione = el('span.selezione');
-  senzaSelezione = el('button.bi', { type: 'button', 'aria-label': 'Chiedi su tutto il documento', hidden: true, onclick: () => { attiva.tutto = true; mostraSelezione(); } }, icona('chiudi'));
+  senzaSelezione = el('button.bi', { type: 'button', 'aria-label': 'Togli la selezione', hidden: true, onclick: () => { attiva.tutto = true; mostraSelezione(); } }, icona('chiudi'));
   suFile = el('span.tenue.su-file');
   rigaNelTesto = el('div.riga.nel-testo');
   richiesta = el('textarea.casella', { id: 'richiesta', rows: '3', placeholder: 'Scrivi cosa ti serve', 'aria-label': 'Scrivi cosa ti serve',
@@ -42,11 +42,12 @@ function creaPannello() {
 // Un altro file comincia con lo storico vuoto: le proposte valgono solo per il file per cui sono nate.
 const ESEMPI = {
   foglio: 'Per esempio: "Porta l\'IVA al 10%", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?". Vedi le modifiche prima di applicarle.',
-  testo: 'Per esempio: "Porta i termini di consegna a 15 giorni", "Rendi più formale il paragrafo scelto". Vedi le modifiche prima di applicarle.'
+  testo: 'Per esempio: "Porta i termini di consegna a 15 giorni", "Rendi più formale il paragrafo scelto". Vedi le modifiche prima di applicarle.',
+  slide: 'Per esempio: "Aggiungi una diapositiva con i prossimi passi", "Accorcia questa diapositiva", "Scrivi le note". Vedi le modifiche prima di applicarle.'
 };
 function azzeraAssistente(s) {
   if (s.inCorso) s.inCorso.abort();
-  const inizio = el('div.inizio', {}, el('p.tenue', { testo: ESEMPI[s.tipo] }), s.tipo === 'testo' && pronte(),
+  const inizio = el('div.inizio', {}, el('p.tenue', { testo: ESEMPI[s.tipo] }), s.tipo !== 'foglio' && pronte(s.tipo),
     el('div.campo-testa', {}, el('span.tenue', { testo: 'Una parte del file va a Claude.' }), info('dati')));
   s.storico = el('div.storico', { role: 'log', 'aria-label': 'Richieste e risposte', tabindex: '0' }, inizio);
   s.risposte = [];
@@ -78,6 +79,8 @@ function mostraAssistente(fuoco = true) {
   mostraSelezione();
   if (fuoco) richiesta.focus();
 }
+const paragrafi = n => n ? conta(n, 'paragrafo', 'paragrafi') : '';
+const sceltaDetta = scelta => !scelta ? '' : scelta.paragrafi ? paragrafi(scelta.paragrafi.length) : conta(scelta.diapositive.length, 'diapositiva', 'diapositive');
 async function mostraSelezione() {
   const s = attiva;
   if (!pannello || pannello.hidden || !s || !s.M) return;
@@ -89,9 +92,9 @@ async function mostraSelezione() {
     senzaSelezione.hidden = true;
     return;
   }
-  const quanti = s.tutto ? 0 : L.conSelezione(s.M);
-  selezione.textContent = quanti ? 'Selezione: ' + conta(quanti, 'paragrafo', 'paragrafi') : 'Tutto il documento';
-  senzaSelezione.hidden = !quanti;
+  const scelta = s.tutto ? '' : s.tipo === 'slide' ? sceltaDetta(L.sceltaSlide(s.M)) : paragrafi(L.conSelezione(s.M));
+  selezione.textContent = scelta ? 'Selezione: ' + scelta : s.tipo === 'slide' ? 'Tutta la presentazione' : 'Tutto il documento';
+  senzaSelezione.hidden = !scelta;
 }
 function piedeAssistente() {
   if (!pannello) return;
@@ -109,14 +112,14 @@ function voce(s, ...contenuto) {
 }
 
 // ---------- domanda ----------
-// { testo } è ciò che parte. Per i documenti anche la vista di quel momento: le proposte parlano dei suoi paragrafi, con i numeri di allora.
+// { testo } è ciò che parte. Per documenti e presentazioni anche la vista di quel momento: le proposte parlano dei suoi paragrafi, con i numeri di allora.
 async function daInviare(s, domanda) {
   const L = await logica();
   if (s.tipo === 'foglio') return { testo: L.testoPerClaude(L.mappa(L.libro(s.M, s.F.nome), domanda), domanda) };
-  const doc = L.documento(s.M, s.F.nome);
+  const slide = s.tipo === 'slide', doc = (slide ? L.presentazione : L.documento)(s.M, s.F.nome);
   if (s.tutto) doc.selezione = null;
-  const visti = L.mappaTesto(doc, domanda);
-  return { testo: L.testoPerDocumento(visti.testo, domanda), doc, visti, domanda };
+  const visti = (slide ? L.mappaSlide : L.mappaTesto)(doc, domanda);
+  return { testo: (slide ? L.testoPerSlide : L.testoPerDocumento)(visti.testo, domanda), doc, visti, domanda };
 }
 async function copia(testo) {
   try { await navigator.clipboard.writeText(testo); return true; } catch (e) { return false; }
@@ -149,7 +152,7 @@ async function chiediAssistente() {
   const questa = s.inCorso = new AbortController();
   piedeAssistente();
   try {
-    const L = await logica(), risposta = await L.chiediClaude({ chiave, testo, segnale: questa.signal, ...(s.tipo === 'testo' && { strumento: L.STRUMENTO_TESTO }) });
+    const L = await logica(), risposta = await L.chiediClaude({ chiave, testo, segnale: questa.signal, strumento: { testo: L.STRUMENTO_TESTO, slide: L.STRUMENTO_SLIDE }[s.tipo] });
     if (s.F === foglio) await mostraRisposta(risposta, s, invio);
   } catch (e) {
     if (s.F === foglio) {
@@ -175,8 +178,8 @@ function incolla(s, invio) {
 
 // ---------- anteprima ----------
 async function mostraRisposta({ messaggio, operazioni }, s = attiva, invio) {
-  const nodo = voce(s, messaggio && el('p', {}, s.tipo === 'testo' ? conRimandi(s, messaggio, invio.doc) : messaggio));
-  if (operazioni.length) await (s.tipo === 'testo' ? anteprimaTesto(nodo, operazioni, s, invio) : anteprima(nodo, operazioni, s));
+  const nodo = voce(s, messaggio && el('p', {}, s.tipo !== 'foglio' ? conRimandi(s, messaggio, invio.doc) : messaggio));
+  if (operazioni.length) await (s.tipo !== 'foglio' ? anteprimaTesto(nodo, operazioni, s, invio) : anteprima(nodo, operazioni, s));
   nodo.scrollIntoView({ block: 'nearest' });
   nodo.tabIndex = -1;
   fuocoPerso(nodo);

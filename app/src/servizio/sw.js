@@ -3,7 +3,7 @@
 // La versione nuova entra solo quando l'app lo chiede (pulsante "Aggiorna") oppure quando l'app è stata chiusa del tutto.
 const MEMORIA = '{{ARCHIVIO}}-{{VERSIONE}}-{{IMPRONTA}}';
 const MOTORE = '{{ARCHIVIO}}-motore-{{MOTORE}}';
-const FILE = ['./', 'manifest.webmanifest', 'nuovo.xlsx', 'nuovo.docx', 'icone/icona.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png', '{{MODULI}}'];
+const FILE = ['./', 'manifest.webmanifest', 'nuovo.xlsx', 'nuovo.docx', 'nuovo.pptx', 'icone/icona.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png', '{{MODULI}}'];
 const INDIRIZZI = FILE.map(f => new URL(f, location.href).pathname);
 
 // installazione: i file si leggono dalla rete saltando la copia del browser, così non entra una pagina vecchia (errore E1)

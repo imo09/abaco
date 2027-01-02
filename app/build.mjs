@@ -34,7 +34,7 @@ fs.mkdirSync(path.join(DIST, 'motore'), { recursive: true });
 fs.copyFileSync(path.join(RADICE, 'node_modules/fflate/esm/browser.js'), path.join(DIST, 'motore/fflate.mjs'));
 for (const f of ['chirurgo', 'csv']) scrivi(`motore/${f}.mjs`, leggi(`motore/${f}.mjs`).replace("'fflate'", "'./fflate.mjs'"));
 fs.cpSync(path.join(RADICE, 'app/icone'), path.join(DIST, 'icone'), { recursive: true });
-for (const f of ['nuovo.xlsx', 'nuovo.docx']) fs.copyFileSync(path.join(RADICE, 'app', f), path.join(DIST, f));
+for (const f of ['nuovo.xlsx', 'nuovo.docx', 'nuovo.pptx']) fs.copyFileSync(path.join(RADICE, 'app', f), path.join(DIST, f));
 
 // Il servizio cambia a ogni pubblicazione che cambia l'app; la memoria del motore solo quando cambia il motore.
 const moduli = ['logica', 'motore'].flatMap((c) => fs.readdirSync(path.join(DIST, c)).map((f) => `${c}/${f}`)).sort();

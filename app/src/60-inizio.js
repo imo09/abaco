@@ -10,11 +10,10 @@ function vistaInizio() {
   return [
     ...aperte().map(s => el('section.scheda.blocco.riga-aperto', { 'data-app': PARTI[s.tipo].app }, marchio(PARTI[s.tipo].app),
       el('p', {}, el('b', { testo: s.F.nome }), el('span.tenue', { testo: testoStato(s) })),
-      el('a.btn' + (s === attiva ? '.principale' : ''), { href: '#foglio', id: 'torna-' + s.tipo, testo: 'Torna al ' + PARTI[s.tipo].uno, onclick: () => attivaScheda(s) }))),
-    el('div.app-elenco', {}, Object.entries(PARTI).map(([tipo, { app, uno, apre }]) => schedaApp(app, apre,
-      el('button.btn.principale', { type: 'button', id: 'apri-' + tipo, icona: 'apri', title: 'Apri un ' + uno, 'aria-label': 'Apri un ' + uno, onclick: () => scegliFile(tipo) }, el('span', { testo: 'Apri' })),
-      el('button.btn', { type: 'button', id: 'nuovo-' + tipo, icona: 'nuovo', title: 'Nuovo ' + uno, 'aria-label': 'Nuovo ' + uno, onclick: () => fileNuovo(tipo) }, el('span', { testo: 'Nuovo' })))),
-      schedaApp(ARRIVO.app, ARRIVO.apre)),
+      el('a.btn' + (s === attiva ? '.principale' : ''), { href: '#foglio', id: 'torna-' + s.tipo, testo: 'Torna ' + PARTI[s.tipo].al, onclick: () => attivaScheda(s) }))),
+    el('div.app-elenco', {}, Object.entries(PARTI).map(([tipo, { app, uno, il, nuovo, apre }]) => schedaApp(app, apre,
+      el('button.btn.principale', { type: 'button', id: 'apri-' + tipo, icona: 'apri', title: 'Apri ' + uno, 'aria-label': 'Apri ' + uno, onclick: () => scegliFile(tipo) }, el('span', { testo: 'Apri' })),
+      el('button.btn', { type: 'button', id: 'nuovo-' + tipo, icona: 'nuovo', title: nuovo + il.slice(2), 'aria-label': nuovo + il.slice(2), onclick: () => fileNuovo(tipo) }, el('span', { testo: nuovo }))))),
     recenti && sezione('recenti', 'recenti', 'Recenti', recenti.length ? conta(recenti.length, 'file', 'file') : 'nessuno',
       recenti.length > 0 && el('ul.elenco', {}, recenti.slice(0, tuttiRecenti ? recenti.length : PRIMI_RECENTI).map(v => el('li', {},
         el('button.recente', { type: 'button', onclick: () => apriRecente(v) }, marchio(PARTI[tipoDi(v.nome)].app), el('span.recente-testo', {}, el('b', { testo: v.nome }), el('span.tenue', { testo: v.intervento + ' ' + momento(v.quando) }))),
@@ -26,11 +25,11 @@ function vistaInizio() {
     el('div.riga.tenue', {}, 'I file restano su questo dispositivo. Puoi anche trascinarli qui.', info('apertura'))
   ];
 }
-// La scheda di un'app: marchio, nome, che cosa apre e i suoi comandi. Senza comandi è in arrivo.
+// La scheda di un'app: marchio, nome, che cosa apre e i suoi comandi.
 function schedaApp(app, apre, ...comandi) {
-  return el('section.app' + (comandi.length ? '' : '.in-arrivo'), { 'data-app': app }, marchio(app),
+  return el('section.app', { 'data-app': app }, marchio(app),
     el('div.app-nome', {}, el('h2', { testo: app }), el('p.tenue', { testo: apre })),
-    el('div.azioni', {}, comandi.length ? comandi : el('span.tenue', { testo: 'In arrivo', icona: 'recenti' })));
+    el('div.azioni', {}, comandi));
 }
 
 async function aggiornaRecenti() {
@@ -41,7 +40,7 @@ async function aggiornaRecenti() {
 
 // ---------- aprire ----------
 
-// scegliFile('testo'): propone i file di quell'app; se ne arriva uno dell'altra si apre lo stesso, al suo posto. Dove il browser lo permette si tiene l'aggancio al file, così Salva scrive su quello; altrove si legge soltanto
+// scegliFile('testo'): propone i file di quell'app; se ne arriva uno di un'altra si apre lo stesso, al suo posto. Dove il browser lo permette si tiene l'aggancio al file, così Salva scrive su quello; altrove si legge soltanto
 async function scegliFile(tipo) {
   const { apre, formati } = PARTI[tipo];
   if (window.showOpenFilePicker) {
@@ -68,7 +67,7 @@ async function apriHandle(handle, id) {
   return apriByte({ nome: file.name, bytes: await leggiByte(file), handle, letto: file.lastModified, id });
 }
 
-const VUOTI = { foglio: ['nuovo.xlsx', 'Foglio nuovo.xlsx'], testo: ['nuovo.docx', 'Documento nuovo.docx'] };
+const VUOTI = { foglio: ['nuovo.xlsx', 'Foglio nuovo.xlsx'], testo: ['nuovo.docx', 'Documento nuovo.docx'], slide: ['nuovo.pptx', 'Presentazione nuova.pptx'] };
 async function fileVuoto(tipo) {
   const r = await fetch(VUOTI[tipo][0]);
   if (!r.ok) throw new Error('manca il file vuoto');
@@ -76,7 +75,7 @@ async function fileVuoto(tipo) {
 }
 async function fileNuovo(tipo) {
   try { apriByte({ nome: VUOTI[tipo][1], bytes: await fileVuoto(tipo), nuovo: true }); }
-  catch (e) { avviso('Non riesco a creare il ' + PARTI[tipo].uno + ': controlla la rete', { durata: 6 }); }
+  catch (e) { avviso('Non riesco a creare ' + PARTI[tipo].il + ': controlla la rete', { durata: 6 }); }
 }
 
 // trascinamento: vale su tutta la schermata Inizio
