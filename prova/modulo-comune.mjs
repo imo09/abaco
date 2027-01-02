@@ -4,7 +4,15 @@ import fs from 'node:fs';
 import { contesto, pagina, sito } from './sito.mjs';
 
 export const guasti = [];
-export const aperto = (p, nome) => p.waitForFunction((n) => F && F.nome === n && M && !occupato, nome);
+// Se un file non si apre, la prova dice che cosa c'è sullo schermo: su GitHub è l'unico modo di saperlo.
+export const aperto = (p, nome) => p.waitForFunction((n) => F && F.nome === n && M && !occupato, nome).catch(async (e) => {
+  console.log('NO', nome, 'non si apre:', await p.evaluate(() => {
+    const finestre = (w) => [w, ...Array.from({ length: w.frames.length }, (_, i) => finestre(w.frames[i])).flat()];
+    const pdf = attiva?.cornice ? finestre(attiva.cornice.contentWindow).map((w) => w.Asc?.editor?.getPDFDoc?.()?.Viewer?.file && [w.Asc.editor.isDocumentLoadComplete, w.Asc.editor.getPDFDoc().Viewer.file.isNeedPassword(), w.Asc.editor.getPDFDoc().Viewer.file.isValid()]).filter(Boolean) : null;
+    return JSON.stringify({ stato: document.getElementById('stato')?.textContent, occupato, file: F?.nome, fuoco: document.activeElement?.id || document.activeElement?.tagName, finestre: [...document.querySelectorAll('dialog')].map((d) => [d.open, d.textContent, d.querySelector('input')?.value]), 'caricato, chiede password, valido': pdf });
+  }));
+  throw e;
+});
 export async function apriPdf(p, nome, aspetta = true) {
   await p.evaluate(async ([n, b64]) => {
     const h = await (await navigator.storage.getDirectory()).getFileHandle(n, { create: true }), w = await h.createWritable();
