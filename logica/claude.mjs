@@ -80,10 +80,62 @@ export const STRUMENTO_SLIDE = {
   },
 };
 
+// "blocchi", "fogli" e "diapositive" sono descritti nelle istruzioni (logica/pdf-risposta.mjs): qui bastano i nomi.
+export const STRUMENTO_PDF = {
+  name: 'proponi_operazioni',
+  description: 'Propone i valori per i campi del PDF, oppure il suo contenuto tradotto in un file nuovo, nella forma descritta dalle istruzioni. Chi usa il PDF li vede in anteprima e decide. Va usato sempre, anche per rispondere a una domanda: in quel caso "operazioni" è vuoto.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      messaggio: { type: 'string', description: 'Poche frasi in italiano' },
+      operazioni: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            tipo: { type: 'string', enum: ['compila', 'crea_documento', 'crea_foglio', 'crea_presentazione'] },
+            campo: numero, valore: { description: 'Testo, oppure true o false per una casella' },
+            blocchi: { type: 'array', items: { type: 'object', properties: { tipo: { type: 'string', enum: ['titolo', 'paragrafo', 'elenco', 'tabella'] }, livello: numero, testo: testo_, numerato: acceso, voci: { type: 'array', items: testo_ }, intestazione: acceso, righe: { type: 'array', items: { type: 'array', items: testo_ } } }, required: ['tipo'] } },
+            fogli: { type: 'array', items: { type: 'object', properties: { nome: testo_, righe: { type: 'array', items: { type: 'array', items: { description: 'Numero o testo' } } } }, required: ['righe'] } },
+            diapositive: { type: 'array', items: { type: 'object', properties: { titolo: testo_, righe: { type: 'array', items: RIGA }, note: testo_ }, required: ['titolo'] } },
+          },
+          required: ['tipo'],
+        },
+      },
+    },
+    required: ['messaggio', 'operazioni'],
+  },
+};
+
 const MOTIVI = {
   401: 'la chiave non è valida: controllala nelle Impostazioni', 402: 'il credito della chiave è finito', 403: 'la chiave non ha il permesso di usare questo modello',
   413: 'la richiesta è troppo grande', 429: 'hai raggiunto il limite della chiave: aspetta un minuto, o controlla il limite di spesa', 529: 'Claude è sovraccarico: riprova fra poco',
 };
+
+// Una risposta lunga arriva a pezzi, man mano che viene scritta: qui si ricompone com'è quella intera.
+async function raccogli(r) {
+  const dati = { content: [], stop_reason: null }, decodifica = new TextDecoder();
+  let resto = '', guasto = null;
+  try {
+    for (const lettore = r.body.getReader(); !guasto;) {
+      const { done, value } = await lettore.read();
+      if (done) break;
+      const righe = (resto + decodifica.decode(value, { stream: true })).split('\n');
+      resto = righe.pop();
+      for (const riga of righe) {
+        if (!riga.startsWith('data:')) continue;
+        const e = JSON.parse(riga.slice(5)), d = e.delta, b = dati.content[e.index];
+        if (e.type === 'content_block_start') dati.content[e.index] = { ...e.content_block, json: '' };
+        else if (d?.type === 'text_delta') b.text += d.text;
+        else if (d?.type === 'input_json_delta') b.json += d.partial_json;
+        else if (e.type === 'message_delta') dati.stop_reason = d.stop_reason;
+        else if (e.type === 'error') guasto = MOTIVI[{ overloaded_error: 529, rate_limit_error: 429 }[e.error?.type]] ?? 'Claude ha un problema: riprova fra poco';
+      }
+    }
+  } catch (e) { if (e.name === 'AbortError') throw e; }
+  if (guasto || !dati.stop_reason) throw new Error(guasto ?? 'la risposta si è interrotta a metà: riprova');
+  return dati;
+}
 
 async function chiama(chiave, corpo, segnale, rete) {
   let r, dati;
@@ -93,24 +145,28 @@ async function chiama(chiave, corpo, segnale, rete) {
       headers: { 'content-type': 'application/json', 'x-api-key': chiave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify(corpo),
     });
-    dati = await r.json();
+    if (!corpo.stream || !r.ok) dati = await r.json();
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new Error(r ? `risposta non leggibile (${r.status})` : 'non riesco a raggiungere Claude: controlla la rete');
   }
   if (!r.ok) throw new Error(MOTIVI[r.status] ?? (r.status >= 500 ? 'Claude ha un problema: riprova fra poco' : `Claude ha rifiutato la richiesta: ${dati?.error?.message ?? r.status}`));
+  if (corpo.stream) dati = await raccogli(r);
   if (dati.stop_reason === 'refusal') throw new Error('Claude ha scelto di non rispondere a questa richiesta');
   if (dati.stop_reason === 'max_tokens') throw new Error('la risposta è troppo lunga: chiedi meno cose alla volta');
   return dati;
 }
 const soloTesto = (dati) => (dati.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
 
-// chiediClaude({ chiave, testo, segnale, strumento }) -> { messaggio, operazioni }. "testo" è quello di testoPerClaude, testoPerDocumento o testoPerSlide: lo stesso che si vede con "Cosa parte".
-export async function chiediClaude({ chiave, testo, segnale, strumento = STRUMENTO, rete = fetch }) {
+const base64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+// chiediClaude({ chiave, testo, pdf, segnale, strumento }) -> { messaggio, operazioni }. "testo" è quello di testoPerClaude, testoPerDocumento, testoPerSlide o testoPerPdf: lo stesso che si vede con "Cosa parte".
+// pdf: i byte di un PDF da allegare. Su un PDF la risposta può essere un file intero: è più lunga, e arriva a pezzi.
+export async function chiediClaude({ chiave, testo, pdf, segnale, strumento = STRUMENTO, rete = fetch }) {
+  const lunga = strumento === STRUMENTO_PDF, allegato = pdf && { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64(pdf) } };
   // Il modello non ammette di imporre lo strumento: con "auto" può anche rispondere a testo, che si legge come nella via senza chiave.
-  const dati = await chiama(chiave, { model: MODELLO, max_tokens: 16000, output_config: { effort: 'medium' }, tools: [strumento], tool_choice: { type: 'auto' }, messages: [{ role: 'user', content: testo }] }, segnale, rete);
+  const dati = await chiama(chiave, { model: MODELLO, max_tokens: lunga ? 64000 : 16000, ...(lunga && { stream: true }), output_config: { effort: 'medium' }, tools: [strumento], tool_choice: { type: 'auto' }, messages: [{ role: 'user', content: allegato ? [allegato, { type: 'text', text: testo }] : testo }] }, segnale, rete);
   const usato = dati.stop_reason === 'tool_use' && dati.content.find((b) => b.type === 'tool_use');
-  return leggiRisposta(usato ? JSON.stringify(usato.input) : soloTesto(dati));
+  return leggiRisposta(usato ? usato.json || JSON.stringify(usato.input) : soloTesto(dati));
 }
 
 const LIVELLI = {

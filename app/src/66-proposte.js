@@ -1,7 +1,7 @@
-// PROPOSTE SU DOCUMENTI E PRESENTAZIONI: l'elenco nel pannello e, con "Mostra nel testo", le stesse proposte nel documento come revisioni.
-// Le presentazioni non hanno revisioni: lì le proposte restano nel pannello finché non si applicano.
+// PROPOSTE SU DOCUMENTI, PRESENTAZIONI E PDF: l'elenco nel pannello e, con "Mostra nel testo", le stesse proposte nel documento come revisioni.
+// Presentazioni e PDF non hanno revisioni: lì le proposte restano nel pannello finché non si applicano.
 //
-// Una risposta: { s, F, quadro, proposte, nota, indietro }. Una proposta è quella di controllaTesto o controllaSlide (logica/testo-operazioni.mjs, logica/slide-operazioni.mjs) più:
+// Una risposta: { s, F, quadro, proposte, nota, indietro }. Una proposta è quella di controllaTesto, controllaSlide o controllaPdf (logica/*-operazioni.mjs) più:
 //   chi     il suo codice, che la distingue dalle altre quando è nel testo
 //   stato   'attesa'    solo nel pannello
 //           'testo'     nel documento, come revisione da decidere
@@ -14,9 +14,10 @@ const nelTesto = s => P.nelTesto && s.tipo === 'testo';
 const mostrabile = p => P.nelTesto && p.revisione && p.stato === 'attesa';
 
 async function anteprimaTesto(nodo, operazioni, s, { doc, visti, domanda }) {
-  const L = await logica(), { buone, scartate } = (s.tipo === 'slide' ? L.controllaSlide : L.controllaTesto)(doc, operazioni, domanda, visti);
+  const L = await logica(), { buone, scartate, creazioni = [] } = L[ASSISTE[s.tipo].controlla](doc, operazioni, domanda, visti);
   const r = { s, F: s.F, quadro: el('div.anteprima'), nota: '', indietro: null, proposte: buone.map(p => ({ ...p, chi: 'assistente-' + ++quanteProposte, stato: 'attesa', scelta: true })) };
   nodo.append(r.quadro, ...(scartate.length ? [el('div', {}, el('p.attento', { testo: scartate.length === 1 ? 'Una proposta scartata:' : scartate.length + ' proposte scartate:' }), el('ul.scartate', {}, scartate.map(testo => el('li', { testo }))))] : []));
+  for (const c of creazioni) nodo.append(anteprimaTraduzione(s, c));
   s.risposte.push(r);
   if (nelTesto(s)) await mettiNelTesto(s); else disegnaProposte(r);
 }
@@ -28,15 +29,19 @@ function scrivibile(s) { if (s.F.lettura) throw new Error('il file è in sola le
 async function scriviProposte(s, proposte, comeRevisioni) {
   scrivibile(s);
   return nelGruppo(s, (L, fine) => {
-    const buone = [], slide = s.tipo === 'slide', superati = slide ? L.superatiSlide : L.superati;
+    const buone = [], superati = L[ASSISTE[s.tipo].superati];
     for (const p of proposte) {
-      const passi = slide ? p.passi : L.riaggancia(s.M, p.passi);
+      const passi = s.tipo === 'testo' ? L.riaggancia(s.M, p.passi) : p.passi;
       if (superati(s.M, passi).length) p.stato = 'rivedere'; else buone.push({ ...p, passi, originale: p });
     }
     if (!buone.length) fine();
-    else if (slide) L.applicaSlide(s.M, L.elencoTesto(buone), fine);
+    else if (s.tipo === 'slide') L.applicaSlide(s.M, L.elencoTesto(buone), fine);
+    else if (s.tipo === 'pdf') {
+      L.applicaPdf(s.M, buone.flatMap(p => p.passi), fine);
+      for (const p of buone) if (L.superatiPdf(s.M, p.passi.map(x => ({ ...x, prima: x.valore }))).length) p.originale.stato = 'rivedere';   // un modulo può rifiutare un valore che non gli va bene
+    }
     else L.applicaTesto(s.M, L.elencoTesto(buone), comeRevisioni, fine);
-    return buone.map(p => p.originale);
+    return buone.map(p => p.originale).filter(p => p.stato !== 'rivedere');
   });
 }
 async function mettiNelTesto(s) {
@@ -117,7 +122,7 @@ function disegnaProposte(r) {
   const scelte = () => aperte_.filter(p => p.scelta), bottone = (testo, segno, fai, tipo = '') => el('button.btn' + tipo, { type: 'button', testo, icona: segno, onclick: fai });
   const applicaBtn = bottone('', 'spunta', () => { const si = scelte(), no = aperte_.filter(p => !p.scelta); for (const p of no) p.stato = 'no'; decidi(r, si, true).then(() => r.indietro && r.indietro.fatte.push(...no)); }, '.principale');
   const aggiorna = () => { applicaBtn.disabled = !scelte().length; applicaBtn.replaceChildren(icona('spunta'), 'Applica ' + conta(scelte().length, 'proposta', 'proposte')); };
-  const ESITI = { si: 'Accettata', no: 'Rifiutata', rivedere: 'Da rivedere: il ' + (r.s.tipo === 'slide' ? 'contenuto' : 'testo') + ' è cambiato dopo la proposta. Chiedi di nuovo.' };
+  const ESITI = { si: 'Accettata', no: 'Rifiutata', rivedere: r.s.tipo === 'pdf' ? 'Da rivedere: il campo è cambiato dopo la proposta, oppure non accetta questo valore.' : 'Da rivedere: il ' + (r.s.tipo === 'slide' ? 'contenuto' : 'testo') + ' è cambiato dopo la proposta. Chiedi di nuovo.' };
   const indietro = r.indietro && bottone('Annulla', 'annulla', () => annullaProposte(r), '.annulla-qui');
   r.quadro.replaceChildren(...[
     ...proposte.map(p => el('div.proposta' + (daDecidere(p) ? '' : '.decisa'), {},
@@ -137,7 +142,7 @@ function disegnaProposte(r) {
 }
 const ASPETTI = ['grassetto', 'corsivo', 'sottolineato'];
 function titoloProposta(p) {
-  if (p.titolo) return p.titolo;   // nelle presentazioni lo dà già il controllo
+  if (p.titolo) return p.titolo;   // in presentazioni e PDF lo dà già il controllo
   const qui = p.quante > 1 && p.tipo === 'stile' ? conta(p.quante, 'paragrafo', 'paragrafi') : 'Paragrafo ' + p.n;
   return { inserisci: 'Dopo il paragrafo ' + p.n, elimina: qui + ', da togliere', sostituisci_ovunque: 'In tutto il documento, ' + conta(p.quante, 'volta', 'volte'), commenta: qui + ', commento', stile: qui + ', stile',
     formato: qui + ', ' + ASPETTI.filter(a => p.formato && a in p.formato).map(a => (p.formato[a] ? a : 'non ' + a)).join(', ') }[p.tipo] || qui;
@@ -147,7 +152,7 @@ function fraseProposta(p) {
   if (p.tipo === 'inserisci') return p.passi[0].paragrafi.map(x => el('p.frase', {}, el('ins', { testo: x.testo }), x.nomeStile && el('span.tenue', { testo: ' (' + x.nomeStile + ')' })));
   if (p.tipo === 'elimina') return el('p.frase', {}, el('del', { testo: citazione(p.prima).slice(1, -1) }));
   if (p.tipo === 'sostituisci_ovunque') return el('p.frase', {}, el('del', { testo: p.prima }), ' ', el('ins', { testo: p.dopo }));
-  if (p.tipo === 'stile') return el('p.frase', {}, el('del', { testo: p.prima }), ' ', el('ins', { testo: p.dopo }));
+  if (p.tipo === 'stile' || p.tipo === 'compila') return el('p.frase', {}, el('del', { testo: p.prima }), ' ', el('ins', { testo: p.dopo }));
   if (p.tipo === 'commenta') return el('p.frase', {}, citazione(p.prima), el('br'), el('ins.nota', { testo: p.nota }));
   if (p.tipo === 'formato') return el('p.frase', { testo: citazione(p.prima) });
   if (p.tipo === 'nuova_diapositiva') return [p.nuova.titolo && el('p.frase', {}, el('b', {}, el('ins', { testo: p.nuova.titolo }))),
@@ -175,18 +180,18 @@ function fraseCambiata(prima, tratti) {
 // ---------- richieste pronte, rimandi ai paragrafi ----------
 function pronte(tipo) {
   const riga = el('div.pronte');
-  logica().then(L => riga.append(...(tipo === 'slide' ? L.PRONTE_SLIDE : L.PRONTE).map(([nome, testo]) => el('button.btn', { type: 'button', testo: nome, onclick: () => { richiesta.value = testo; richiesta.focus(); } })))).catch(() => { /* senza moduli non c'è nemmeno il motore */ });
+  logica().then(L => riga.append(...L[ASSISTE[tipo].pronte].map(([nome, testo]) => el('button.btn', { type: 'button', testo: nome, onclick: () => { richiesta.value = testo; richiesta.focus(); } })))).catch(() => { /* senza moduli non c'è nemmeno il motore */ });
   return riga;
 }
 // "[12]" nel messaggio diventa un pulsante che porta al paragrafo 12 di quando si è chiesto, "[D3]" alla diapositiva 3
 function conRimandi(s, testo, doc) {
   return testo.split(/(\[D?\d+\])/).map(t => {
-    const [, d, n] = /^\[(D?)(\d+)\]$/.exec(t) || [], p = n && (d ? doc.diapositive || [] : doc.paragrafi)[n - 1];
+    const [, d, n] = /^\[(D?)(\d+)\]$/.exec(t) || [], p = n && ((d ? doc.diapositive : doc.paragrafi) || [])[n - 1];
     return p ? el('button.btn.piatto.vai', { type: 'button', testo: t, 'aria-label': (d ? 'Vai alla diapositiva ' : 'Vai al paragrafo ') + n, onclick: () => vai(s, p.id) }) : t;
   });
 }
 async function vai(s, id) {
   if (!s.M || s.occupato) return;
   const L = await logica();
-  if (!await L.inCoda(s.M, () => (s.tipo === 'slide' ? L.vaiASlide : L.vaiA)(s.M, id))) avviso(s.tipo === 'slide' ? 'Quel punto non c\'è più' : 'Quel paragrafo non c\'è più');
+  if (!await L.inCoda(s.M, () => L[ASSISTE[s.tipo].vai](s.M, id))) avviso(ASSISTE[s.tipo].perso);
 }

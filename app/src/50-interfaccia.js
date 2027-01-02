@@ -57,6 +57,9 @@ const ICONE = {
   guida: 'M12 6.5C10 5 7 4.8 4 5v13c3-.2 6 0 8 1.5c2-1.5 5-1.7 8-1.5V5c-3-.2-6 0-8 1.5ZM12 6.5v13',
   codice: 'M8.5 7L3.5 12l5 5M15.5 7l5 5l-5 5',
   finestra: 'M13 5H5v14h14v-8M14.5 4H20v5.5M20 4l-8.5 8.5',
+  firma: 'M4 16.5c3-1 5-11 7-11c2.2 0-3 11 0 11c1.8 0 2-4 3.5-4c1.3 0-.3 3.5 1.5 3.5c1.4 0 2-1.5 4-1.5M4 20h16',
+  immagine: 'M4 5h16v14H4ZM4 16l4.5-5l4 4.5l2.5-2.5l5 4.5M15 8.8v.1',
+  trasforma: 'M4 8.5h13M13.5 5L17 8.5L13.5 12M20 15.5H7M10.5 12L7 15.5l3.5 3.5',
   ferma: 'M7 7h10v10H7Z'
 };
 // Queste hanno due toni: dentro il tratto passa il colore dell'assistente.
@@ -68,7 +71,7 @@ function disegno(svg) {
 }
 const icona = nome => disegno(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${DUE_TONI.has(nome) ? `<path class="pieno" d="${ICONE[nome]}"/>` : ''}<path d="${ICONE[nome]}"/></svg>`);
 
-// marchio('abaco') -> il marchio di desk, abaco, stilo o palco. I tracciati sono in fondo a 00-pagina.html.
+// marchio('abaco') -> il marchio di desk, abaco, stilo, palco o modulo. I tracciati sono in fondo a 00-pagina.html.
 const marchio = app => disegno(`<svg class="marchio" data-app="${app}" aria-hidden="true"><use href="#m-${app}"/></svg>`);
 
 // ---------- avviso in basso, unico per tutta l'app (scheda S32) ----------

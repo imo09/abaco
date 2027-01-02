@@ -21,6 +21,10 @@ for (const f of fs.readdirSync('dist', { recursive: true })) {
   if (f.endsWith('.html') && f !== 'editor.html' && fs.readFileSync(`dist/${f}`, 'utf8').includes('gtag(')) fs.rmSync(`dist/${f}`);
 }
 
+// La pagina dei PDF registra questo service worker, vuoto, al posto di quello di desk: addio avvio senza rete, e un falso "Nuova versione pronta".
+// Senza il file la registrazione non riesce, e il motore lo prevede.
+fs.rmSync('dist/document_editor_service_worker.js', { force: true });
+
 fs.cpSync('prova/file', 'dist/prova/file', { recursive: true });
 fs.writeFileSync('dist/robots.txt', 'User-agent: *\nDisallow: /\n');
 

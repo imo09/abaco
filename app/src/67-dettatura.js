@@ -13,6 +13,7 @@ function modoVoce() {
   return ascolto && ascolto.forzato || (posto === 'richiesta' || !s.tutto && ascolto.L[s.tipo === 'slide' ? 'sceltaSlide' : 'conSelezione'](s.M) ? 'istruzione' : 'testo');
 }
 // Se la voce può diventare testo: serve un cursore. Nei documenti c'è sempre, in una presentazione solo dopo aver toccato un testo, in un foglio mai.
+const scriveTesto = s => s.tipo === 'testo' || s.tipo === 'slide';   // in un foglio e in un PDF la voce è sempre un'istruzione
 const scriveVoce = s => !!s && !!s.F && !!s.M && !s.F.lettura && (s.tipo === 'testo' || s.tipo === 'slide' && ascolto.L.cursoreSlide(s.M));
 
 // ---------- accendere e spegnere ----------

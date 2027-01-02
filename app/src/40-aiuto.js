@@ -13,10 +13,10 @@ const PARAGRAFI = [['serve', 'A cosa serve'], ['come', 'Come funziona'], ['opzio
 const AIUTO = {
   apertura: {
     titolo: 'Aprire un file',
-    breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .docm, .doc, .rtf e .txt; palco le presentazioni .pptx e .ppt. Restano sul dispositivo: aprirli non li invia a nessuno.',
-    come: 'In Inizio ogni app ha i suoi comandi: Apri per un file che hai già, Nuovo per uno vuoto. Puoi anche trascinare un file nella schermata: si apre nell\'app giusta. Possono stare aperti insieme un foglio, un documento e una presentazione, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima.',
-    opzioni: 'Affianca, su schermo largo, mostra due file insieme: con tre aperti, gli ultimi due toccati. La riga fra i due si trascina; barra e Annulla seguono il file toccato per ultimo.',
-    attenzione: 'La prima apertura scarica il motore, qualche decina di MB: poi resta sul dispositivo e funziona anche senza rete. I file protetti da password non si aprono.'
+    breve: 'abaco apre i fogli .xlsx, .xlsm, .xls e .csv; stilo i documenti .docx, .docm, .doc, .rtf e .txt; palco le presentazioni .pptx e .ppt; modulo i .pdf. Restano sul dispositivo: aprirli non li invia a nessuno.',
+    come: 'In Inizio ogni app ha i suoi comandi: Apri per un file che hai già, Nuovo per uno vuoto; modulo apre soltanto. Puoi anche trascinare un file nella schermata: si apre nell\'app giusta. Possono stare aperti insieme un foglio, un documento, una presentazione e un PDF, ognuno nella sua scheda. Aprendone un altro dello stesso tipo prende il posto del precedente: se questo ha modifiche da salvare, lo si chiede prima.',
+    opzioni: 'Affianca, su schermo largo, mostra due file insieme: con più di due aperti, gli ultimi due toccati. La riga fra i due si trascina; barra e Annulla seguono il file toccato per ultimo.',
+    attenzione: 'La prima apertura scarica il motore, qualche decina di MB: poi resta sul dispositivo e funziona anche senza rete. I file protetti da password non si aprono, tranne i PDF.'
   },
   finestre: {
     titolo: 'Più finestre',
@@ -35,6 +35,24 @@ const AIUTO = {
     breve: 'Dal menu Altro, per documenti e presentazioni. Il PDF va fra gli scaricati e il file resta com\'è.',
     come: 'Di una presentazione esce una pagina per diapositiva. Quelle nascoste restano fuori.',
     attenzione: 'Se nel testo ci sono proposte da decidere, lo si chiede prima. L\'aspetto può differire da quello di Word e PowerPoint, per i caratteri sostituiti.'
+  },
+  modulo: {
+    titolo: 'PDF e moduli',
+    breve: 'modulo apre qualsiasi PDF, anche una scansione. Si compilano i campi, si aggiungono firme, immagini, commenti ed evidenziazioni, e si salva sullo stesso file.',
+    come: 'I campi si compilano toccandoli, oppure con l\'assistente. Evidenziatore, penne, timbri e commenti stanno nella scheda Commenta. Un PDF con password la chiede all\'apertura, e una volta salvato resta protetto.',
+    attenzione: 'Il testo già stampato nel PDF non si modifica: per cambiarlo, traducilo in Word. Una scansione o un modulo senza campi si compila solo scrivendoci sopra, con Commento del testo. Se il PDF ha una firma digitale, salvarlo la rende non valida.'
+  },
+  firme: {
+    titolo: 'Firme e immagini',
+    breve: 'Firma, nella barra, mostra le firme salvate: toccane una per metterla nella pagina in vista. Se ne possono tenere più d\'una, disegnate o da un PNG.',
+    come: 'La firma entra al centro di ciò che vedi: si trascina, si ridimensiona dagli angoli e si toglie con Canc. Di una firma fotografata su carta bianca il fondo diventa trasparente. Inserisci un\'immagine, nel menu Altro, fa lo stesso con qualsiasi foto o logo.',
+    attenzione: 'È l\'immagine di una firma, non una firma digitale. Le firme restano su questo dispositivo: non salvarle su uno condiviso. Firme e immagini si spostano finché il PDF è aperto; dopo averlo salvato e riaperto fanno parte della pagina.'
+  },
+  traduci: {
+    titolo: 'Traduci un PDF',
+    breve: 'Dal menu Altro, oppure chiedendolo all\'assistente: Claude legge il PDF e {{NOME}} ne ricostruisce il contenuto in un file Word, Excel o PowerPoint nuovo.',
+    come: 'In Word arrivano titoli, paragrafi, elenchi e tabelle; in Excel le tabelle, una per foglio; in PowerPoint una sintesi. Vedi tutto prima di crearlo. Il file nuovo si apre nella sua app, da salvare; il PDF resta com\'è.',
+    attenzione: 'L\'aspetto non è quello del PDF: caratteri, colonne, immagini e firme non si portano. {{NOME}} confronta numeri e nomi con il testo del PDF e segnala le differenze. Con una scansione il confronto non si può fare: ricontrolla a mano. Un PDF molto lungo va tradotto poche pagine per volta, scrivendo quali.'
   },
   confronto: {
     titolo: 'Confronta due versioni',
@@ -77,7 +95,7 @@ const AIUTO = {
     come: 'Senza chiave: Copia per Claude mette negli appunti il testo da incollare in una chat, poi riporti qui la risposta. Con una chiave, che si inserisce nelle Impostazioni, Chiedi fa tutto da solo. Ogni richiesta è a sé: Claude vede il file com\'è in quel momento, non le richieste di prima. Il pannello lavora sul file in vista e ne scrive il nome in alto.',
     opzioni: 'Nell\'anteprima ogni modifica ha la sua spunta. Applica scrive solo quelle spuntate, e un solo Annulla le riporta indietro. Rifiuta non tocca nulla. Nei documenti la richiesta vale per i paragrafi selezionati, o per tutto il documento se togli l\'etichetta Selezione; i pulsanti pronti scrivono nella casella una richiesta che puoi cambiare. Nelle presentazioni vale per le diapositive scelte nell\'elenco, per il testo o la forma selezionati, oppure per tutte; "questa diapositiva" è quella in vista.',
     esempio: '"Porta l\'IVA al 10%", "Aggiungi la media sotto il totale", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?".',
-    attenzione: 'Claude può sbagliare: leggi l\'anteprima. Le proposte non valide si scartano, e c\'è un avviso quando una formula diventerebbe un valore fisso o quando cambiano numeri, date e importi. Nei fogli l\'assistente scrive valori e formule: non cambia righe, formati o grafici. Nei documenti non tocca immagini, campi e note. Nelle presentazioni scrive testi e note per chi parla, e crea, duplica, sposta o toglie diapositive: non tocca immagini, grafici, schemi, colori e animazioni.'
+    attenzione: 'Claude può sbagliare: leggi l\'anteprima. Le proposte non valide si scartano, e c\'è un avviso quando una formula diventerebbe un valore fisso o quando cambiano numeri, date e importi. Nei fogli l\'assistente scrive valori e formule: non cambia righe, formati o grafici. Nei documenti non tocca immagini, campi e note. Nelle presentazioni scrive testi e note per chi parla, e crea, duplica, sposta o toglie diapositive: non tocca immagini, grafici, schemi, colori e animazioni. Nei PDF compila i campi, e non ne cambia il testo.'
   },
   nelTesto: {
     titolo: 'Mostra nel testo',
@@ -92,7 +110,7 @@ const AIUTO = {
   },
   dettatura: {
     titolo: 'Dettatura',
-    breve: 'Microfono in barra, oppure F8. In un documento, in un testo di una diapositiva o nelle note ciò che dici entra dov\'è il cursore; con del testo selezionato, nel pannello o in un foglio diventa un\'istruzione per l\'assistente.',
+    breve: 'Microfono in barra, oppure F8. In un documento, in un testo di una diapositiva o nelle note ciò che dici entra dov\'è il cursore; con del testo selezionato, nel pannello, in un foglio o in un PDF diventa un\'istruzione per l\'assistente.',
     come: 'In basso compare la striscia di ascolto, con le parole in arrivo e i due modi, Testo e Istruzione: quello acceso è quello che vale, e si cambia con un tocco finché non sposti il cursore. Si dicono anche punto, virgola, due punti, a capo, nuovo paragrafo, cancella l\'ultima frase, ferma. Un\'istruzione parte da sola dopo due secondi di silenzio, se c\'è una chiave. Ferma, F8 o Esc spengono il microfono, che si spegne anche dopo un minuto di silenzio.',
     opzioni: 'Com\'è detto: nessuna correzione. Corretto: con una chiave, Claude sistema punteggiatura, parole capite male e ripensamenti. Curato: scioglie anche lo stile parlato. Ogni correzione si vede nel pannello, con Com\'era detto per tornare indietro.',
     esempio: '"La consegna è lunedì, anzi no, martedì" diventa "La consegna è martedì".',
@@ -107,7 +125,7 @@ const AIUTO = {
   dati: {
     titolo: 'Dati che escono dal dispositivo',
     breve: 'Usando l\'assistente una parte del file viene inviata a Claude, di Anthropic. Senza assistente non esce nulla.',
-    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2, fino a 26 colonne. Dei documenti partono il nome, gli stili e i paragrafi; se il documento è lungo, solo quelli che riguardano la richiesta e la struttura dei titoli. Delle presentazioni partono i testi, le note e i nomi dei layout; se sono lunghe, i titoli e le diapositive che riguardano la richiesta. Vedi cosa parte mostra il testo esatto prima dell\'invio.',
+    come: 'Partono i nomi del file e dei fogli, i nomi definiti, la selezione, i fogli fino a 20 righe per intero e, di quelli più lunghi, le prime 6 righe e le ultime 2, fino a 26 colonne. Dei documenti partono il nome, gli stili e i paragrafi; se il documento è lungo, solo quelli che riguardano la richiesta e la struttura dei titoli. Delle presentazioni partono i testi, le note e i nomi dei layout; se sono lunghe, i titoli e le diapositive che riguardano la richiesta. Un PDF parte per intero, com\'era all\'ultimo salvataggio, con l\'elenco dei campi e dei loro valori; se è protetto da password o supera i 22 MB parte solo il suo testo. Cosa parte mostra il testo esatto prima dell\'invio.',
     attenzione: 'Se il file contiene dati personali o aziendali, verifica prima le regole della tua azienda. Quel testo è trattato secondo le condizioni di Anthropic.'
   },
   chiave: {
@@ -132,7 +150,7 @@ const AIUTO = {
   },
   colori: {
     titolo: 'Colori',
-    breve: 'Ogni app ha i suoi: verde per abaco, blu per stilo, arancio per palco. Barra, pulsanti e pannelli li prendono dal file in vista, così si vede subito dove sei.',
+    breve: 'Ogni app ha i suoi: verde per abaco, blu per stilo, arancio per palco, prugna per modulo. Barra, pulsanti e pannelli li prendono dal file in vista, così si vede subito dove sei.',
     come: 'I tre colori di ogni marchio tornano nell\'app: il primo su Salva e Applica, il secondo su barra e testate, il terzo, acceso, sull\'assistente e su ciò che propone.',
     attenzione: 'I colori dei tuoi file non cambiano.'
   },

@@ -1,4 +1,4 @@
-// ASSISTENTE: la richiesta, le due vie (con chiave, o copia e incolla) e l'anteprima per i fogli; quella per documenti e presentazioni è in 66-proposte.js.
+// ASSISTENTE: la richiesta, le due vie (con chiave, o copia e incolla) e l'anteprima per i fogli; quella per gli altri file è in 66-proposte.js.
 // Nulla si scrive nel file senza conferma. Il pannello è uno solo e segue la scheda in vista; ogni scheda ha il proprio storico, finché il file è aperto.
 
 // ---------- chiave: solo su questo dispositivo, e in archivio solo se lo si chiede ----------
@@ -39,16 +39,23 @@ function creaPannello() {
   pannello.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoAperta) mostraAssistente(); });
   document.getElementById('area').append(pannello);
 }
+// Le funzioni di logica/ che l'assistente usa per ogni tipo di file. Il foglio ha le sue, scritte dove servono.
+const ASSISTE = {
+  testo: { legge: 'documento', mappa: 'mappaTesto', scrive: 'testoPerDocumento', strumento: 'STRUMENTO_TESTO', controlla: 'controllaTesto', superati: 'superati', pronte: 'PRONTE', vai: 'vaiA', tutto: 'Tutto il documento', perso: 'Quel paragrafo non c\'è più' },
+  slide: { legge: 'presentazione', mappa: 'mappaSlide', scrive: 'testoPerSlide', strumento: 'STRUMENTO_SLIDE', controlla: 'controllaSlide', superati: 'superatiSlide', pronte: 'PRONTE_SLIDE', vai: 'vaiASlide', tutto: 'Tutta la presentazione', perso: 'Quel punto non c\'è più' },
+  pdf: { legge: 'moduloPdf', scrive: 'testoPerPdf', strumento: 'STRUMENTO_PDF', controlla: 'controllaPdf', superati: 'superatiPdf', pronte: 'PRONTE_PDF', vai: 'vaiACampo', tutto: 'Tutto il PDF', perso: 'Quel campo non c\'è più' }
+};
 // Un altro file comincia con lo storico vuoto: le proposte valgono solo per il file per cui sono nate.
 const ESEMPI = {
   foglio: 'Per esempio: "Porta l\'IVA al 10%", "Segna come Pagato tutti gli In attesa", "Cosa calcola questa cella?". Vedi le modifiche prima di applicarle.',
   testo: 'Per esempio: "Porta i termini di consegna a 15 giorni", "Rendi più formale il paragrafo scelto". Vedi le modifiche prima di applicarle.',
-  slide: 'Per esempio: "Aggiungi una diapositiva con i prossimi passi", "Accorcia questa diapositiva", "Scrivi le note". Vedi le modifiche prima di applicarle.'
+  slide: 'Per esempio: "Aggiungi una diapositiva con i prossimi passi", "Accorcia questa diapositiva", "Scrivi le note". Vedi le modifiche prima di applicarle.',
+  pdf: 'Per esempio: "Ragione sociale Ditta Esempio, consegna il 15 marzo", "Traduci questo PDF in Word". Vedi tutto prima di applicarlo.'
 };
 function azzeraAssistente(s) {
   if (s.inCorso) s.inCorso.abort();
   const inizio = el('div.inizio', {}, el('p.tenue', { testo: ESEMPI[s.tipo] }), s.tipo !== 'foglio' && pronte(s.tipo),
-    el('div.campo-testa', {}, el('span.tenue', { testo: 'Una parte del file va a Claude.' }), info('dati')));
+    el('div.campo-testa', {}, el('span.tenue', { testo: s.tipo === 'pdf' ? 'Il PDF va a Claude per intero.' : 'Una parte del file va a Claude.' }), info('dati')));
   s.storico = el('div.storico', { role: 'log', 'aria-label': 'Richieste e risposte', tabindex: '0' }, inizio);
   s.risposte = [];
   s.dettati = [];
@@ -92,8 +99,8 @@ async function mostraSelezione() {
     senzaSelezione.hidden = true;
     return;
   }
-  const scelta = s.tutto ? '' : s.tipo === 'slide' ? sceltaDetta(L.sceltaSlide(s.M)) : paragrafi(L.conSelezione(s.M));
-  selezione.textContent = scelta ? 'Selezione: ' + scelta : s.tipo === 'slide' ? 'Tutta la presentazione' : 'Tutto il documento';
+  const scelta = s.tutto || s.tipo === 'pdf' ? '' : s.tipo === 'slide' ? sceltaDetta(L.sceltaSlide(s.M)) : paragrafi(L.conSelezione(s.M));
+  selezione.textContent = scelta ? 'Selezione: ' + scelta : ASSISTE[s.tipo].tutto;
   senzaSelezione.hidden = !scelta;
 }
 function piedeAssistente() {
@@ -112,14 +119,20 @@ function voce(s, ...contenuto) {
 }
 
 // ---------- domanda ----------
-// { testo } è ciò che parte. Per documenti e presentazioni anche la vista di quel momento: le proposte parlano dei suoi paragrafi, con i numeri di allora.
+// { testo } è ciò che parte; con un PDF parte anche lui, "pdf". Per documenti e presentazioni anche la vista di quel momento: le proposte parlano dei suoi paragrafi, con i numeri di allora.
+const MASSIMO_ALLEGATO = 22e6;   // una richiesta arriva a 32 MB, e un allegato cresce di un terzo
 async function daInviare(s, domanda) {
   const L = await logica();
   if (s.tipo === 'foglio') return { testo: L.testoPerClaude(L.mappa(L.libro(s.M, s.F.nome), domanda), domanda) };
-  const slide = s.tipo === 'slide', doc = (slide ? L.presentazione : L.documento)(s.M, s.F.nome);
+  const A = ASSISTE[s.tipo], doc = L[A.legge](s.M, s.F.nome);
+  if (s.tipo === 'pdf') {
+    const pdf = !s.F.protetto && s.F.ultimo.length <= MASSIMO_ALLEGATO && s.F.ultimo, visti = L.mappaPdf(doc, !!pdf);
+    if (!pdf) visti.fuori = (s.F.protetto ? 'Il PDF è protetto da password' : 'Il PDF supera i 22 MB') + ': parte solo il suo testo. ' + visti.fuori;
+    return { testo: L[A.scrive](visti.testo, domanda), pdf, doc, visti, domanda };
+  }
   if (s.tutto) doc.selezione = null;
-  const visti = (slide ? L.mappaSlide : L.mappaTesto)(doc, domanda);
-  return { testo: (slide ? L.testoPerSlide : L.testoPerDocumento)(visti.testo, domanda), doc, visti, domanda };
+  const visti = L[A.mappa](doc, domanda);
+  return { testo: L[A.scrive](visti.testo, domanda), doc, visti, domanda };
 }
 async function copia(testo) {
   try { await navigator.clipboard.writeText(testo); return true; } catch (e) { return false; }
@@ -127,9 +140,9 @@ async function copia(testo) {
 async function vediCosaParte() {
   const s = attiva;
   if (!s || !s.M || s.occupato) return;
-  const { testo, visti } = await daInviare(s, richiesta.value.trim() || '(qui la tua richiesta)');
+  const { testo, visti, pdf } = await daInviare(s, richiesta.value.trim() || '(qui la tua richiesta)');
   const f = finestra('Cosa parte', el('h2', { testo: 'Cosa parte' }),
-    el('p.tenue', { testo: 'Tutto e solo questo testo: istruzioni, mappa del file e richiesta. ' + conta(testo.length, 'carattere', 'caratteri') + '.' }), visti && visti.fuori && el('p', { testo: visti.fuori }),
+    el('p.tenue', { testo: (pdf ? 'Il PDF intero, com\'era all\'ultimo salvataggio (' + migliaia(Math.ceil(pdf.length / 1024)) + ' KB), e questo testo: istruzioni, campi e richiesta. ' : 'Tutto e solo questo testo: istruzioni, mappa del file e richiesta. ') + conta(testo.length, 'carattere', 'caratteri') + '.' }), visti && visti.fuori && el('p', { testo: visti.fuori }),
     el('pre.cosa-parte', { tabindex: '0', testo }),
     el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Copia', icona: 'copia', onclick: async () => avviso(await copia(testo) ? 'Copiato' : 'Il browser non lascia copiare: seleziona il testo a mano') }),
       el('button.btn.principale', { type: 'button', testo: 'Chiudi', onclick: () => f.close() })));
@@ -152,7 +165,7 @@ async function chiediAssistente() {
   const questa = s.inCorso = new AbortController();
   piedeAssistente();
   try {
-    const L = await logica(), risposta = await L.chiediClaude({ chiave, testo, segnale: questa.signal, strumento: { testo: L.STRUMENTO_TESTO, slide: L.STRUMENTO_SLIDE }[s.tipo] });
+    const L = await logica(), risposta = await L.chiediClaude({ chiave, testo, pdf: invio.pdf, segnale: questa.signal, strumento: s.tipo === 'foglio' ? undefined : L[ASSISTE[s.tipo].strumento] });
     if (s.F === foglio) await mostraRisposta(risposta, s, invio);
   } catch (e) {
     if (s.F === foglio) {
@@ -171,7 +184,7 @@ function incolla(s, invio) {
     nodo.remove();
     await mostraRisposta(risposta, s, invio);
   };
-  const nodo = voce(s, el('p', {}, 'Testo copiato. Incollalo in una ', el('a', { href: 'https://claude.ai/new', target: '_blank', rel: 'noopener', testo: 'chat di Claude' }), ', poi riporta qui la sua risposta.'),
+  const nodo = voce(s, el('p', {}, 'Testo copiato. Incollalo in una ', el('a', { href: 'https://claude.ai/new', target: '_blank', rel: 'noopener', testo: 'chat di Claude' }), invio.pdf ? ', allega lì il PDF' : '', ', poi riporta qui la sua risposta.'),
     casella, errore, el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Lascia stare', onclick: () => nodo.remove() }),
       el('button.btn.principale', { type: 'button', testo: 'Leggi la risposta', icona: 'spunta', onclick: leggi })));
 }

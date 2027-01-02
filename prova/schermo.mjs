@@ -44,11 +44,11 @@ await pagina.click('#tema-auto');
 await pagina.emulateMedia({ colorScheme: 'light' });
 esito(await pagina.waitForFunction(() => document.documentElement.dataset.tema === 'chiaro').then(() => true, () => false), 'automatico segue il sistema');
 
-// ---------- app: tre schede in Inizio, e i colori dell'app in vista ----------
+// ---------- app: quattro schede in Inizio, e i colori dell'app in vista ----------
 await pagina.goto(`${sito}/#`);
 await pagina.waitForSelector('.app');
 const tessere = await pagina.locator('.app').evaluateAll((t) => t.map((x) => [x.dataset.app, getComputedStyle(x).backgroundColor, x.querySelectorAll('button').length]));
-esito(tessere.map(([a, , n]) => a + n).join(' ') === 'abaco2 stilo2 palco2' && new Set(tessere.map((x) => x[1])).size === 3, 'Inizio: abaco, stilo e palco con i loro comandi, ognuno con il suo colore');
+esito(tessere.map(([a, , n]) => a + n).join(' ') === 'abaco2 stilo2 palco2 modulo1' && new Set(tessere.map((x) => x[1])).size === 4, 'Inizio: abaco, stilo, palco e modulo con i loro comandi, ognuno con il suo colore');
 await foto('inizio');
 await pagina.click('#nuovo-foglio');
 await pagina.waitForFunction(() => M && F && !occupato, null, { timeout: 60000 });

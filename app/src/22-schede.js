@@ -1,17 +1,18 @@
 // SCHEDE: un file aperto per scheda. Ogni scheda tiene tutto il proprio stato, così alzare MASSIMO basta ad aprirne di più.
 
-const MASSIMO = { foglio: 1, testo: 1, slide: 1 };
-// uno, il, al, nuovo: come si chiama il file nelle frasi, con il suo articolo
+const MASSIMO = { foglio: 1, testo: 1, slide: 1, pdf: 1 };
+// uno, il, al, nuovo: come si chiama il file nelle frasi, con il suo articolo. Un PDF non si crea da zero: "nuovo" non c'è
 const PARTI = {
   foglio: { app: 'abaco', uno: 'un foglio', il: 'il foglio', al: 'al foglio', nuovo: 'Nuovo', formati: ['.xlsx', '.xlsm', '.xls', '.csv'], salva: '.xlsx', programma: 'Excel', descrizione: 'Foglio di calcolo', apre: 'Fogli di calcolo' },
   testo: { app: 'stilo', uno: 'un documento', il: 'il documento', al: 'al documento', nuovo: 'Nuovo', formati: ['.docx', '.docm', '.doc', '.rtf', '.txt'], salva: '.docx', programma: 'Word', descrizione: 'Documento', apre: 'Documenti di testo' },
-  slide: { app: 'palco', uno: 'una presentazione', il: 'la presentazione', al: 'alla presentazione', nuovo: 'Nuova', formati: ['.pptx', '.ppt'], salva: '.pptx', programma: 'PowerPoint', descrizione: 'Presentazione', apre: 'Presentazioni' }
+  slide: { app: 'palco', uno: 'una presentazione', il: 'la presentazione', al: 'alla presentazione', nuovo: 'Nuova', formati: ['.pptx', '.ppt'], salva: '.pptx', programma: 'PowerPoint', descrizione: 'Presentazione', apre: 'Presentazioni' },
+  pdf: { app: 'modulo', uno: 'un PDF', il: 'il PDF', al: 'al PDF', formati: ['.pdf'], salva: '.pdf', programma: 'PDF', descrizione: 'PDF', apre: 'Moduli e PDF' }
 };
 const estensione = nome => (/\.[^.]+$/.exec(nome) || [''])[0].toLowerCase();
 const tipoDi = nome => Object.keys(PARTI).find(t => PARTI[t].formati.includes(estensione(nome)));
 
 // Una scheda:
-//   tipo                'foglio', 'testo' o 'slide'
+//   tipo                'foglio', 'testo', 'slide' o 'pdf'
 //   cornice, pronta     la cornice del motore e la promessa di quando risponde; resta viva da un file all'altro
 //   attese              i messaggi inviati di cui si aspetta la risposta
 //   M                   la finestra interna del motore con il file caricato

@@ -4,7 +4,7 @@
 let moduli = null;
 function logica() {
   return moduli ??= Promise.all(['logica/coda', 'logica/motore', 'logica/mappa', 'logica/operazioni', 'logica/risposta', 'logica/testo-motore', 'logica/testo-mappa', 'logica/testo-operazioni',
-    'logica/testo-confronto', 'logica/testo-risposta', 'logica/slide-motore', 'logica/slide-mappa', 'logica/slide-operazioni', 'logica/slide-risposta', 'logica/dettato', 'logica/claude', 'motore/chirurgo', 'motore/csv'].map(f => import('./' + f + '.mjs')))
+    'logica/testo-confronto', 'logica/testo-risposta', 'logica/slide-motore', 'logica/slide-mappa', 'logica/slide-operazioni', 'logica/slide-risposta', 'logica/pdf-motore', 'logica/pdf-operazioni', 'logica/pdf-risposta', 'logica/dettato', 'logica/claude', 'motore/chirurgo', 'motore/csv', 'motore/crea'].map(f => import('./' + f + '.mjs')))
     .then(tutti => Object.assign({}, ...tutti)).catch(e => { moduli = null; throw e; });
 }
 
@@ -44,7 +44,7 @@ addEventListener('message', e => {
 function avviaMotore(s) {
   if (s.pronta) return s.pronta;
   // Preferenze di partenza del motore: barra compatta, pannelli laterali nascosti; con quello di sinistra sparirebbe l'elenco delle diapositive, che si nasconde solo su telefono. Da lì in poi valgono le scelte fatte nel motore.
-  const sigla = { foglio: 'sse', testo: 'de', slide: 'pe' }[s.tipo];
+  const sigla = { foglio: 'sse', testo: 'de', slide: 'pe', pdf: 'pdfe' }[s.tipo];
   try { for (const k of ['compact-toolbar', 'hidden-rightmenu', ...(s.tipo === 'slide' && !TELEFONO ? [] : ['hidden-leftmenu'])]) if (localStorage.getItem(sigla + '-' + k) === null) localStorage.setItem(sigla + '-' + k, '1'); } catch (e) { /* senza archivio resta l'aspetto del motore */ }
   const pronta = s.pronta = new Promise((ok, no) => {
     s.segnala = ok;
@@ -91,8 +91,8 @@ function spostato(e) {
 
 // La finestra interna pronta per quel tipo di file, e il modello del file che contiene: cambia a ogni apertura
 async function dentro(s) {
-  const { trova, trovaTesto, trovaSlide, modelloTesto } = await logica(), foglio = s.tipo === 'foglio';
-  const m = { foglio: trova, testo: trovaTesto, slide: trovaSlide }[s.tipo](s.cornice.contentWindow);
+  const { trova, trovaTesto, trovaSlide, trovaPdf, modelloTesto } = await logica(), foglio = s.tipo === 'foglio';
+  const m = { foglio: trova, testo: trovaTesto, slide: trovaSlide, pdf: trovaPdf }[s.tipo](s.cornice.contentWindow);
   return { m, modello: m && (foglio ? m.Asc.editor.wbModel : modelloTesto(m)) };
 }
 
@@ -105,10 +105,28 @@ async function caricaNelMotore(s, nome, bytes, solaLettura) {
   await chiedi(s, 'document:open-file', { file: new File([bytes], nome), readonly: solaLettura });
   for (let i = 0; i < 300; i++) {
     const { m, modello } = await dentro(s);
-    if (m && modello !== vecchio) { s.M = m; vestiMotore(s); ascoltaMotore(s); firmaMotore(s); return; }
+    if (m && modello !== vecchio) { s.M = m; vestiMotore(s); ascoltaMotore(s); firmaMotore(s); if (s.tipo === 'pdf') (await logica()).preparaPdf(m); return; }
+    if (s.tipo === 'pdf') await chiediPassword(s);
     await new Promise(ok => setTimeout(ok, 100));
   }
   throw new Error('il motore non riesce a leggerlo');
+}
+
+// Un PDF protetto aspetta la sua password. Chi lo salva lo ritrova protetto come prima.
+async function chiediPassword(s) {
+  const L = await logica(), m = L.trovaPdf(s.cornice.contentWindow, true);
+  if (!m) return;
+  for (let testo = 'Serve la password per aprirlo.'; ; testo = 'La password non è quella giusta. Riprova.') {
+    const password = await new Promise(ok => {
+      let data = null;
+      const casella = el('input.casella', { type: 'password', id: 'password-pdf', 'aria-label': 'Password', autocomplete: 'off' });
+      const f = finestra('PDF protetto', el('form', { onsubmit: e => { e.preventDefault(); data = casella.value; f.close(); } }, el('h2', { testo: 'PDF protetto' }), el('p', { testo }), casella,
+        el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }), el('button.btn.principale', { type: 'submit', testo: 'Apri' }))));
+      chiusa(f, () => ok(data));
+    });
+    if (password === null) throw new Error('serve la password');
+    if (L.apriProtetto(m, password)) { s.F.protetto = true; return; }
+  }
 }
 
 // Il nome di chi scrive, accanto alle sue revisioni e ai suoi commenti: senza, il motore scriverebbe "Guest".
@@ -120,10 +138,12 @@ function vestiMotori() {
   for (const s of schede) if (s.M) vestiMotore(s);
 }
 function vestiMotore({ M, F, tipo, cornice }) {
-  const ruolo = nome => getComputedStyle(cornice).getPropertyValue('--' + nome).trim(), parte = { foglio: 'spreadsheet', testo: 'document', slide: 'presentation' }[tipo];
+  const ruolo = nome => getComputedStyle(cornice).getPropertyValue('--' + nome).trim(), parte = { foglio: 'spreadsheet', testo: 'document', slide: 'presentation', pdf: 'pdf' }[tipo];
   let stile = M.document.getElementById('desk-stile');
   if (!stile) { stile = M.document.createElement('style'); stile.id = 'desk-stile'; M.document.head.append(stile); }
   stile.textContent = `#app-title, #toolbar .extra.right${F && F.macro ? ', [data-layout-name="toolbar-file"]' : ''} { display: none !important; }
+    /* modificare il testo di un PDF lo salva rovinato */
+    #slot-btn-tb-edit-mode { display: none !important; }
     :root, body { --toolbar-header-${parte}: ${ruolo('carta')} !important; --text-toolbar-header: ${ruolo('testo')} !important; --icon-toolbar-header: ${ruolo('testo')} !important;
       --highlight-header-tab-underline-${parte}: ${ruolo('accento-testo')} !important; --highlight-toolbar-tab-underline-${parte}: ${ruolo('accento-testo')} !important; }`;
   M.Common.UI.Themes.setTheme(document.documentElement.dataset.tema === 'scuro' ? 'theme-dark' : 'theme-classic-light');

@@ -13,7 +13,7 @@ function vistaInizio() {
       el('a.btn' + (s === attiva ? '.principale' : ''), { href: '#foglio', id: 'torna-' + s.tipo, testo: 'Torna ' + PARTI[s.tipo].al, onclick: () => attivaScheda(s) }))),
     el('div.app-elenco', {}, Object.entries(PARTI).map(([tipo, { app, uno, il, nuovo, apre }]) => schedaApp(app, apre,
       el('button.btn.principale', { type: 'button', id: 'apri-' + tipo, icona: 'apri', title: 'Apri ' + uno, 'aria-label': 'Apri ' + uno, onclick: () => scegliFile(tipo) }, el('span', { testo: 'Apri' })),
-      el('button.btn', { type: 'button', id: 'nuovo-' + tipo, icona: 'nuovo', title: nuovo + il.slice(2), 'aria-label': nuovo + il.slice(2), onclick: () => fileNuovo(tipo) }, el('span', { testo: nuovo }))))),
+      nuovo && el('button.btn', { type: 'button', id: 'nuovo-' + tipo, icona: 'nuovo', title: nuovo + il.slice(2), 'aria-label': nuovo + il.slice(2), onclick: () => fileNuovo(tipo) }, el('span', { testo: nuovo }))))),
     recenti && sezione('recenti', 'recenti', 'Recenti', recenti.length ? conta(recenti.length, 'file', 'file') : 'nessuno',
       recenti.length > 0 && el('ul.elenco', {}, recenti.slice(0, tuttiRecenti ? recenti.length : PRIMI_RECENTI).map(v => el('li', {},
         el('button.recente', { type: 'button', onclick: () => apriRecente(v) }, marchio(PARTI[tipoDi(v.nome)].app), el('span.recente-testo', {}, el('b', { testo: v.nome }), el('span.tenue', { testo: v.intervento + ' ' + momento(v.quando) }))),

@@ -1,6 +1,6 @@
-// FILE APERTO: foglio, documento o presentazione, il suo stato e il salvataggio.
+// FILE APERTO: foglio, documento, presentazione o PDF, il suo stato e il salvataggio.
 //
-// Due modi di salvare. Un .xlsx, un .docx o un .pptx lo riscrive il motore. Un .xlsm mai: perderebbe le macro. Si riparte ogni volta dai byte del file aperto
+// Due modi di salvare. Un .xlsx, un .docx, un .pptx o un .pdf lo riscrive il motore. Un .xlsm mai: perderebbe le macro. Si riparte ogni volta dai byte del file aperto
 // e la modifica chirurgica ci scrive sopra tutte le operazioni fatte finora; nel motore le stesse operazioni servono solo a vederle.
 
 // F: il file aperto in una scheda, oppure null.
@@ -12,6 +12,7 @@
 //   annullabile, ripetibile: per gli altri, lo dice il motore
 //   modificato, sporco (lo dice il motore), nonScritto (il motore ha consegnato i byte ma non sono arrivati sul disco), salvato (ora), voce (dei Recenti)
 //   confronto: è il risultato di un confronto fra due versioni (64-confronto.js); true se c'è qualche differenza
+//   protetto: un PDF con password
 //   problema: rimette la striscia di un salvataggio non riuscito, quando la scheda torna in vista
 
 // Il nome con cui si salva: .xls e .csv diventano .xlsx; .doc, .rtf e .txt diventano .docx; .ppt diventa .pptx
@@ -45,7 +46,8 @@ function comandi() {
     !guarda && el('button.bi' + (F.macro ? '' : '.largo'), { type: 'button', id: 'annulla', title: 'Annulla', 'aria-label': 'Annulla', disabled: fermo || !(F.macro ? F.passi.length : F.annullabile), onclick: () => annulla() }, icona('annulla')),
     !guarda && el('button.bi.largo', { type: 'button', id: 'ripeti', title: 'Ripeti', 'aria-label': 'Ripeti', disabled: fermo || !(F.macro ? F.annullati.length : F.ripetibile), onclick: () => ripeti() }, icona('ripeti')),
     siAffianca() && el('button.bi', { type: 'button', id: 'affianca', title: 'Affianca', 'aria-label': 'Affianca', 'aria-pressed': String(affiancate), icona: 'affianca', onclick: () => { affiancate = !affiancate; mostraStato(); } }),
-    Voce && el('button.bi.microfono' + (attiva.tipo === 'foglio' ? '.largo' : ''), { type: 'button', id: 'voce', 'aria-label': 'Microfono', title: 'Microfono (F8)', 'aria-pressed': String(!!ascolto), disabled: fermo, onclick: microfono }, icona('voce')),
+    attiva.tipo === 'pdf' && el('button.bi', { type: 'button', id: 'firma', title: 'Firma', 'aria-label': 'Firma', disabled: fermo, icona: 'firma', onclick: () => scegliFirma(attiva) }),
+    Voce && el('button.bi.microfono' + (scriveTesto(attiva) ? '' : '.largo'), { type: 'button', id: 'voce', 'aria-label': 'Microfono', title: 'Microfono (F8)', 'aria-pressed': String(!!ascolto), disabled: fermo, onclick: microfono }, icona('voce')),
     el('button.bi.con-nome.acceso', { type: 'button', id: 'apri-assistente', title: 'Assistente', 'aria-label': 'Assistente', 'aria-expanded': String(assistenteAperto), disabled: fermo, onclick: mostraAssistente }, icona('assistente'), el('span.nome', { testo: 'Assistente' })),
     !guarda && el('button.btn' + (F.modificato ? '.principale' : ''), { type: 'button', id: 'salva', title: 'Salva (Ctrl+S)', 'aria-label': 'Salva', disabled: fermo, icona: 'salva', onclick: () => salvaScheda() }, el('span.nome', { testo: 'Salva' })),
     el('button.bi.largo', { type: 'button', id: 'chiudi-file', title: 'Chiudi ' + PARTI[attiva.tipo].il, 'aria-label': 'Chiudi ' + PARTI[attiva.tipo].il, disabled: fermo, icona: 'chiudiFoglio', onclick: () => chiudiFile(attiva) }),
@@ -59,7 +61,10 @@ async function altro() {
   const scelta = await menu('Altro', [
     stretto && !F.lettura && ['annulla', 'annulla', 'Annulla', !(F.macro ? F.passi.length : F.annullabile)],
     stretto && !F.lettura && ['ripeti', 'ripeti', 'Ripeti', !(F.macro ? F.annullati.length : F.ripetibile)],
-    s.tipo !== 'foglio' && ['pdf', 'documento', 'Esporta in PDF'],
+    s.tipo === 'pdf' && ['firma', 'firma', 'Inserisci una firma'],
+    s.tipo === 'pdf' && ['immagine', 'immagine', 'Inserisci un\'immagine'],
+    s.tipo === 'pdf' && ['traduci', 'trasforma', 'Traduci in Word, Excel o PowerPoint'],
+    (s.tipo === 'testo' || s.tipo === 'slide') && ['pdf', 'documento', 'Esporta in PDF'],
     s.tipo === 'testo' && ['confronta', 'confronta', 'Confronta con un\'altra versione'],
     !TELEFONO && ['finestra', 'finestra', 'Sposta in un\'altra finestra'],
     stretto && ['impostazioni', 'ingranaggio', 'Impostazioni'],
@@ -67,6 +72,9 @@ async function altro() {
   if (!scelta || !s.F || s.occupato) return;
   if (scelta === 'annulla') annulla(s);
   if (scelta === 'ripeti') ripeti(s);
+  if (scelta === 'firma') scegliFirma(s);
+  if (scelta === 'immagine') scegliImmagine(s);
+  if (scelta === 'traduci') traduciPdf();
   if (scelta === 'pdf') esportaPdf(s);
   if (scelta === 'confronta') confrontaVersioni(s);
   if (scelta === 'finestra') spostaFuori(s);
@@ -110,8 +118,9 @@ if (canale) canale.onmessage = e => {
 // Che cosa c'è davvero nel file: si guarda l'inizio, non solo il nome.
 function motivoRifiuto(nome, b) {
   const tipo = estensione(nome), parte = PARTI[tipoDi(nome)], zip = b[0] === 0x50 && b[1] === 0x4B, vecchio = b[0] === 0xD0 && b[1] === 0xCF;
-  if (!parte) return 'abaco apre solo file ' + PARTI.foglio.formati.join(', ') + '; stilo solo ' + PARTI.testo.formati.join(', ') + '; palco solo ' + PARTI.slide.formati.join(', ') + '.';
+  if (!parte) return 'abaco apre solo file ' + PARTI.foglio.formati.join(', ') + '; stilo solo ' + PARTI.testo.formati.join(', ') + '; palco solo ' + PARTI.slide.formati.join(', ') + '; modulo solo .pdf.';
   if (!b.length && tipo !== '.txt') return 'Il file è vuoto.';
+  if (tipo === '.pdf') return new TextDecoder('latin1').decode(b.subarray(0, 1024)).includes('%PDF-') ? '' : 'Non è un PDF, oppure è rovinato.';
   if (!/^\.(xls[xm]|doc[xm]|pptx)$/.test(tipo)) return '';
   if (vecchio) return 'È protetto da password: toglila in ' + parte.programma + ' e riprova.';
   return zip ? '' : 'Non è un file ' + parte.programma + ', oppure è rovinato.';

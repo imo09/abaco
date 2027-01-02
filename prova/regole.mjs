@@ -12,7 +12,7 @@ const PAGINA = leggi('dist/index.html'), CONF = JSON.parse(leggi('app/versione.j
 // ---------- contrasti ----------
 const CSS = leggi('app/src/10-stile.css');
 const blocco = (selettore, da = 0) => { const i = CSS.indexOf(`\n${selettore} {`, da); assert.ok(i >= 0, selettore); return { i, ruoli: Object.fromEntries([...CSS.slice(i, CSS.indexOf('}', i)).matchAll(/--([\w-]+):\s*(#[0-9A-F]{6});/gi)].map((m) => [m[1], m[2]])) }; };
-const APP = ['desk', 'abaco', 'stilo', 'palco'], TEMI = {}, MARCHI = {};
+const APP = ['desk', 'abaco', 'stilo', 'palco', 'modulo'], TEMI = {}, MARCHI = {};
 for (const a of APP) {
   const chiaro = blocco(a === 'desk' ? ':root, [data-app="desk"]' : `[data-app="${a}"]`);
   TEMI[`${a} chiaro`] = chiaro.ruoli;

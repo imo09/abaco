@@ -46,6 +46,13 @@
   --acceso: #FFC63D; --su-acceso: #15181A; --velo: #FFDD8B; --dopo: #FFE8B1;
   --ok: #14603F; --no: #98392F;
 }
+[data-app="modulo"] {
+  --fondo: #EFE4EB; --carta: #FDF9FC; --rialzo: #FFFFFF; --tinta: #F3DCEB;
+  --testo: #281823; --testo-2: #5F4F5A; --linea: #D8CAD3; --contorno: #7A6874;
+  --accento: #8B1E6B; --su-accento: #FFFFFF; --accento-testo: #8B1E6B;
+  --acceso: #6FE3DA; --su-acceso: #15181A; --velo: #A9EEE8; --dopo: #C9F4F0;
+  --ok: #14603F; --no: #98392F;
+}
 [data-tema="scuro"], [data-tema="scuro"] [data-app="desk"] {
   --fondo: #111215; --carta: #191B1E; --rialzo: #212428; --tinta: #1C1E22;
   --testo: #F0F2F1; --testo-2: #B9C0BD; --linea: #2D3034; --contorno: #89928E;
@@ -75,12 +82,20 @@
   --acceso: #FFC63D; --su-acceso: #15181A; --velo: #B18833; --dopo: #6E512B;
   --ok: #74CFA2; --no: #F09A8E;
 }
+[data-tema="scuro"][data-app="modulo"], [data-tema="scuro"] [data-app="modulo"] {
+  --fondo: #22121D; --carta: #2C1A26; --rialzo: #382331; --tinta: #561C43;
+  --testo: #F0F2F1; --testo-2: #B9C0BD; --linea: #4C3142; --contorno: #89928E;
+  --accento: #FFD3EC; --su-accento: #101113; --accento-testo: #FFD3EC;
+  --acceso: #6FE3DA; --su-acceso: #15181A; --velo: #4F9691; --dopo: #355558;
+  --ok: #74CFA2; --no: #F09A8E;
+}
 /* I marchi, uguali nei due temi: tessera è il fondo, lettera la lettera in primo piano; vivo è il colore con cui ogni app spunta dietro la d di desk.
    La seconda lettera, dietro, prende "acceso". */
 [data-app="desk"] { --tessera: #1A1A1F; --lettera: #FFFFFF; --vivo: #FFFFFF; }
 [data-app="abaco"] { --tessera: #00694A; --lettera: #B5F5D8; --vivo: #4FE0A0; }
 [data-app="stilo"] { --tessera: #2C3FD6; --lettera: #D3DCFF; --vivo: #9DB0FF; }
 [data-app="palco"] { --tessera: #B23A10; --lettera: #FFD9C4; --vivo: #FFA06E; }
+[data-app="modulo"] { --tessera: #8B1E6B; --lettera: #FFD3EC; --vivo: #F58FCB; }
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -200,7 +215,7 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 /* ---------- finestra di scelta ---------- */
 .finestra { width: min(420px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--contorno); border-radius: 26px; background: var(--carta); color: var(--testo); }
 .finestra::backdrop { background: rgb(10 22 32 / .55); }
-.finestra > div { display: grid; gap: 12px; padding: 20px; }
+.finestra > div, .finestra form { display: grid; gap: 12px; padding: 20px; }
 .finestra h2 { font-size: 18px; }
 .finestra .azioni { justify-content: flex-end; }
 @media (max-width: 479px) { .finestra .azioni { flex-direction: column-reverse; } }   /* su schermo stretto i pulsanti stanno uno sotto l'altro, a tutta larghezza */
@@ -224,7 +239,7 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 .app .azioni .tenue { display: flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; }
 @media (max-width: 859px) { .app .btn { padding: 0; } .app .btn span, .app .tenue .ic { display: none; } }
 @media (min-width: 860px) {
-  .app-elenco { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .app-elenco { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   .app { flex-wrap: wrap; gap: 18px 16px; padding: 22px; }
   .app .marchio { width: 84px; height: 84px; }
   .app h2 { font-size: 28px; }
@@ -337,6 +352,27 @@ textarea.casella { display: block; padding: 10px 14px; border-radius: 18px; resi
 .scartate { padding: 4px 0 0 20px; font-size: 14px; color: var(--testo-2); }
 .finestra.larga { width: min(720px, calc(100vw - 24px)); }
 .cosa-parte { margin: 0; max-height: 50vh; overflow: auto; padding: 12px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); font: 13px/1.5 "Space Mono", ui-monospace, monospace; white-space: pre-wrap; }
+
+/* firme: il foglio dove si firma è bianco anche al buio, come la pagina */
+.riquadro-firma { height: 220px; border: 1px solid var(--contorno); border-radius: 18px; background: white; overflow: hidden; }
+.tela-firma { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.firme { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-height: 50vh; overflow: auto; padding: 2px; }
+.voce-firma { display: grid; border: 1px solid var(--contorno); border-radius: 18px; overflow: hidden; }
+.usa-firma { display: grid; place-items: center; height: 96px; padding: 10px; border: 0; background: white; }
+.usa-firma:focus-visible { outline-offset: -3px; }
+.usa-firma img { max-width: 100%; max-height: 76px; }
+.azioni-firma { display: flex; justify-content: flex-end; border-top: 1px solid var(--linea); }
+
+/* il PDF tradotto, com'è prima di crearlo */
+.tradotto { display: grid; gap: 8px; max-height: 50vh; overflow: auto; padding: 12px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); font-size: 14px; }
+.tradotto > * { min-width: 0; }
+.tradotto h3, .tradotto h4, .tradotto h5 { margin: 0; font-size: 16px; }
+.tradotto h4, .tradotto h5 { font-size: 14px; }
+.tradotto ol, .tradotto ul { margin: 0; padding-left: 22px; }
+.tradotto p { white-space: pre-line; }
+.tradotto .scorre { overflow: auto; }
+.tradotto table { width: auto; table-layout: auto; font-size: 13px; }
+.tradotto table :is(th, td):nth-child(n) { padding: 4px 8px; border: 1px solid var(--linea); background: none; color: var(--testo); }
 @media (max-width: 799px) {
   #pannello { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: min(84%, 600px); border: 1px solid var(--contorno); border-bottom: 0; border-radius: 26px 26px 0 0; overflow: hidden; }
   #richiesta { height: 46px; }
@@ -362,8 +398,8 @@ body:has(#ascolto:not([hidden])) #avvisi { bottom: calc(76px + env(safe-area-ins
 .piede { display: grid; gap: 2px; justify-items: center; padding: 12px 0; color: var(--testo-2); font-size: 14px; }
 .piede .btn { margin-top: 12px; }
 .piede .marchio { width: 48px; height: 48px; }
-.colori { display: flex; gap: 8px; }
-.colore { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--linea); border-radius: 18px; background: var(--rialzo); color: var(--testo); font-size: 14px; }
+.colori { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.colore { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--linea); border-radius: 18px; background: var(--rialzo); color: var(--testo); font-size: 14px; }
 .colore .marchio { width: 32px; height: 32px; }
 .campioni { display: flex; gap: 4px; }
 .campioni span { width: 16px; height: 16px; border: 1px solid var(--contorno); border-radius: 50%; background: var(--tessera); }

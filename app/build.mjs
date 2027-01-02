@@ -32,7 +32,7 @@ scrivi('index.html', html);
 fs.cpSync(path.join(RADICE, 'logica'), path.join(DIST, 'logica'), { recursive: true });
 fs.mkdirSync(path.join(DIST, 'motore'), { recursive: true });
 fs.copyFileSync(path.join(RADICE, 'node_modules/fflate/esm/browser.js'), path.join(DIST, 'motore/fflate.mjs'));
-for (const f of ['chirurgo', 'csv']) scrivi(`motore/${f}.mjs`, leggi(`motore/${f}.mjs`).replace("'fflate'", "'./fflate.mjs'"));
+for (const f of ['chirurgo', 'csv', 'crea']) scrivi(`motore/${f}.mjs`, leggi(`motore/${f}.mjs`).replace("'fflate'", "'./fflate.mjs'"));
 fs.cpSync(path.join(RADICE, 'app/icone'), path.join(DIST, 'icone'), { recursive: true });
 for (const f of ['nuovo.xlsx', 'nuovo.docx', 'nuovo.pptx']) fs.copyFileSync(path.join(RADICE, 'app', f), path.join(DIST, f));
 
