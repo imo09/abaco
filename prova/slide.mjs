@@ -130,6 +130,46 @@ const superati = await pagina.evaluate(async (k) => {
 }, n.consegna);
 racconta(uguali(superati, [['testo'], 1, 3, 'il contenuto è cambiato dopo la proposta']), 'ciò che è cambiato o sparito dopo la proposta non si applica', superati);
 
+// ---------- casi difficili: campi, formule, collegamenti, spostamenti insieme, schema aperto, errori a metà ----------
+await apri('presentazione-difficile.pptx');
+// Il paragrafo così com'è nel motore: i pezzi che non sono testo semplice fra parentesi.
+await pagina.evaluate(() => { window.pezzi = (dia, k) => L.modelloTesto(M).Slides[dia].cSld.spTree[1].getDocContent().Content[k].Content.map((x) => (x.GetFieldType ? '(campo)' : x.Run || !x.Content || x.constructor === L.modelloTesto(M).Slides[dia].cSld.spTree[1].getDocContent().Content[k].Content.at(-1).constructor ? x.Content.map((y) => (y.Type === 1 ? String.fromCodePoint(y.Value) : y.Type === 2 ? ' ' : '')).join('') : '(altro)')).join(''); });
+const mappaD = await pagina.evaluate(() => L.mappaSlide(doc()).testo);
+racconta(mappaD.includes('[2|testo|contiene campo] Pagina  di dieci') && mappaD.includes('[7|titolo|contiene campo] ') && mappaD.includes('contiene formula] Area'), 'campi e formule si dicono all\'assistente, e un titolo con il solo campo non è vuoto', mappaD);
+const copiate = await pagina.evaluate(async () => { const d = doc(), r = L.controllaSlide(d, [2, 3, 4].map((dopo) => ({ tipo: 'inserisci', dopo, paragrafi: [{ testo: 'NUOVA' }] })).concat({ tipo: 'elimina', paragrafo: 8 }), ''); await scrivi(L.elencoTesto(r.buone)); const o = [pezzi(0, 1), pezzi(0, 3), pezzi(0, 5), pezzi(1, 0), r.buone.at(-1).avvisi.join()]; await annulla(); return [...o, pezzi(0, 0), pezzi(1, 0)]; });
+racconta(uguali(copiate, ['NUOVA', 'NUOVA', 'NUOVA', '', 'il paragrafo contiene: campo', 'Pagina (campo) di dieci', '(campo)']), 'una riga nuova non copia campi, formule e collegamenti della vicina; un campo tolto sparisce davvero', copiate);
+const grassa = await pagina.evaluate(async () => { await scrivi(L.elencoTesto(L.controllaSlide(doc(), [{ tipo: 'formato', paragrafo: 5, grassetto: true }, { tipo: 'inserisci', dopo: 5, paragrafi: [{ testo: 'normale' }] }], '').buone)); const r = [aspetto(5), aspetto(6)].flat(); await annulla(); return r; });
+racconta(uguali(grassa, ['B|Consegna, poi collaudo', '|normale']), 'la riga nuova non vede il grassetto messo insieme a lei', grassa);
+o = await giro([{ tipo: 'sostituisci', paragrafo: 5, cerca: 'Consegna', con: 'Consegna rapida' }, { tipo: 'sostituisci', paragrafo: 5, cerca: ', poi', con: ' e poi' }]);
+racconta(sano(o) && o.dopo[0].includes('testo: Consegna rapida e poi collaudo'), 'due sostituzioni attaccate restano in ordine', o);
+const mosse = async (atteso, testo, ...x) => { const q = await giro(x.map(([diapositiva, dopo]) => ({ tipo: 'sposta_diapositiva', diapositiva, dopo }))); racconta(sano(q) && q.dopo.map((y) => y.match(/titolo: (\w*)/)[1] || 'Due').join(' ') === atteso, testo, q); };
+await mosse('Uno Quattro Cinque Due Tre Sei', 'spostate dopo la stessa, restano nell\'ordine chiesto', [4, 1], [5, 1]);
+await mosse('Uno Quattro Cinque Due Tre Sei', 'una dopo l\'altra che si sposta: la segue', [4, 1], [5, 4]);
+await mosse('Sei Cinque Quattro Tre Due Uno', 'si può rovesciare tutto l\'ordine', [6, 0], [5, 6], [4, 5], [3, 4], [2, 3], [1, 2]);
+const terza = await pagina.evaluate(() => doc().paragrafi.findIndex((p) => p.testo.startsWith('Consegna in')) + 1);
+o = await giro([{ tipo: 'duplica_diapositiva', diapositiva: 3 }, { tipo: 'sostituisci', paragrafo: terza, cerca: '30', con: '15' }, { tipo: 'inserisci', dopo: terza, paragrafi: [{ testo: 'normale' }] }]);
+racconta(sano(o) && o.dopo[2].includes('15 giorni / testo: normale') && o.dopo[3].endsWith('30 giorni'), 'la copia è quella di prima delle altre modifiche', o);
+const rotto = await pagina.evaluate(async () => {
+  const d = doc(), prima = com().join('\n'), r = [L.controllaSlide(d, [{ tipo: 'note', diapositiva: 3, testo: 'x' }], '').scartate.join()];
+  const passi = [...L.controllaSlide(d, [{ tipo: 'riscrivi', paragrafo: 1, testo: 'CAMBIATO' }], '').buone[0].passi, { tipo: 'note', id: d.diapositive[2].id, prima: '', testo: 'x' }];
+  try { await scrivi(passi); r.push('nessun errore'); } catch { r.push('errore'); }
+  r.push(com().join('\n') === prima); await scrivi(passi.slice(0, 1)); r.push(com()[0].includes('CAMBIATO')); await annulla(); return r;
+});
+racconta(rotto[0].includes('non ha più il suo riquadro') && uguali(rotto.slice(1), ['errore', true, true]), 'se un passo fallisce non resta scritto nulla, e dopo si lavora ancora', rotto);
+const vuotata = await pagina.evaluate(async () => {
+  const fai = (...op) => scrivi(L.elencoTesto(L.controllaSlide(doc(), op, '').buone));
+  await fai(...[1, 2, 3, 4, 5, 6].map((diapositiva) => ({ tipo: 'elimina_diapositiva', diapositiva }))); const r = [com().length];
+  await fai({ tipo: 'nuova_diapositiva', dopo: 0, titolo: 'Sola' }); r.push(com().length); await annulla(); r.push(com().length); await annulla(); r.push(com().length, com()[2].includes('Tre')); return r;
+});
+racconta(uguali(vuotata, [0, 1, 0, 6, true]), 'anche senza diapositive se ne aggiunge una, e Annulla torna indietro', vuotata);
+const schema = await pagina.evaluate(async () => {
+  const d = L.modelloTesto(M), r = []; M.Asc.editor.WordControl.GoToPage(3); const passi = L.controllaSlide(doc(), [{ tipo: 'sposta_diapositiva', diapositiva: 5, dopo: 1 }, { tipo: 'elimina_diapositiva', diapositiva: 3 }], '').buone.flatMap((p) => p.passi);
+  M.Asc.editor.asc_changePresentationViewMode(M.Asc.c_oAscPresentationViewMode.masterSlide); r.push(d.IsMasterMode(), L.sceltaSlide(M)); await scrivi(passi); r.push(d.IsMasterMode(), com().map((x) => x.match(/titolo: (\w*)/)[1]).join()); await annulla(); r.push(com().length);
+  M.Asc.editor.asc_changePresentationViewMode(M.Asc.c_oAscPresentationViewMode.masterSlide); r.push(doc().vista, d.IsMasterMode()); return r;
+});
+racconta(uguali(schema.slice(0, 5), [true, null, false, 'Uno,Cinque,,Quattro,Sei', 6]) && schema[6] === false, 'con lo schema diapositiva aperto si torna prima alla vista normale', schema);
+await apri('presentazione-ricca.pptx');
+
 // ---------- salvataggio ----------
 await cambia([{ tipo: 'riscrivi', paragrafo: n.piano, testo: 'Titolo salvato' }, { tipo: 'nuova_diapositiva', dopo: 2, titolo: 'Diapositiva salvata', riquadri: [['riga salvata']], note: 'nota salvata' }, { tipo: 'sposta_diapositiva', diapositiva: 5, dopo: 1 }]);
 const atteso = await pagina.evaluate(() => com());

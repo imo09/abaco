@@ -143,7 +143,7 @@ export function controllaCon(TIPI, doc, operazioni, richiesta = '', visti = {}) 
       if (!o || typeof o !== 'object') throw new Error('operazione non valida');
       if (!Object.hasOwn(TIPI, o.tipo)) throw new Error(`operazione "${o.tipo ?? ''}" non prevista`);
       if (i >= MAX_OPERAZIONI) throw new Error(`oltre ${MAX_OPERAZIONI} operazioni`);
-      const r = TIPI[o.tipo](o, { doc, trova, ambito: visti.ambito, visti });
+      const r = TIPI[o.tipo](o, { doc, trova, ambito: visti.ambito, visti, operazioni });
       if (r.zone.some((z) => occupate.some((y) => y.n === z.n && !y.stile === !z.stile && (z.stile || (z.da < y.a && y.da < z.a) || z.a === Infinity || y.a === Infinity)))) throw new Error('tocca lo stesso testo di un\'altra proposta');
       occupate.push(...r.zone);
       const n = r.n ?? r.zone[0].n, cambia = !['formato', 'commenta', 'stile', 'duplica_diapositiva', 'elimina_diapositiva', 'sposta_diapositiva'].includes(o.tipo), avvisi = [...(r.avvisi ?? [])];

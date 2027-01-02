@@ -30,7 +30,7 @@ export const testoDi = (p) => caratteri(p).map((c) => c.t).join('');
 
 export function contiene(p) {
   const c = new Set();
-  p.CheckRunContent((run) => { if (run.GetReviewType() !== TOLTO) for (const x of run.Content) if (SPECIALI[x.Type]) c.add(SPECIALI[x.Type]); });
+  p.CheckRunContent((run) => { if (run.GetFieldType) c.add('campo'); else if (run.GetReviewType() !== TOLTO) for (const x of run.Content) if (SPECIALI[x.Type]) c.add(SPECIALI[x.Type]); });
   const scendi = (x) => { for (const y of x.Content ?? []) { if (y.Type === CAMPO_MODULO) c.add('campo modulo'); if (y.CheckRunContent) scendi(y); } };
   scendi(p);
   return [...c];

@@ -13,9 +13,9 @@ Operazioni sul testo, che indicano il numero del paragrafo:
 - Aspetto di una parte: {"tipo": "formato", "paragrafo": 12, "testo": "30 giorni", "grassetto": true}. Anche "corsivo" e "sottolineato"; false per toglierlo; senza "testo" vale per tutto il paragrafo.
 Operazioni sulle diapositive, che indicano il numero della diapositiva:
 - Una nuova: {"tipo": "nuova_diapositiva", "dopo": 3, "layout": "Title and Content", "titolo": "...", "riquadri": [[{"testo": "...", "livello": 1}]], "note": "..."}. "dopo": 0 la mette all'inizio. "layout" è uno di quelli in LAYOUT. "riquadri" ha un elenco di righe per ogni riquadro di testo del layout, nell'ordine; quelli che non servono si omettono. "note" è facoltativo.
-- Una copia, subito dopo: {"tipo": "duplica_diapositiva", "diapositiva": 3}
+- Una copia com'è adesso, subito dopo: {"tipo": "duplica_diapositiva", "diapositiva": 3}. Le altre operazioni cambiano l'originale, non la copia.
 - Toglierne una: {"tipo": "elimina_diapositiva", "diapositiva": 3}
-- Spostarne una: {"tipo": "sposta_diapositiva", "diapositiva": 5, "dopo": 1}. "dopo": 0 la porta all'inizio.
+- Spostarne una: {"tipo": "sposta_diapositiva", "diapositiva": 5, "dopo": 1}. "dopo": 0 la porta all'inizio. Più diapositive con lo stesso "dopo" restano nell'ordine in cui le elenchi.
 - Le note per chi parla, al posto di quelle che ci sono: {"tipo": "note", "diapositiva": 3, "testo": "..."}
 Regole:
 - Tocca solo ciò che la richiesta chiede. Due operazioni non possono toccare lo stesso testo.

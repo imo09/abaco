@@ -23,6 +23,8 @@ function riga(x) {
 }
 // Tutta una diapositiva: nessun'altra proposta può toccarne i testi.
 const intera = (doc, n) => [{ n: `diapositiva ${n}`, da: 0, a: Infinity }, ...doc.paragrafi.flatMap((p, i) => (p.diapositiva === n ? [{ n: i + 1, da: 0, a: Infinity }] : []))];
+// Scrive lì senza occuparlo: va d'accordo con altri che fanno lo stesso, non con chi prende tutto.
+const tocca = (n) => ({ n, da: 0, a: 0 });
 const nomeDi = (s) => s.titolo || '(senza titolo)';
 
 const TIPI_SLIDE = {
@@ -31,12 +33,14 @@ const TIPI_SLIDE = {
     const [n, p] = trova(o.dopo);
     if (!Array.isArray(o.paragrafi) || !o.paragrafi.length) throw new Error('mancano i paragrafi da inserire');
     const paragrafi = o.paragrafi.map(riga);
-    return { n, dopo: paragrafi.map((x) => x.testo).join('\n'), zone: [], passi: [{ tipo: 'inserisci', id: p.id, prima: p.testo, paragrafi }] };
+    return { n, dopo: paragrafi.map((x) => x.testo).join('\n'), zone: [tocca(`diapositiva ${p.diapositiva}`), ...(p.dove === 'note' ? [tocca(`note ${p.diapositiva}`)] : [])], passi: [{ tipo: 'inserisci', id: p.id, prima: p.testo, paragrafi }] };
   },
   note(o, c) {
     const [n, s] = diapositiva(c, o.diapositiva), testo = buonTesto(o.testo ?? '', 'il testo delle note', true).trim(), tratti = confronta(s.note, testo);
+    if (s.senzaNote) throw new Error('la pagina delle note non ha più il suo riquadro di testo');
+    if (s.note && c.visti.diapositive && !c.visti.diapositive.has(n)) throw new Error('non era fra le diapositive inviate');
     if (!tratti.length) throw new Error('le note sono già così');
-    return { n, prima: s.note, dopo: testo, tratti, zone: [{ n: `note ${n}`, da: 0, a: Infinity }, ...c.doc.paragrafi.flatMap((p, i) => (p.diapositiva === n && p.dove === 'note' ? [{ n: i + 1, da: 0, a: Infinity }] : []))], passi: [{ tipo: 'note', id: s.id, prima: s.note, testo }] };
+    return { n, prima: s.note, dopo: testo, tratti, zone: [tocca(`diapositiva ${n}`), { n: `note ${n}`, da: 0, a: Infinity }, ...c.doc.paragrafi.flatMap((p, i) => (p.diapositiva === n && p.dove === 'note' ? [{ n: i + 1, da: 0, a: Infinity }] : []))], passi: [{ tipo: 'note', id: s.id, prima: s.note, testo }] };
   },
   nuova_diapositiva(o, c) {
     const [n, s] = dopoDi(c, o.dopo), L = c.doc.layout, nome = String(o.layout ?? '').trim().toLowerCase();
@@ -58,7 +62,9 @@ const TIPI_SLIDE = {
   },
   sposta_diapositiva(o, c) {
     const [n, s] = diapositiva(c, o.diapositiva), [k, arrivo] = dopoDi(c, o.dopo);
-    if (k === n || k === n - 1) throw new Error('è già in quel posto');
+    const altri = c.operazioni.filter((x) => x !== o && x?.tipo === 'sposta_diapositiva').map((x) => [Number(x.diapositiva), Number(x.dopo)]), dove = new Map(altri);
+    for (let q = k, giri = 0; q && giri <= altri.length; q = dove.get(q), giri++) if (q === n) throw new Error(k === n ? 'è già in quel posto' : 'gli spostamenti si rincorrono');
+    if (k === n - 1 && !altri.some((x) => x.includes(k))) throw new Error('è già in quel posto');
     return { n, prima: nomeDi(s), verso: k, zone: [{ n: `posto ${n}`, da: 0, a: Infinity }], passi: [{ tipo: 'sposta', id: s.id, dopo: arrivo.id }] };
   },
 };

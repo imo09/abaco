@@ -31,7 +31,7 @@
 
 8. **Solo nel pannello**: il motore non ha revisioni nelle presentazioni, quindi "Mostra nel testo" lì non c'è.
 9. **Si scrive nei tratti**: i comandi del motore sugli intervalli di testo nelle presentazioni danno errore. Il testo nuovo prende l'aspetto di quello che sostituisce.
-10. **Ordine dei passi**: prima i testi, poi le diapositive intere, per ultime quelle da togliere. Tutti usano i numeri di partenza. Resta un solo Annulla.
+10. **Ordine dei passi**: prima i testi, poi le diapositive intere, per ultime quelle da togliere. Tutti usano i numeri di partenza e nessuno vede l'effetto degli altri: una copia è com'era prima. Un solo Annulla; se un passo fallisce si annulla tutto.
 11. **Dopo Applica** si vede la prima diapositiva nuova; se non ce ne sono, quella di prima.
 12. **Presentazione lunga**: oltre 60.000 caratteri partono l'elenco dei titoli e le diapositive nominate, scelte o in vista.
 13. **Selezione**: testo scelto, oppure più diapositive scelte nell'elenco a sinistra. Una sola diapositiva scelta non conta come selezione, perché ce n'è sempre una.
@@ -46,7 +46,7 @@
 ## Limiti
 
 18. **Non si aprono** .pptm, .pps e .odp. I primi due vorrebbero una modifica al motore; il terzo è stato provato e il motore non lo apre.
-19. **L'assistente non cambia** immagini, grafici, schemi SmartArt, colori, animazioni, né il layout di una diapositiva che c'è già. A mano, nel motore, si può.
+19. **L'assistente non cambia** immagini, grafici, schemi SmartArt, colori, animazioni, né il layout di una diapositiva che c'è già. A mano, nel motore, si può. Se due schemi hanno layout con lo stesso nome, usa quello del primo.
 20. **PDF**: le diapositive nascoste non ci sono.
 21. **Una presentazione alla volta**, come fogli e documenti.
 
@@ -58,9 +58,10 @@
 
 23. **Testo dettato al cursore** in una diapositiva: (a) no, com'è ora, (b) sì, come in stilo.
 24. **Modelli**: Nuova parte da una presentazione bianca. Un modello con i propri colori e marchio vorrebbe un file da conservare sul dispositivo, perché la repo è pubblica.
+25. **Due sostituzioni attaccate in stilo**: se una proposta aggiunge testo proprio dove un'altra ne sostituisce, il risultato esce rovinato ("dell'ordine eAAA, salvo"), anche se l'anteprima è giusta. Difetto di prima, visto rivedendo palco, dove è corretto. In `logica/testo-motore.mjs`, `PASSI.testo`, manca l'ordine fra i tratti che cominciano nello stesso punto.
 
 ## Scelte orizzontali
 
-25. **Un'app in più** costa quattro file in `logica/` e una voce in `PARTI`: schede, salvataggio, Recenti, PDF e pannello sono comuni.
-26. **Controllo comune**: `controllaCon` riceve l'elenco dei tipi di operazione, così ogni app dichiara solo i propri.
-27. **Comandi del motore**: prima di contarci vanno provati editor per editor. Lo stesso comando funziona nei documenti e si rompe nelle presentazioni.
+26. **Un'app in più** costa quattro file in `logica/` e una voce in `PARTI`: schede, salvataggio, Recenti, PDF e pannello sono comuni.
+27. **Controllo comune**: `controllaCon` riceve l'elenco dei tipi di operazione, così ogni app dichiara solo i propri.
+28. **Comandi del motore**: prima di contarci vanno provati editor per editor. Lo stesso comando funziona nei documenti e si rompe nelle presentazioni.

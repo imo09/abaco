@@ -23,7 +23,7 @@ export function mappaSlide(doc, richiesta = '', limite = 60000) {
   const ambitoDiapositive = scelta && new Set(scelta.diapositive);
   const ambito = scelta && new Set(scelta.paragrafi ? scelta.paragrafi.map((id) => posti.get(id)).filter(Boolean) : doc.paragrafi.flatMap((p, i) => (ambitoDiapositive.has(p.diapositiva) ? [i + 1] : [])));
   const righe = S.map((s, i) => [testa(s, i + 1)]);
-  doc.paragrafi.forEach((p, i) => { if (p.vuoto || p.testo.trim()) righe[p.diapositiva - 1].push(riga(p, i + 1)); });
+  doc.paragrafi.forEach((p, i) => { if (p.vuoto || p.testo.trim() || p.contiene.length) righe[p.diapositiva - 1].push(riga(p, i + 1)); });
   const blocchi = righe.map((r) => r.join('\n')), tutte = S.map((_, i) => i + 1);
   const capo = [`PRESENTAZIONE ${doc.file}, ${S.length} diapositive`, `LAYOUT: ${doc.layout.map(descrivi).join(', ')}`, `IN VISTA: diapositiva ${doc.vista}`];
   if (scelta) capo.push(`SELEZIONE: ${scelta.paragrafi ? `paragrafi ${[...ambito].join(', ')}${ambito.size === 1 ? `, testo scelto "${visibile(scelta.testo.trim())}"` : ''}` : `diapositive ${scelta.diapositive.join(', ')}`}. La richiesta vale solo per questo.`);

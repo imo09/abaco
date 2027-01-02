@@ -4,7 +4,7 @@ from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import XL_CHART_TYPE
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_SHAPE, PP_PLACEHOLDER
 from pptx.oxml import parse_xml
 from pptx.util import Cm, Pt
 def png():
@@ -36,6 +36,26 @@ def ricca(nome):
     s._element.append(parse_xml('<p:transition xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" spd="slow"><p:fade/></p:transition>'))
     s=d.slides.add_slide(L[1]); s.shapes.title.text='Domande'; testi(s.placeholders[1].text_frame,[(0,'Chi firma il verbale?')]); s._element.set('show','0')
     d.save(nome)
+# Campi, formula, collegamento, a capo, e una pagina delle note senza il suo riquadro.
+def difficile(nome):
+    spazi='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+    def paragrafi(forma,pezzi):
+        corpo=forma.text_frame._txBody
+        for p in list(corpo.p_lst): corpo.remove(p)
+        for x in pezzi: corpo.append(parse_xml(f'<a:p {spazi}>{x}</a:p>'))
+    r=lambda t: f'<a:r><a:rPr lang="it-IT"/><a:t>{t}</a:t></a:r>'
+    campo='<a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"><a:rPr lang="it-IT"/><a:t>1</a:t></a:fld>'
+    formula='<a14:m xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"><m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:rPr/><m:t>x+y</m:t></m:r></m:oMath></a14:m>'
+    d=Presentation(); L=d.slide_layouts
+    s=d.slides.add_slide(L[1]); s.shapes.title.text='Uno'
+    dove=s.part.relate_to('http://example.com/','http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink',is_external=True)
+    paragrafi(s.placeholders[1],[r('Pagina ')+campo+r(' di dieci'),f'<a:r><a:rPr lang="it-IT"><a:hlinkClick r:id="{dove}"/></a:rPr><a:t>Vai al sito</a:t></a:r>',r('Area ')+formula+r(' in metri'),r('Consegna, poi collaudo'),r('Riga uno')+'<a:br><a:rPr lang="it-IT"/></a:br>'+r('riga due')])
+    s=d.slides.add_slide(L[1]); paragrafi(s.shapes.title,[campo]); paragrafi(s.placeholders[1],[campo])
+    s=d.slides.add_slide(L[1]); s.shapes.title.text='Tre'; s.placeholders[1].text='Consegna in 30 giorni'
+    for x in list(s.notes_slide.placeholders):
+        if x.placeholder_format.type==PP_PLACEHOLDER.BODY: x._element.getparent().remove(x._element)
+    for t in ('Quattro','Cinque','Sei'): s=d.slides.add_slide(L[1]); s.shapes.title.text=t
+    d.save(nome)
 def lunga(nome):
     d=Presentation()
     for i in range(1,201):
@@ -66,5 +86,6 @@ def vuota(nome):
     d.save(nome)
 cartella = sys.argv[1] if len(sys.argv) > 1 else '.'
 ricca(f'{cartella}/presentazione-ricca.pptx')
+difficile(f'{cartella}/presentazione-difficile.pptx')
 lunga(f'{cartella}/presentazione-lunga.pptx')
 vuota('app/nuovo.pptx')

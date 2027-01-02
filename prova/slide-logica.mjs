@@ -73,6 +73,13 @@ test('diapositive intere: duplica, sposta, elimina, note', () => {
   const n = una({ tipo: 'note', diapositiva: 2, testo: 'Dire che 40 giorni bastano' });
   assert.match(n.avvisi.join(), /30 diventa 40/);
   scarto({ tipo: 'note', diapositiva: 2, testo: 'Dire che 30 giorni bastano' }, /già così/);
+  const sposta = (...x) => x.map(([diapositiva, dopo]) => ({ tipo: 'sposta_diapositiva', diapositiva, dopo }));
+  assert.deepEqual(controlla(sposta([2, 0], [3, 2])).scartate, []);
+  assert.match(controlla(sposta([2, 3], [3, 2])).scartate.join(), /si rincorrono.*si rincorrono/);
+  const inserisci = { tipo: 'inserisci', dopo: 6, paragrafi: ['x'] };
+  assert.equal(controlla([inserisci, { ...inserisci }]).scartate.length, 0);
+  for (const altra of [{ tipo: 'note', diapositiva: 2, testo: 'y' }, { tipo: 'elimina_diapositiva', diapositiva: 2 }]) for (const due of [[inserisci, altra], [altra, inserisci]]) assert.equal(controlla(due).scartate.length, 1);
+  assert.match(controllaSlide(D, [{ tipo: 'note', diapositiva: 2, testo: 'y' }], '', { ...mappaSlide(D), diapositive: new Set([1]) }).scartate.join(), /non era fra le diapositive inviate/);
   const r = controlla([{ tipo: 'elimina_diapositiva', diapositiva: 2 }, { tipo: 'elimina', paragrafo: 4 }, { tipo: 'note', diapositiva: 2, testo: 'x' }]);
   assert.deepEqual([r.buone.length, r.scartate.length], [1, 2]);
 });
